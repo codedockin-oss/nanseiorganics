@@ -67,7 +67,7 @@ app.use(compression({ threshold: 1024 }));
 const normaliseOrigin = value => String(value || '').trim().replace(/\/+$/, '');
 const ALLOWED_ORIGINS = new Set([
   process.env.FRONTEND_URL,
-  process.env.CORS_ALLOWED_ORIGINS,
+  process.env.CORS_ALLOWED_ORIGINS,   // comma-separated list in .env
   'https://nanseiorg.in',
   'https://www.nanseiorg.in',
   'http://localhost:5500',
@@ -79,12 +79,17 @@ const ALLOWED_ORIGINS = new Set([
   'null',           // file:// protocol sends origin: null
 ].flatMap(value => String(value || '').split(',')).map(normaliseOrigin).filter(Boolean));
 
+// Allow any Lightsail/EC2 IP during initial setup (NODE_ENV=development only)
+const LIGHTSAIL_IP_RE = /^https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?$/;
+
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin) return cb(null, true);          // same-origin / curl
     if (origin === 'null') return cb(null, true); // file://
     const normalised = normaliseOrigin(origin);
     if (ALLOWED_ORIGINS.has(normalised)) return cb(null, true);
+    // Allow bare IP origins in non-production (Lightsail setup / testing)
+    if (process.env.NODE_ENV !== 'production' && LIGHTSAIL_IP_RE.test(normalised)) return cb(null, true);
     if (process.env.NODE_ENV !== 'production') return cb(null, true);
     console.warn('[CORS] Rejected origin:', normalised);
     cb(null, false);
