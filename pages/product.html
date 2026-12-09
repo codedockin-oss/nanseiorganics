@@ -853,15 +853,7 @@
     }
 
     /* -- Mobile bar -- */
-    #mobBar {
-      display: none;
-    }
-
-    @media (max-width: 767px) {
-      #mobBar {
-        display: flex !important;
-      }
-    }
+    #mobBar { display: none !important; }
 
     /* -- NS-SNAP-ROW / NS-SNAP-ITEM (benefit cards, videos, related) -- */
     .ns-snap-row {
@@ -3862,6 +3854,12 @@ body{background:#fff!important}
   #variantBtns .var-btn{min-width:84px;padding:9px 12px!important}
 }
 </style>
+<style>
+.pd-verse{margin:18px 0 6px;padding:16px 18px;border-left:3px solid #c9a84c;background:#fbf7ec;border-radius:0 12px 12px 0}
+.pd-verse figcaption{font-size:12px;font-weight:700;letter-spacing:.08em;color:#a8862c;margin-bottom:6px}
+.pd-verse blockquote{margin:0;font-size:15.5px;line-height:1.85;color:#0f2218;font-weight:600}
+.pd-verse-src{margin:8px 0 0!important;font-size:12px;color:#6c8273}
+</style>
 </head>
 
 <body class="text-gray-900">
@@ -3884,9 +3882,9 @@ body{background:#fff!important}
   </div>
 
   <!-- ---- NAVBAR ---- -->
-  <script src="js/catalog.js?v=20261118"></script>
-  <script src="js/product-copy.js?v=20261113"></script>
-<script src="js/site-shell.js?v=20261118b" data-part="header" data-bottom-bar="off"></script>
+  <script src="js/catalog.js?v=20261209b"></script>
+  <script src="js/product-copy.js?v=20261209"></script>
+<script src="js/site-shell.js?v=20261209b" data-part="header"></script>
 
   <!-- ---- BREADCRUMB ---- -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-1.5 text-xs flex-wrap"
@@ -4227,13 +4225,6 @@ body{background:#fff!important}
       onmouseover="this.style.filter='brightness(1.08)'" onmouseout="this.style.filter=''">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
       Add to Cart
-    </button>
-    <!-- Buy Now -->
-    <button onclick="buyNow()"
-      style="flex:1;height:44px;background:linear-gradient(135deg,#fef9e8,#fdf3c8);color:var(--forest-deep);border:2px solid var(--gold-lt);border-radius:12px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:'Roboto',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;transition:filter .18s;"
-      onmouseover="this.style.filter='brightness(1.05)'" onmouseout="this.style.filter=''">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-dk)"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      Buy Now
     </button>
   </div>
 
@@ -5048,7 +5039,7 @@ body{background:#fff!important}
   <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-  <script src="js/site-shell.js?v=20261118b" data-part="footer"></script>
+  <script src="js/site-shell.js?v=20261209b" data-part="footer"></script>
 
 
   <!-- ---------------- JS ---------------- -->
@@ -6244,8 +6235,19 @@ body{background:#fff!important}
 
     async function loadProduct() {
       const id = new URLSearchParams(window.location.search).get('id') || '1';
-      currentProduct = products.find(p => String(p.id) === String(id)) || products[0];
+      currentProduct = products.find(p => String(p.id) === String(id));
       const isStaticFallback = /^\d+$/.test(String(id));
+      // products added after this page was written (e.g. 17 and up) come from the shop catalogue
+      if (!currentProduct && isStaticFallback && window.NanseiCatalog) {
+        await Promise.race([NanseiCatalog.ready, new Promise(r => setTimeout(r, 5000))]);
+        const cp = NanseiCatalog.get(id);
+        if (cp) {
+          const z = NanseiCatalog.defaultSize(cp) || {};
+          currentProduct = { id: Number(id), legacyId: Number(id), name: cp.name, category: cp.category, price: z.price || 0, oldPrice: z.mrp || z.price || 0, rating: 0, reviews: 0, sold: 0, badge: 'new',
+            image: cp.image || 'images/photo-coming-soon.svg', thumbs: (cp.images || []).slice(1), tagline: '', desc: cp.description || '', specs: {}, nutrition: {}, benefits: [], nutrients: [], howToUse: [], variants: [], sizes: (cp.sizes || []).filter(s => s.active !== false), reviewData: [] };
+        }
+      }
+      if (!currentProduct) { location.replace('collection.html'); return; }
       if (!isStaticFallback) {
         try {
           const base = window.API_BASE || 'http://localhost:5000/api';
@@ -6471,7 +6473,8 @@ body{background:#fff!important}
       hl.style.display = items.length ? '' : 'none';
       // about
       const about = c.about || String(p.desc || '').split('\n\n');
-      document.getElementById('pDescEl').innerHTML = about.filter(Boolean).map(t => '<p>' + pdEsc(t) + '</p>').join('');
+      document.getElementById('pDescEl').innerHTML = about.filter(Boolean).map(t => '<p>' + pdEsc(t) + '</p>').join('') +
+        (c.verse ? '<figure class="pd-verse"><figcaption>' + pdEsc(c.verse.title || '') + '</figcaption><blockquote lang="ta">' + c.verse.lines.map(pdEsc).join('<br>') + '</blockquote><p class="pd-verse-src">' + pdEsc(c.verse.source || '') + (c.verse.note ? ' · ' + pdEsc(c.verse.note) : '') + '</p></figure>' : '');
       // cooking / using
       const usesFlowers = /Flowers|Beverages/.test(p.category);
       document.getElementById('pdCookTitle').textContent = c.stepsTitle || (usesFlowers ? 'How to use' : 'How to cook');
