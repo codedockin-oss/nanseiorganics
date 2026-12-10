@@ -1,4 +1,4 @@
-﻿﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
@@ -14,7 +14,7 @@
 <script src="js/api.js?v=20261113"></script>
 <script src="js/cart.js?v=20261113"></script>
 <script src="js/catalog.js?v=20261209b"></script>
-<script src="js/videos.js?v=20261209d" defer></script>
+<script src="js/videos.js?v=20261210b" defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 
 <script>
@@ -1145,11 +1145,19 @@ a .nansai-icon,
   .hm-media{aspect-ratio:4/3;border-radius:20px}
   .hm-play{left:12px;bottom:12px;font-size:.82rem}
   .hm-acts .nx-btn,.hm-acts .nx-btn-outline{flex:1;min-width:0}
-  .gm-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:22px -16px 0;padding:0 16px 8px;scrollbar-width:none;grid-auto-rows:auto}
-  .gm-grid::-webkit-scrollbar{display:none}
-  .gm-tile{flex:0 0 74vw;height:58vw;scroll-snap-align:center;border-radius:18px}
-  .gm-1{flex-basis:84vw;height:66vw}
-  .gm-cap{font-size:.92rem}
+  /* phones: first photo full width, the rest two to a row */
+  .gm-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:10px;margin-top:22px}
+  .gm-tile{aspect-ratio:1/1;border-radius:14px}
+  .gm-1{grid-column:1/-1;grid-row:auto;aspect-ratio:16/10}
+  .gm-4{grid-row:auto}
+  .gm-7{grid-column:auto}
+  .gm-cap{left:10px;right:10px;bottom:9px;font-size:.8rem;transform:none}
+  .gm-cap small{font-size:.54rem;letter-spacing:.12em}
+  .gm-1 .gm-cap{font-size:1.05rem;left:14px;bottom:12px}
+}
+@media(min-width:600px) and (max-width:900px){
+  .gm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gm-1{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
 }
 </style>
 </head>
@@ -1188,7 +1196,10 @@ a .nansai-icon,
 #heroSection .dot.active{width:36px!important}
 #heroSection .dot.active::before{width:22px!important;background:#e8c97a!important}
 #heroSection .dot:focus-visible{outline:2px solid #e8c97a;outline-offset:1px;border-radius:12px}
-@media(max-width:768px){#heroSection .slider-footer{bottom:16px!important}}
+@media(max-width:768px){#heroSection .slider-footer{bottom:16px!important}
+  /* phones: swipe and dots move the slides; the arrows covered the heading */
+  #heroSection .arrow-btn{display:none!important}
+  #slide0-sound-btn{left:auto!important;right:14px!important;top:14px!important;bottom:auto!important}}
 </style>
 <section class="parallax-section" id="heroSection" style="background:#0a100b;">
   <div class="slider-shell" id="sliderShell" style="height:clamp(220px,34vw,460px);">
@@ -2157,9 +2168,25 @@ function millResetIdx(card) {
         <h1 class="nx-title">Shop the <span>harvest</span></h1>
         <p class="nx-lead">Heritage rice, sun-dried flowers, stone-ground flours and drinks, grown and packed in Achankulam, Tamil Nadu.</p>
       </div>
-      <div class="nx-head-side"><a class="nx-link" href="track-order.html">Track an order &rarr;</a></div>
     </div>
 
+    <style>
+      /* Shop the harvest: compact header and one slim filter bar */
+      #products #sr-prod-hdr{margin-bottom:18px!important;align-items:flex-end}
+      #products #sr-prod-hdr .nx-lead{margin-top:8px;max-width:560px}
+      #products #filterTabs{margin-bottom:26px!important}
+      #products #filterTabs .filter-bar{display:flex!important;grid-template-columns:none!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:4px!important;width:max-content;max-width:100%;padding:4px!important;background:#f4f1ea;border:1px solid rgba(15,34,24,.08);border-radius:999px;scrollbar-width:none}
+      #products #filterTabs .filter-bar::-webkit-scrollbar{display:none}
+      #products #filterTabs .fpill{flex:0 0 auto!important;width:auto!important;padding:8px 16px!important;font-size:.78rem!important;font-weight:600!important;letter-spacing:.01em;border:0!important;border-radius:999px!important;background:transparent!important;color:#4a5a4f!important;box-shadow:none!important;overflow:visible!important;text-overflow:clip!important;transition:background .2s,color .2s,box-shadow .2s}
+      #products #filterTabs .fpill:hover{background:rgba(255,255,255,.8)!important;color:#0f2218!important}
+      #products #filterTabs .fpill.active{background:#0f2218!important;color:#f7f3ec!important;box-shadow:0 6px 16px rgba(15,34,24,.18)!important}
+      @media(max-width:700px){
+        #products #sr-prod-hdr{margin-bottom:14px!important}
+        #products #sr-prod-hdr .nx-lead{font-size:.86rem;line-height:1.55;margin-top:6px}
+        #products #filterTabs{margin-bottom:18px!important}
+        #products #filterTabs .fpill{padding:7px 13px!important;font-size:.74rem!important}
+      }
+    </style>
     <!-- Category Filter Pills -->
     <div id="filterTabs" style="margin-bottom:2.5rem;">
       <div class="filter-bar sr sd-1" id="sr-filters">
