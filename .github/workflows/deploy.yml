@@ -16,7 +16,11 @@ jobs:
 
       - name: Deploy to Lightsail
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         with:
+          envs: ADMIN_EMAIL,ADMIN_PASSWORD
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
@@ -76,6 +80,11 @@ jobs:
             cd /var/www/nansei/backend
             sudo npm install --production
             sudo mkdir -p logs
+
+            # Make sure the owner's admin account exists (ADMIN_EMAIL / ADMIN_PASSWORD secrets).
+            # Passed straight through, not read from .env, so special characters in the password survive.
+            # Creates the account if missing; never changes an existing account's password.
+            sudo --preserve-env=ADMIN_EMAIL,ADMIN_PASSWORD node seeders/ensure-admin.js || echo "Admin account step failed (deploy continues)"
 
             # Zero-downtime restart (root's pm2, where the setup script started it)
             sudo pm2 reload ecosystem.config.js --env production --update-env || sudo pm2 start ecosystem.config.js --env production
