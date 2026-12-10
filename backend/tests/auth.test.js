@@ -196,7 +196,7 @@ test('forgot password: identical answer for known and unknown e-mails, e-mail on
   assert.deepEqual(known.body, unknown.body);                                            // cannot be used to discover who has an account
   assert.equal(known.body.resetToken, undefined);                                        // the token is never returned in production
   assert.equal(sent.length, 1); assert.equal(sent[0].email, 'asha@example.com');
-  assert.match(sent[0].html, /https:\/\/shop\.example\/pages\/reset-password\.html\?token=[0-9a-f]{64}/);
+  assert.match(sent[0].html, /https:\/\/shop\.example\/reset-password\.html\?token=[0-9a-f]{64}/);
   assert.equal((await call('POST', '/api/auth/forgot-password', { body: { email: 'nope' } })).status, 400);
   assert.equal((await call('POST', '/api/auth/forgot-password', { body: {} })).status, 400);
 });

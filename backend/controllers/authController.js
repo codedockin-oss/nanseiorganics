@@ -210,7 +210,7 @@ exports.forgotPassword = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
-    const resetUrl = `${frontendUrl.replace(/\/$/, '')}/pages/reset-password.html?token=${resetToken}`;
+    const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password.html?token=${resetToken}`;
 
     try {
       await sendEmail({
