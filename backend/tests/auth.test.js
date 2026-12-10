@@ -227,7 +227,7 @@ test('reset password: an expired link is refused', async () => {
   const token = lastToken();
   users.find(u => u.email === 'asha@example.com').resetPasswordExpire = Date.now() - 1000;
   const r = await call('PUT', '/api/auth/reset-password/' + token, { body: { password: 'BrandNew#456' } });
-  assert.equal(r.status, 400); assert.match(r.body.message, /invalid or expired/i);
+  assert.equal(r.status, 400); assert.match(r.body.message, /expired or was already used/i);
 });
 
 /* ------------------------------------------------------- change password / profile */

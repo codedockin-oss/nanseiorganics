@@ -68,6 +68,8 @@ const userSchema = new mongoose.Schema({
   googleId: String,
   facebookId: String,
   resetPasswordToken: String,
+  // bcrypt hash of the ADMIN_PASSWORD secret last applied by seeders/ensure-admin.js (so a deploy only changes the password when the secret changes)
+  adminSecretHash: { type: String, select: false },
   resetPasswordExpire: Date,
   addresses: [{
     type: mongoose.Schema.Types.ObjectId,

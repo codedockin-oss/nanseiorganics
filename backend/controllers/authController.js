@@ -253,12 +253,14 @@ exports.resetPassword = async (req, res, next) => {
     });
 
     if (!user) {
-      return jsonError(res, 400, 'Invalid or expired reset token');
+      return jsonError(res, 400, 'This reset link has expired or was already used. Links work once, for 30 minutes. Ask for a new one with "Forgot password?".');
     }
 
     user.password = password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
+    user.loginAttempts = 0;      // a fresh password also lifts a "too many wrong passwords" wait
+    user.lockUntil = null;
     await user.save();
 
     sendToken(user, 200, res, 'Password reset successful');

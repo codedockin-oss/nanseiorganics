@@ -508,7 +508,7 @@ function showToast(message, isError) {
   toast.textContent = message;
   toast.className = 'show' + (isError ? ' error' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.className = '', 3200);
+  toastTimer = setTimeout(() => toast.className = '', isError ? 7000 : 4500);   // long enough to read; errors stay longer
 }
 
 function switchTab(tab) {
@@ -651,7 +651,7 @@ async function forgotPassword(event) {
   }
   try {
     const res = await Auth.forgotPassword(email);
-    showToast((res && res.message) || 'If an account exists for this email, a reset link has been sent.');
+    showToast('If an account exists for this email, a reset link is on its way. Check your inbox and spam folder. The link works once, for 30 minutes.');
   } catch (err) {
     showToast((err && err.message) || 'Could not send the reset email. Please try again.');
   }

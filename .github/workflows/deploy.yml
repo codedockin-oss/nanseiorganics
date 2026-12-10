@@ -97,4 +97,7 @@ jobs:
               sleep 3
             done
 
+            # Prove the admin secrets really sign in (prints OK or the reason, never the password)
+            ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node seeders/check-admin-login.js || true
+
             echo "✅ Deploy complete"
