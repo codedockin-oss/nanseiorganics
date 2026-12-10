@@ -11,7 +11,7 @@
  */
 (function () {
   if (window.NanseiCatalog) return;
-  var CACHE_KEY = 'ns_catalog_v2';
+  var CACHE_KEY = 'ns_catalog_v3';
   var local = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0 || location.protocol === 'file:';
   var API = window.API_BASE || (local ? 'http://localhost:5000/api' : '/api');
   var CATEGORY = { rice: 'Rice Varieties', flowers: 'Dried Flowers', beverages: 'Beverages', flour: 'Flour Varieties', other: 'Other Products' };
@@ -26,7 +26,7 @@
       id: p.legacyId, legacyId: p.legacyId, dbId: null, name: p.name, category: p.category,
       image: (p.images || [])[0] || '', images: p.images || [], description: p.description || '',
       sizes: (p.sizes || []).map(function (z) { return { sku: z.sku, label: z.label, amount: z.amount, unit: z.unit, price: z.price, mrp: z.mrp, stock: z.stock == null ? null : z.stock, active: z.active !== false }; }),
-      active: true,
+      active: true, section: p.section || '', badge: p.badge || '',
     };
   }
   function fromApi(p) {
@@ -80,7 +80,7 @@
   try { var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (cached && cached.length) state.products = cached, state.source = 'saved'; } catch (e) { /* ignore */ }
 
   var snapshot = fetch('data/catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; })
-    .then(function (list) { return (list || []).map(fromSnapshot); }).catch(function () { return []; });
+    .then(function (list) { return (list || []).filter(function (p) { return p.active !== false && p.sizes && p.sizes.length; }).map(fromSnapshot); }).catch(function () { return []; });
 
   api.ready = snapshot.then(function (snap) {
     if (state.source !== 'saved' && snap.length) publish(snap, 'snapshot');

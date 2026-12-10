@@ -1,0 +1,171 @@
+{
+  "_about": "Farm news shown on news.html and on the home page. Stories are listed in this order. Text of the visits comes from the farm (December 2026). Media items link out to the publisher; their titles are the publishers' own.",
+  "stories": [
+    {
+      "id": "visit-row-planting",
+      "kind": "visit",
+      "label": "Official visit",
+      "place": "Virudhunagar district",
+      "title": "Dr. N. O. Sukhaputra, IAS, inspects row planting and traditional paddy at our farm",
+      "summary": "Dr. N. O. Sukhaputra, IAS, visited our farm in Virudhunagar district for an inspection, looking at our row planting (varisai nadavu) and the traditional varieties that suit the district.",
+      "cover": "images/news/visit-sukhaputra-1.jpg",
+      "gallery": [
+        {
+          "src": "images/news/visit-sukhaputra-1.jpg",
+          "alt": "Dr. N. O. Sukhaputra, IAS, with farmers at the processing shed"
+        },
+        {
+          "src": "images/news/visit-sukhaputra-2.jpg",
+          "alt": "The inspection team with farmers beside the fields"
+        },
+        {
+          "src": "images/news/visit-sukhaputra-3.jpg",
+          "alt": "Explaining the farm's processing at the drying troughs"
+        },
+        {
+          "src": "images/news/visit-sukhaputra-4.jpg",
+          "alt": "Farmers and officials at the paddy fields"
+        }
+      ],
+      "body": [
+        {
+          "type": "h",
+          "text": "Varisai Nadavu (வரிசை நடவு) – row planting"
+        },
+        {
+          "type": "p",
+          "text": "Row planting, often practised alongside single-seedling planting (ஒற்றை நாற்று நடவு / SRI), helps crops withstand Virudhunagar's dry spells and reduces seed and water costs."
+        },
+        {
+          "type": "list",
+          "items": [
+            {
+              "title": "Water conservation",
+              "text": "Needs significantly less water than traditional flood irrigation, which suits Virudhunagar's rainfed tank ayacuts (கண்மாய் பாசனப் பகுதிகள்) and borewell irrigation."
+            },
+            {
+              "title": "Stronger root growth",
+              "text": "Wider spacing (typically 20×15 cm or 25×25 cm for paddy, and set row spacing for millets and pulses) encourages deeper roots and more tillers per plant."
+            },
+            {
+              "title": "Easy weed management",
+              "text": "Straight rows allow the use of a cono-weeder (கோனோ வீடர்), cutting labour costs and aerating the soil."
+            },
+            {
+              "title": "Fewer pests and diseases",
+              "text": "Better sunlight and airflow between rows naturally lower fungal and pest attacks."
+            }
+          ]
+        },
+        {
+          "type": "h",
+          "text": "Traditional varieties (பாரம்பரிய ரகங்கள்) suited to Virudhunagar"
+        },
+        {
+          "type": "p",
+          "text": "Because Virudhunagar relies heavily on the Northeast Monsoon (Purattasi–Karthigai) and tank irrigation, short-to-medium duration and drought-hardy traditional varieties perform best."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Crop",
+            "Traditional varieties",
+            "Why they suit Virudhunagar"
+          ],
+          "rows": [
+            [
+              "Paddy (நெல்)",
+              "Poongar (பூங்கார்), Kullakar (குள்ளக்கார்), Norungan (நொறுங்கன்), Kuruvaikalanjiyam (குருவைக்களஞ்சியம்)",
+              "Short duration (70–110 days); thrives in low-water and tank-fed areas."
+            ],
+            [
+              "Longer-duration paddy",
+              "Mappillai Samba (மாப்பிள்ளை சம்பா), Karuppu Kavuni (கருப்பு கவுனி), Kattuyanam (காட்டுயானம்), Thuyamalli (தூயமல்லி)",
+              "High pest resistance, medicinal value and strong market demand; best when tank water holds for 130+ days."
+            ],
+            [
+              "Millets (சிறுதானியங்கள்)",
+              "Irungu Cholam (இருங்கு சோளம்), Kattu Kambu (காட்டுக் கம்பு), Varagu (வரகு), Kuthiraivali (குதிரைவாலி)",
+              "Native to Virudhunagar's black cotton soil (கரிசல் மண்); thrives on rainfall alone."
+            ],
+            [
+              "Pulses and oilseeds",
+              "Karuppu Ulundhu (கருப்பு உளுந்து), Nattu Thuvarai (நாட்டுத் துவரை), Vellai Ellu (வெள்ளை எள்)",
+              "Ideal for intercropping (ஊடுபயிர்) in row planting or after the paddy harvest."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visit-pkvy-cluster",
+      "kind": "visit",
+      "label": "Official visit",
+      "place": "PKVY organic cluster",
+      "title": "Tmt. Sharanya Ari, I.A.S., inspects our PKVY organic farming cluster of 20 farmers",
+      "summary": "Tmt. Sharanya Ari, I.A.S., visited to inspect our cluster of 20 farmers working together under the Paramparagat Krishi Vikas Yojana (PKVY).",
+      "cover": "images/news/visit-pkvy-2.jpg",
+      "gallery": [
+        {
+          "src": "images/news/visit-pkvy-2.jpg",
+          "alt": "Tmt. Sharanya Ari, I.A.S., with cluster farmers at the paddy fields"
+        },
+        {
+          "src": "images/news/visit-pkvy-1.jpg",
+          "alt": "The inspection team with farmers beside the field"
+        }
+      ],
+      "body": [
+        {
+          "type": "h",
+          "text": "About the Paramparagat Krishi Vikas Yojana (PKVY)"
+        },
+        {
+          "type": "p",
+          "text": "PKVY is a Government of India scheme, operating under PM-RKVY / the National Mission for Sustainable Agriculture, that promotes cluster-based organic farming, soil health and chemical-free produce. Our farm is part of a cluster of 20 farmers."
+        },
+        {
+          "type": "p",
+          "text": "The scheme provides total financial assistance of ₹31,500 per hectare over 3 years in organic clusters, including ₹15,000 per hectare paid directly to farmers through Direct Benefit Transfer (DBT) for organic inputs."
+        },
+        {
+          "type": "link",
+          "text": "Read about PKVY on myScheme (Government of India)",
+          "url": "https://www.myscheme.gov.in/schemes/pkvy"
+        }
+      ]
+    }
+  ],
+  "media": [
+    {
+      "kind": "article",
+      "publisher": "Vikatan",
+      "section": "Agriculture",
+      "lang": "ta",
+      "title": "மரத்திருகை, பாரம்பர்ய ரக அரிசி, ஆரோக்கிய வாழ்வு... அசத்தும் அமுதா!",
+      "about": "Wooden hand mill, traditional rice and healthy living.",
+      "url": "https://www.vikatan.com/agriculture/healthy-and-traditional-rice",
+      "thumb": "https://ik.imagekit.io/ueorokkbc/images/thirugai.jpeg?tr=w-900"
+    },
+    {
+      "kind": "article",
+      "publisher": "Hindu Tamil Thisai",
+      "section": "Uyir Moochi",
+      "lang": "ta",
+      "title": "முன்னத்தி ஏர் 31 – கால்நடைகளைப் போற்றும் இயற்கை வேளாண்மை",
+      "about": "Munnathi Er, part 31: natural farming that honours livestock.",
+      "url": "https://www.hindutamil.in/news/supplements/uyir-moochi/79531-31.html",
+      "thumb": "https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%2010.14.20%20AM.jpeg?tr=w-900"
+    },
+    {
+      "kind": "video",
+      "publisher": "Sirkali TV",
+      "section": "YouTube",
+      "lang": "ta",
+      "title": "நெல் உமி நீக்க வாகை மரத்தினால் செய்யப்பட்ட மரத்திருகை",
+      "about": "A hand mill made of vaagai wood for removing paddy husk, easy enough for children and elders to use.",
+      "url": "https://youtu.be/zs95Lp43Ook",
+      "youtubeId": "zs95Lp43Ook"
+    }
+  ]
+}

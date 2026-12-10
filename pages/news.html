@@ -3,1439 +3,346 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Newsroom — Nansei Organics</title>
-  <meta name="description" content="News and updates from Nansai Organics." />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700;900&family=Roboto:wght@500;700&display=swap" rel="stylesheet"/>
-<script src="https://cdn.tailwindcss.com"></script>
+<title>News from the farm | Nansei Organics</title>
+<meta name="description" content="Official visits, press coverage and updates from the Nansei Organics farm in Virudhunagar district, Tamil Nadu."/>
+<meta property="og:title" content="News from the farm | Nansei Organics"/>
+<meta property="og:description" content="Official visits, press coverage and updates from our farm."/>
+<meta property="og:image" content="images/news/visit-sukhaputra-1.jpg"/>
+<link rel="icon" href="nansei_org_logo.svg"/>
 <script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: {
-        display: ['"Cormorant Garamond"','serif'],
-        body:    ['"Inter"','sans-serif'],
-      }
-    }
-  }
-}
+  window.API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') ? 'http://localhost:5000/api' : '/api';
+  window.ikThumb = function (u, w) { if (!u || u.indexOf('ik.imagekit.io') < 0 || /[?&]tr=/.test(u)) return u || ''; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'tr=w-' + w; };
 </script>
-<style>
-/* ═══════════════ TOKENS ═══════════════ */
-:root {
-  --forest:      #1a3a2a;
-  --forest-deep: #0f2218;
-  --forest-mid:  #2d5a3d;
-  --forest-leaf: #4a8c5c;
-  --forest-sage: #8fbc9a;
-  --cream:       #f7f3ec;
-  --warm-white:  #fdfaf5;
-  --gold:        #c9a84c;
-  --gold-lt:     #e8c97a;
-  --gold-dk:     #b8922a;
-  --text-dk:     #1a2416;
-  --text-md:     #3d5a45;
-  --text-lt:     #7a9980;
-  --nav-h:       68px;
-}
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text-dk); overflow-x: hidden; }
-
-/* ═══════════════ NAVBAR ═══════════════ */
-.site-nav{position:sticky;top:0;z-index:1000;background:#fff;border-bottom:1px solid rgba(26,58,42,.12);height:var(--nav-h);}
-.nav-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;height:100%;padding:0 1.75rem;gap:1.25rem;}
-.nav-logo{flex-shrink:0;text-decoration:none;display:flex;align-items:center;}
-.nav-logo img{height:64px;width:auto;object-fit:contain;}
-.nav-links{display:flex;align-items:center;list-style:none;gap:0;flex-shrink:0;}
-@media(max-width:768px){
-  .site-nav .nav-inner{justify-content:center;padding:0 1rem;}
-  .site-nav .nav-links,.site-nav .nav-actions{display:none!important;}
-  .site-nav .nav-logo{margin:0 auto;}
-  .mob-ham{display:none!important;}
-}
-.nav-links>li{display:flex;align-items:center;}
-.nav-link,.nav-trigger{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;font-size:.79rem;font-weight:600;letter-spacing:.02em;color:var(--forest-deep);text-decoration:none;cursor:pointer;background:none;border:none;font-family:'Inter',sans-serif;white-space:nowrap;transition:color .2s;position:relative;border-radius:6px;}
-.nav-link:hover,.nav-trigger:hover{color:var(--forest-leaf);background:rgba(74,140,92,.06);}
-.nav-link.active{color:var(--forest-leaf);}
-.nav-link::after,.nav-trigger::after{content:'';position:absolute;bottom:2px;left:14px;right:14px;height:2px;background:var(--gold-dk);transform:scaleX(0);transition:transform .24s ease;pointer-events:none;}
-.nav-link:hover::after,.nav-trigger:hover::after,.nav-link.active::after{transform:scaleX(1);}
-.nav-actions{display:flex;align-items:center;gap:.7rem;margin-left:auto;flex-shrink:0;}
-.nav-icon-btn{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;background:none;color:var(--forest-deep);text-decoration:none;transition:color .2s,background .2s;}
-.nav-icon-btn svg{width:19px;height:19px;}
-.nav-icon-btn:hover{color:var(--forest-leaf);background:rgba(74,140,92,.08);}
-.nav-badge{position:absolute;top:-2px;right:-2px;background:#ef4444;color:#fff;font-size:.56rem;font-weight:800;min-width:15px;height:15px;padding:0 3px;border-radius:30px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;}
-.mob-ham{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:3px;flex-shrink:0;}
-.mob-ham span{display:block;width:22px;height:2px;background:var(--forest-deep);border-radius:2px;transition:all .3s;}
-
-/* ═══════════════ HERO MASTHEAD ═══════════════ */
-.news-masthead {
-  position: relative;
-  overflow: hidden;
-  padding: 5rem 1.5rem 4rem;
-}
-.masthead-bg {
-  position: absolute; inset: 0; z-index: 0;
-  background-image: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1400&auto=format&fit=crop&q=80');
-  background-size: cover; background-position: center;
-  transform: scale(1.08);
-  transition: transform 8s ease;
-}
-.masthead-bg-overlay {
-  position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(135deg, rgba(10,25,15,.88) 0%, rgba(15,34,24,.75) 50%, rgba(26,58,42,.6) 100%);
-}
-.masthead-grain {
-  position: absolute; inset: 0; z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-  opacity: .45;
-  pointer-events: none;
-}
-.masthead-rings {
-  position: absolute; right: -80px; top: -80px;
-  width: 520px; height: 520px;
-  border-radius: 50%;
-  border: 1px solid rgba(201,168,76,.10);
-  pointer-events: none;
-}
-.masthead-rings::before {
-  content: '';
-  position: absolute; inset: 60px;
-  border-radius: 50%;
-  border: 1px solid rgba(201,168,76,.08);
-}
-.masthead-rings::after {
-  content: '';
-  position: absolute; inset: 120px;
-  border-radius: 50%;
-  border: 1px solid rgba(201,168,76,.06);
-}
-.masthead-leaf {
-  position: absolute; pointer-events: none; opacity: .12;
-}
-.masthead-inner {
-  position: relative; z-index: 2;
-  max-width: 1400px; margin: 0 auto;
-  display: flex; flex-direction: column; align-items: flex-start;
-  gap: 1.25rem;
-}
-.masthead-tag {
-  display: inline-flex; align-items: center; gap: .6rem;
-  background: rgba(201,168,76,.14);
-  border: 1px solid rgba(201,168,76,.28);
-  color: var(--gold-lt);
-  font-size: .6rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
-  padding: 6px 16px; border-radius: 30px;
-}
-.masthead-tag span { width: 1.2rem; height: 1.5px; background: var(--gold); display: block; }
-.masthead-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2.4rem, 5.5vw, 4.2rem);
-  font-weight: 700; color: #fff; line-height: 1.05;
-}
-.masthead-title em { font-style: italic; color: #86c98a; }
-.masthead-sub {
-  color: rgba(255,255,255,.48);
-  font-size: .88rem; font-weight: 300; line-height: 1.7;
-  max-width: 520px;
-}
-.masthead-stats {
-  display: flex; align-items: center; gap: 2.5rem; margin-top: .5rem;
-  border-top: 1px solid rgba(255,255,255,.08);
-  padding-top: 1.5rem;
-}
-.masthead-stat-val {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 2rem; font-weight: 700; color: var(--gold-lt);
-}
-.masthead-stat-lbl {
-  font-size: .55rem; letter-spacing: .14em; text-transform: uppercase;
-  color: rgba(255,255,255,.35); margin-top: 2px;
-}
-.masthead-divider { width: 1px; height: 36px; background: rgba(255,255,255,.1); }
-
-/* ═══════════════ FILTER BAR ═══════════════ */
-.filter-strip {
-  position: sticky; top: var(--nav-h); z-index: 800;
-  background: rgba(247,243,236,.95);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(26,58,42,.1);
-  padding: .75rem 1.5rem;
-}
-.filter-inner {
-  max-width: 1400px; margin: 0 auto;
-  display: flex; align-items: center; gap: .5rem;
-  overflow-x: auto; scrollbar-width: none;
-}
-.filter-inner::-webkit-scrollbar { display: none; }
-.f-pill {
-  flex-shrink: 0;
-  padding: .42rem 1.1rem;
-  border-radius: 30px;
-  border: 1.5px solid rgba(26,58,42,.15);
-  background: #fff;
-  color: var(--text-md);
-  font-size: .76rem; font-weight: 600;
-  font-family: 'Inter', sans-serif;
-  cursor: pointer; white-space: nowrap;
-  transition: all .22s cubic-bezier(.34,1.56,.64,1);
-}
-.f-pill:hover {
-  border-color: var(--forest-leaf);
-  color: var(--forest-leaf);
-  transform: translateY(-1px);
-}
-.f-pill.active {
-  background: var(--forest-deep);
-  color: #fff; border-color: var(--forest-deep);
-  box-shadow: 0 4px 14px rgba(15,34,24,.22);
-  transform: translateY(-1px);
-}
-.search-box {
-  margin-left: auto; flex-shrink: 0;
-  position: relative;
-}
-.search-box input {
-  padding: .42rem 2.4rem .42rem .95rem;
-  border: 1.5px solid rgba(26,58,42,.15);
-  border-radius: 30px; background: #fff;
-  font-size: .76rem; color: var(--text-dk);
-  font-family: 'Inter', sans-serif; outline: none;
-  transition: border-color .2s;
-  width: 200px;
-}
-.search-box input:focus { border-color: var(--forest-leaf); }
-.search-box svg {
-  position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
-  width: 13px; height: 13px; color: var(--text-lt); pointer-events: none;
-}
-
-/* ═══════════════ LAYOUT ═══════════════ */
-.news-layout {
-  max-width: 1400px; margin: 0 auto;
-  padding: 3rem 1.5rem 5rem;
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 3rem;
-}
-
-/* ═══════════════ FEATURED CARD ═══════════════ */
-.featured-card {
-  position: relative;
-  border-radius: 22px; overflow: hidden;
-  background: var(--forest-deep);
-  cursor: pointer;
-  box-shadow: 0 20px 60px rgba(10,30,15,.18);
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1), box-shadow .35s;
-  margin-bottom: 2.5rem;
-}
-.featured-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 32px 80px rgba(10,30,15,.26);
-}
-.featured-img {
-  width: 100%; height: 420px; object-fit: cover;
-  display: block;
-  transition: transform .6s cubic-bezier(.22,1,.36,1);
-  filter: brightness(.75);
-}
-.featured-card:hover .featured-img { transform: scale(1.04); }
-.featured-overlay {
-  position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(5,12,6,.9) 0%, rgba(5,12,6,.4) 50%, transparent 80%);
-}
-.featured-body {
-  position: absolute; bottom: 0; left: 0; right: 0;
-  padding: 2rem 2.2rem;
-  z-index: 2;
-}
-.news-cat-tag {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: .58rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
-  padding: 4px 12px; border-radius: 20px; margin-bottom: .8rem;
-}
-.featured-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
-  font-weight: 700; color: #fff; line-height: 1.15;
-  margin-bottom: .7rem;
-}
-.featured-title em { font-style: italic; color: #86c98a; }
-.featured-excerpt {
-  font-size: .82rem; color: rgba(255,255,255,.6);
-  line-height: 1.65; max-width: 600px; margin-bottom: 1.25rem;
-}
-.read-btn {
-  display: inline-flex; align-items: center; gap: .5rem;
-  font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  padding: .5rem 1.4rem;
-  border: 1px solid rgba(201,168,76,.5);
-  color: var(--gold-lt); background: transparent;
-  border-radius: 6px; cursor: pointer;
-  transition: all .22s;
-  font-family: 'Inter', sans-serif;
-  text-decoration: none;
-  position: relative; overflow: hidden;
-}
-.read-btn::before {
-  content: ''; position: absolute; inset: 0;
-  background: var(--gold-dk); transform: translateX(-101%);
-  transition: transform .28s ease; z-index: -1;
-}
-.read-btn:hover::before { transform: translateX(0); }
-.read-btn:hover { color: var(--forest-deep); border-color: var(--gold-dk); }
-.featured-meta {
-  display: flex; align-items: center; gap: 1rem;
-  font-size: .68rem; color: rgba(255,255,255,.38);
-}
-.featured-meta span { display: flex; align-items: center; gap: 4px; }
-
-/* ═══════════════ NEWS GRID ═══════════════ */
-.news-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1.5rem;
-}
-.news-card {
-  background: #fff;
-  border-radius: 18px;
-  overflow: hidden;
-  border: 1px solid rgba(26,58,42,.07);
-  box-shadow: 0 4px 20px rgba(26,58,42,.05);
-  cursor: pointer;
-  transition: transform .32s cubic-bezier(.34,1.56,.64,1), box-shadow .32s;
-  opacity: 0;
-  transform: translateY(24px);
-  animation: cardIn .55s ease forwards;
-}
-@keyframes cardIn {
-  to { opacity: 1; transform: translateY(0); }
-}
-.news-card:hover {
-  transform: translateY(-7px) scale(1.012);
-  box-shadow: 0 24px 60px rgba(26,58,42,.14);
-}
-.news-card-img {
-  height: 200px; overflow: hidden; position: relative;
-}
-.news-card-img img {
-  width: 100%; height: 100%; object-fit: cover;
-  transition: transform .55s cubic-bezier(.22,1,.36,1);
-}
-.news-card:hover .news-card-img img { transform: scale(1.08); }
-.news-card-body { padding: 1.4rem 1.5rem 1.5rem; }
-.news-card-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.15rem; font-weight: 700;
-  color: var(--text-dk); line-height: 1.3;
-  margin-bottom: .55rem;
-}
-.news-card-excerpt {
-  font-size: .78rem; color: var(--text-lt);
-  line-height: 1.65; margin-bottom: 1rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.news-card-footer {
-  display: flex; align-items: center; justify-content: space-between;
-}
-.news-meta { font-size: .68rem; color: var(--text-lt); display: flex; align-items: center; gap: .5rem; }
-.card-read-link {
-  font-size: .7rem; font-weight: 700; color: var(--forest-leaf);
-  text-decoration: none; display: flex; align-items: center; gap: 3px;
-  transition: gap .2s;
-}
-.card-read-link:hover { gap: 7px; }
-
-/* ═══════════════ SIDEBAR ═══════════════ */
-.sidebar { display: flex; flex-direction: column; gap: 2rem; }
-.sidebar-box {
-  background: #fff;
-  border-radius: 18px;
-  border: 1px solid rgba(26,58,42,.07);
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(26,58,42,.04);
-}
-.sidebar-hdr {
-  padding: 1.2rem 1.5rem;
-  border-bottom: 1px solid rgba(26,58,42,.07);
-  display: flex; align-items: center; gap: .5rem;
-}
-.sidebar-hdr h3 {
-  font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--text-dk);
-}
-.sidebar-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--forest-leaf);
-}
-.sidebar-body { padding: 1.25rem 1.5rem; }
-
-/* sidebar news items */
-.side-news-item {
-  display: flex; gap: .85rem; align-items: flex-start;
-  padding: .85rem 0;
-  border-bottom: 1px solid rgba(26,58,42,.06);
-  cursor: pointer;
-  transition: transform .2s;
-}
-.side-news-item:last-child { border-bottom: none; }
-.side-news-item:hover { transform: translateX(4px); }
-.side-news-thumb {
-  width: 60px; height: 60px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
-}
-.side-news-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.side-news-title {
-  font-size: .8rem; font-weight: 700; color: var(--text-dk);
-  line-height: 1.35;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.side-news-date { font-size: .65rem; color: var(--text-lt); margin-top: 3px; }
-
-/* newsletter widget */
-.nl-widget {
-  background: linear-gradient(135deg, var(--forest-deep) 0%, var(--forest-mid) 100%);
-  border-radius: 18px; padding: 1.75rem 1.5rem;
-  position: relative; overflow: hidden;
-}
-.nl-widget::before {
-  content: '';
-  position: absolute; top: -40px; right: -40px;
-  width: 160px; height: 160px; border-radius: 50%;
-  border: 1px solid rgba(201,168,76,.12);
-}
-.nl-widget::after {
-  content: '';
-  position: absolute; top: -10px; right: -10px;
-  width: 80px; height: 80px; border-radius: 50%;
-  border: 1px solid rgba(201,168,76,.08);
-}
-.nl-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.3rem; font-weight: 700; color: #fff;
-  margin-bottom: .4rem; position: relative; z-index: 1;
-}
-.nl-sub {
-  font-size: .74rem; color: rgba(255,255,255,.5);
-  line-height: 1.6; margin-bottom: 1.1rem;
-  position: relative; z-index: 1;
-}
-.nl-form { display: flex; flex-direction: column; gap: .6rem; position: relative; z-index: 1; }
-.nl-input {
-  padding: .6rem 1rem;
-  border: 1px solid rgba(255,255,255,.15);
-  border-radius: 10px; background: rgba(255,255,255,.08);
-  color: #fff; font-family: 'Inter', sans-serif; font-size: .8rem;
-  outline: none; transition: border-color .2s;
-}
-.nl-input::placeholder { color: rgba(255,255,255,.3); }
-.nl-input:focus { border-color: var(--gold); }
-.nl-btn {
-  padding: .65rem;
-  background: var(--gold-dk); color: var(--forest-deep);
-  font-family: 'Inter', sans-serif; font-size: .78rem; font-weight: 800;
-  border: none; border-radius: 10px; cursor: pointer;
-  transition: background .2s, transform .15s;
-  letter-spacing: .04em;
-}
-.nl-btn:hover { background: var(--gold-lt); transform: translateY(-1px); }
-
-/* categories list */
-.cat-list { display: flex; flex-direction: column; gap: .2rem; }
-.cat-item {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: .6rem .85rem; border-radius: 10px;
-  cursor: pointer; transition: background .2s;
-  font-size: .82rem; font-weight: 600; color: var(--text-md);
-}
-.cat-item:hover { background: rgba(74,140,92,.07); color: var(--forest-leaf); }
-.cat-item.active { background: rgba(26,58,42,.06); color: var(--forest-deep); }
-.cat-count {
-  font-size: .65rem; font-weight: 700;
-  background: rgba(26,58,42,.08); color: var(--text-lt);
-  padding: 2px 8px; border-radius: 20px;
-}
-.cat-item.active .cat-count { background: var(--forest-deep); color: #fff; }
-
-/* ═══════════════ TICKER ═══════════════ */
-.news-ticker {
-  background: var(--forest-deep);
-  overflow: hidden; white-space: nowrap;
-  padding: .5rem 0;
-  position: relative;
-}
-.ticker-inner {
-  display: inline-flex; align-items: center; gap: 3rem;
-  animation: tickerRun 40s linear infinite;
-}
-.ticker-inner:hover { animation-play-state: paused; }
-@keyframes tickerRun {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.ticker-item {
-  font-size: .72rem; font-weight: 500; color: rgba(255,255,255,.65);
-  display: inline-flex; align-items: center; gap: .5rem;
-}
-.ticker-item strong { color: var(--gold-lt); }
-.ticker-sep { color: rgba(201,168,76,.35); font-size: .7rem; }
-
-/* ═══════════════ EMPTY STATE ═══════════════ */
-.empty-state {
-  text-align: center; padding: 5rem 1rem;
-  display: none;
-}
-.empty-state.visible { display: block; }
-
-/* ═══════════════ LOAD MORE ═══════════════ */
-.load-more-btn {
-  display: flex; align-items: center; gap: .6rem;
-  margin: 2.5rem auto 0;
-  padding: .7rem 2rem;
-  border: 1.5px solid rgba(26,58,42,.2);
-  border-radius: 30px; background: #fff;
-  font-size: .78rem; font-weight: 700; color: var(--forest-deep);
-  font-family: 'Inter', sans-serif;
-  cursor: pointer;
-  transition: all .22s cubic-bezier(.34,1.56,.64,1);
-}
-.load-more-btn:hover {
-  background: var(--forest-deep); color: #fff;
-  border-color: var(--forest-deep);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(15,34,24,.2);
-}
-
-/* ═══════════════ ARTICLE MODAL ═══════════════ */
-#article-modal {
-  position: fixed; inset: 0; z-index: 2000;
-  background: rgba(0,0,0,0);
-  pointer-events: none;
-  transition: background .3s;
-  display: flex; align-items: center; justify-content: center;
-  padding: 1.5rem;
-}
-#article-modal.open {
-  background: rgba(0,0,0,.7);
-  pointer-events: all;
-  backdrop-filter: blur(4px);
-}
-.modal-box {
-  background: var(--warm-white);
-  border-radius: 24px;
-  max-width: 760px; width: 100%;
-  max-height: 90vh; overflow-y: auto;
-  transform: scale(.92) translateY(20px);
-  opacity: 0;
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .35s;
-  position: relative;
-  scrollbar-width: thin;
-}
-#article-modal.open .modal-box { transform: scale(1) translateY(0); opacity: 1; }
-.modal-hero {
-  width: 100%; height: 280px; object-fit: cover;
-  border-radius: 24px 24px 0 0;
-  display: block;
-}
-.modal-body { padding: 2rem 2.5rem 2.5rem; }
-.modal-close {
-  position: absolute; top: 1rem; right: 1rem;
-  width: 36px; height: 36px; border-radius: 50%;
-  background: rgba(0,0,0,.5); color: #fff;
-  border: none; cursor: pointer; font-size: 1rem;
-  display: flex; align-items: center; justify-content: center;
-  transition: background .2s; z-index: 10;
-  backdrop-filter: blur(4px);
-}
-.modal-close:hover { background: rgba(0,0,0,.8); }
-.modal-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 700; color: var(--text-dk); line-height: 1.15;
-  margin-bottom: 1rem;
-}
-.modal-content p {
-  font-size: .88rem; line-height: 1.8; color: #3d4d3e;
-  margin-bottom: 1.1rem;
-}
-.modal-content p:last-child { margin-bottom: 0; }
-.modal-content h4 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.2rem; font-weight: 700; color: var(--text-dk);
-  margin: 1.5rem 0 .5rem;
-}
-.modal-divider {
-  height: 1px; background: rgba(26,58,42,.08);
-  margin: 1.25rem 0;
-}
-
-/* ═══════════════ TOAST ═══════════════ */
-#toast {
-  position:fixed; bottom:24px; left:50%;
-  transform:translateX(-50%) translateY(8px);
-  background:var(--forest-deep); color:var(--cream);
-  font-size:.78rem; font-weight:600;
-  padding:.5rem 1.4rem; border-radius:30px;
-  opacity:0; pointer-events:none; white-space:nowrap;
-  z-index:9999; box-shadow:0 8px 28px rgba(10,30,15,.3);
-  border:1px solid rgba(201,168,76,.22);
-  transition:opacity .3s, transform .3s;
-}
-#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
-
-/* ═══════════════ MOBILE ═══════════════ */
-@media(max-width:768px) {
-  :root { --nav-h: 58px; }
-  .nav-links,.nav-orders-btn,.nav-divider { display: none !important; }
-  .mob-ham { display: flex; }
-  .nav-inner { padding: 0 1rem; }
-  .nav-logo img { height: 48px !important; }
-
-  /* Layout */
-  .news-layout {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    padding: 1.5rem 1rem 6rem;
-  }
-
-  /* Sidebar — show as stacked section below grid */
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-  /* Hide recent & share on mobile to keep it clean */
-  .sidebar > .sidebar-box:nth-child(3),
-  .sidebar > .sidebar-box:nth-child(4) { display: none; }
-
-  /* Featured card */
-  .featured-img { height: 220px; }
-  .featured-body { padding: 1.1rem 1.2rem 1.4rem; }
-  .featured-title { font-size: 1.25rem; }
-  .featured-excerpt { font-size: .78rem; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-  .featured-meta { gap: .6rem; flex-wrap: wrap; }
-
-  /* News grid */
-  .news-grid { grid-template-columns: 1fr; gap: 1rem; }
-  .news-card-img { height: 170px; }
-
-  /* Masthead */
-  .news-masthead { padding: 3rem 1rem 2.5rem; }
-  .masthead-stats { gap: 1.2rem; flex-wrap: wrap; padding-top: 1rem; }
-  .masthead-stat-val { font-size: 1.4rem; }
-  .masthead-stat-lbl { font-size: .5rem; }
-  .masthead-divider { display: none; }
-  .masthead-sub { font-size: .8rem; }
-
-  /* Filter strip */
-  .filter-strip { top: var(--nav-h); padding: .5rem .75rem; }
-  .search-box { display: none; }
-  .f-pill { font-size: .7rem; padding: .35rem .85rem; }
-
-  /* Modal */
-  #article-modal { padding: 0; align-items: flex-end; }
-  .modal-box {
-    border-radius: 20px 20px 0 0;
-    max-height: 92vh;
-  }
-  .modal-hero { height: 200px; border-radius: 20px 20px 0 0; }
-  .modal-body { padding: 1.25rem 1.1rem 2rem; }
-  .modal-title { font-size: 1.35rem; }
-
-  /* Newsletter widget */
-  .nl-widget { padding: 1.4rem 1.2rem; }
-  .nl-title { font-size: 1.1rem; }
-}
-
-/* ═══════════════ MOBILE STICKY BOTTOM NAV ═══════════════ */
-#mob-sticky-bar {
-  display: none;
-  position: fixed; bottom: 0; left: 0; right: 0;
-  background: #fff;
-  border-top: 1px solid rgba(26,58,42,.1);
-  z-index: 900;
-  padding: .45rem .5rem;
-  padding-bottom: calc(.45rem + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -4px 20px rgba(0,0,0,.07);
-}
-.mob-bar-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  flex: 1; font-size: .58rem; font-weight: 600;
-  color: var(--text-lt); text-decoration: none;
-  padding: .3rem .2rem;
-  border-radius: 10px;
-  transition: color .22s, background .22s, transform .18s cubic-bezier(.34,1.56,.64,1);
-  position: relative;
-  -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
-}
-.mob-bar-btn svg { width: 20px; height: 20px; transition: transform .22s cubic-bezier(.34,1.56,.64,1); }
-.mob-bar-btn:hover { color: var(--forest-leaf); background: rgba(74,140,92,.07); }
-.mob-bar-btn:hover svg { transform: translateY(-2px) scale(1.12); }
-.mob-bar-btn:active { transform: scale(.93); }
-.mob-bar-btn.active { color: var(--forest-deep); }
-.mob-bar-btn.active svg { color: var(--forest-deep); }
-.mob-bar-btn.active::before {
-  content: '';
-  position: absolute;
-  bottom: 2px; left: 50%;
-  transform: translateX(-50%);
-  width: 18px; height: 2.5px;
-  border-radius: 2px;
-  background: var(--forest-deep);
-}
-.mob-bar-btn.primary { display: none; }
-@media(max-width:768px) {
-  #mob-sticky-bar { display: flex; align-items: center; justify-content: space-around; }
-  body { padding-bottom: 64px; }
-}
-
-/* ═══════════════ SCROLL REVEAL ═══════════════ */
-.sr { opacity:0; transform:translateY(28px); transition:opacity .65s cubic-bezier(.22,1,.36,1), transform .65s cubic-bezier(.22,1,.36,1); }
-.sr.visible { opacity:1; transform:none; }
-.sd1 { transition-delay:.06s; } .sd2 { transition-delay:.12s; }
-.sd3 { transition-delay:.18s; } .sd4 { transition-delay:.24s; }
-
-/* ═══════════════ MOBILE DRAWER ═══════════════ */
-#mob-drawer {
-  display:none; position:fixed; top:var(--nav-h); left:0; right:0; bottom:0;
-  background:#fff; z-index:999; overflow-y:auto; padding:1.5rem;
-  border-top:1px solid rgba(26,58,42,.1);
-}
-.mob-drawer-link {
-  display:block; padding:.85rem 1rem; font-size:.9rem; font-weight:600;
-  color:var(--forest-deep); text-decoration:none; border-radius:10px;
-  transition:background .2s;
-}
-.mob-drawer-link:hover { background:rgba(74,140,92,.06); }
-.mob-ham.open span:nth-child(1) { transform:rotate(45deg) translate(5px,5px); }
-.mob-ham.open span:nth-child(2) { opacity:0; }
-.mob-ham.open span:nth-child(3) { transform:rotate(-45deg) translate(5px,-5px); }
-</style>
-
-<script src="https://unpkg.com/lucide@1.72.0/dist/umd/lucide.min.js"></script>
-<script>
-(function(){
-  const markerRe = /\[\[icon:([a-z0-9-]+)\]\]/g;
-  function applyIcons(root){
-    root = root || document.body;
-    if(!root) return;
-
-    root.querySelectorAll?.('[placeholder],[title],[aria-label],[alt]').forEach(el => {
-      ['placeholder','title','aria-label','alt'].forEach(attr => {
-        const value = el.getAttribute(attr);
-        if(value && markerRe.test(value)){
-          el.setAttribute(attr, value.replace(markerRe, '').replace(/\s{2,}/g, ' ').trim());
-          markerRe.lastIndex = 0;
-        }
-      });
-    });
-
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode(node){
-        if(!markerRe.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
-        markerRe.lastIndex = 0;
-        const tag = node.parentElement?.tagName;
-        if(['SCRIPT','STYLE','TEXTAREA','OPTION'].includes(tag)) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    const nodes = [];
-    while(walker.nextNode()) nodes.push(walker.currentNode);
-
-    nodes.forEach(node => {
-      const frag = document.createDocumentFragment();
-      let last = 0;
-      node.nodeValue.replace(markerRe, (match, name, offset) => {
-        if(offset > last) frag.append(document.createTextNode(node.nodeValue.slice(last, offset)));
-        const icon = document.createElement('i');
-        icon.setAttribute('data-lucide', name);
-        icon.setAttribute('aria-hidden', 'true');
-        icon.className = 'nansai-icon';
-        frag.append(icon);
-        last = offset + match.length;
-      });
-      if(last < node.nodeValue.length) frag.append(document.createTextNode(node.nodeValue.slice(last)));
-      node.parentNode.replaceChild(frag, node);
-    });
-
-    root.querySelectorAll?.('option').forEach(option => {
-      if(markerRe.test(option.textContent)){
-        option.textContent = option.textContent.replace(markerRe, '').replace(/\s{2,}/g, ' ').trim();
-        markerRe.lastIndex = 0;
-      }
-    });
-
-    if(window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 2.25 } });
-  }
-
-  window.nansaiApplyIcons = applyIcons;
-  document.addEventListener('DOMContentLoaded', () => {
-    applyIcons(document.body);
-  });
-})();
-</script>
-<style>
-.nansai-icon {
-  width: 1em;
-  height: 1em;
-  display: inline-block;
-  vertical-align: -0.16em;
-  margin-right: 0.35em;
-  color: currentColor;
-  flex-shrink: 0;
-}
-button .nansai-icon,
-a .nansai-icon,
-.nav-link .nansai-icon,
-.mob-drawer-link .nansai-icon {
-  vertical-align: -0.18em;
-}
-.wishlist-btn .nansai-icon,
-.modal-close .nansai-icon,
-.btn-sm .nansai-icon {
-  margin-right: 0;
-}
-/* articles written in the admin panel */
-#modalContent img{max-width:100%;height:auto;border-radius:12px;margin:1rem 0}
-#modalContent h3,#modalContent h4{font-size:1.2rem;font-weight:700;color:#0f2218;margin:1.4rem 0 .5rem}
-#modalContent ul{padding-left:1.3rem;list-style:disc}#modalContent ol{padding-left:1.3rem;list-style:decimal}
-#modalContent blockquote{border-left:3px solid #c9a84c;padding:.4rem 1rem;margin:1rem 0;color:#3d5a45;font-style:italic}
-#modalContent a{color:#2d5a3d;text-decoration:underline}
-</style>
-
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
+<style>
+/* News — editorial layout in the shop's forest / gold / cream */
+body{margin:0;background:#fff;color:#1a2416}
+[lang=ta]{font-family:'Noto Sans Tamil','Quicksand',sans-serif}
+.nw{max-width:1240px;margin:0 auto;padding:0 24px}
+.nw-crumb{display:flex;gap:8px;align-items:center;font-size:.85rem;color:#6b7a6f;padding:20px 0 0}
+.nw-crumb a{color:#6b7a6f;text-decoration:none}.nw-crumb a:hover{color:#0f2218;text-decoration:underline}
+
+/* hero */
+.nw-hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:40px;align-items:center;padding:26px 0 46px}
+.nw-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#a8862c}
+.nw-eyebrow::before{content:"";width:26px;height:2px;border-radius:2px;background:#c9a84c}
+.nw-h1{font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:1.06;letter-spacing:-.02em;color:#0f2218;margin:14px 0 16px;font-weight:700}
+.nw-h1 span{background:linear-gradient(transparent 62%,rgba(74,140,92,.28) 62%);padding:0 .06em}
+.nw-lead{font-size:1.02rem;line-height:1.75;color:#4b5d50;max-width:46ch;margin:0 0 22px}
+.nw-facts{display:flex;gap:26px;flex-wrap:wrap;padding-top:18px;border-top:1px solid rgba(15,34,24,.1)}
+.nw-facts b{display:block;font-size:1.6rem;color:#0f2218;line-height:1.1}
+.nw-facts span{font-size:.8rem;color:#6b7a6f;font-weight:600}
+.nw-feature{position:relative;display:block;border-radius:24px;overflow:hidden;min-height:420px;background:#0f2218;color:#fff;text-decoration:none;box-shadow:0 30px 70px rgba(15,34,24,.22);isolation:isolate}
+.nw-feature img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1);z-index:-2}
+.nw-feature::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,13,.05) 30%,rgba(8,20,13,.86));z-index:-1}
+.nw-feature:hover img{transform:scale(1.04)}
+.nw-feature-in{position:absolute;left:0;right:0;bottom:0;padding:28px 30px}
+.nw-tag{display:inline-flex;align-items:center;gap:7px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:30px;background:rgba(232,201,122,.95);color:#0f2218}
+.nw-tag.dark{background:#0f2218;color:#e8c97a}
+.nw-tag.soft{background:#eef3ee;color:#2d5a3d}
+.nw-feature h2{font-size:clamp(1.3rem,2.4vw,1.9rem);line-height:1.22;margin:12px 0 8px;font-weight:700;max-width:30ch}
+.nw-feature p{margin:0;color:rgba(255,255,255,.85);font-size:.95rem;line-height:1.6;max-width:56ch}
+.nw-more{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-weight:700;font-size:.9rem;color:#e8c97a}
+.nw-count{position:absolute;top:18px;right:18px;background:rgba(15,34,24,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:30px;padding:6px 12px;font-size:.78rem;font-weight:700;display:flex;gap:6px;align-items:center}
+
+/* filter + grid */
+.nw-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid rgba(15,34,24,.1);padding:22px 0 18px}
+.nw-bar h2{font-size:1.5rem;color:#0f2218;margin:0;font-weight:700}
+.nw-chips{display:flex;gap:6px;flex-wrap:wrap}
+.nw-chip{border:1.5px solid rgba(15,34,24,.14);background:#fff;border-radius:30px;padding:8px 16px;font:700 .85rem 'Quicksand',sans-serif;color:#3d5a45;cursor:pointer;min-height:40px}
+.nw-chip:hover{border-color:#2d5a3d;color:#0f2218}
+.nw-chip[aria-pressed=true]{background:#0f2218;border-color:#0f2218;color:#fff}
+.nw-chip i{font-style:normal;opacity:.6;margin-left:4px}
+.nw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px;padding-bottom:56px}
+.nw-card{display:flex;flex-direction:column;border:1px solid rgba(15,34,24,.1);border-radius:20px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;transition:transform .3s,box-shadow .3s;cursor:pointer}
+.nw-card:hover{transform:translateY(-4px);box-shadow:0 22px 50px rgba(15,34,24,.12)}
+.nw-card:focus-visible{outline:3px solid #c9a84c;outline-offset:3px}
+.nw-card-img{position:relative;aspect-ratio:16/10;background:#eef3ee;overflow:hidden}
+.nw-card-img img{width:100%;height:100%;object-fit:cover;transition:transform .9s}
+.nw-card:hover .nw-card-img img{transform:scale(1.05)}
+.nw-card-img .nw-tag{position:absolute;left:14px;top:14px}
+.nw-card-b{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nw-meta{font-size:.78rem;color:#6b7a6f;font-weight:700;letter-spacing:.02em}
+.nw-card h3{font-size:1.1rem;line-height:1.35;color:#0f2218;margin:0;font-weight:700}
+.nw-card p{font-size:.9rem;color:#5b6a5f;line-height:1.6;margin:0}
+.nw-card .nw-read{margin-top:auto;padding-top:8px;color:#2d5a3d;font-weight:700;font-size:.88rem}
+.nw-empty{grid-column:1/-1;text-align:center;padding:50px 20px;border:1px dashed #d7ddd8;border-radius:18px;color:#5b6a5f}
+
+/* in the media */
+.nw-media{background:#fff;color:#1a2416;padding:64px 0 70px;position:relative;border-top:1px solid rgba(15,34,24,.08);scroll-margin-top:120px}
+.nw-media h2{font-size:clamp(1.8rem,3.4vw,2.5rem);margin:12px 0 8px;font-weight:700;letter-spacing:-.01em;color:#0f2218}
+.nw-media .nw-sub{color:#5b6a5f;max-width:60ch;line-height:1.7;margin:0 0 30px}
+.nw-mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+.nw-mcard{display:flex;flex-direction:column;background:#fff;border:1px solid rgba(15,34,24,.1);border-radius:22px;overflow:hidden;color:#1a2416;text-decoration:none;transition:box-shadow .3s,border-color .3s,transform .3s}
+.nw-mcard:hover{border-color:rgba(45,90,61,.3);box-shadow:0 22px 50px rgba(15,34,24,.1);transform:translateY(-4px)}
+.nw-mthumb{position:relative;aspect-ratio:16/9;background:#eef3ee;overflow:hidden}
+.nw-mthumb img{width:100%;height:100%;object-fit:cover;transition:transform .9s}
+.nw-mcard:hover .nw-mthumb img{transform:scale(1.05)}
+.nw-mthumb .nw-tag{position:absolute;left:14px;top:14px}
+.nw-mbody{display:flex;flex-direction:column;gap:12px;padding:20px 22px 22px;flex:1}
+.nw-pub{display:flex;align-items:center;gap:12px}
+.nw-mono{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#0f2218;color:#e8c97a;font-weight:700;font-size:1rem;flex-shrink:0}
+.nw-pub b{display:block;font-size:1rem}
+.nw-pub b{color:#0f2218}
+.nw-pub small{color:#6b7a6f;font-size:.78rem;font-weight:600}
+.nw-mcard h3{font-size:1.08rem;line-height:1.55;margin:0;font-weight:700;color:#0f2218}
+.nw-mcard p{margin:0;color:#5b6a5f;font-size:.88rem;line-height:1.6}
+.nw-mcard .nw-go{margin-top:auto;color:#2d5a3d;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:6px}
+#videos{scroll-margin-top:110px}
+.nw-video{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;cursor:pointer;border:0;padding:0;width:100%}
+.nw-video img{width:100%;height:100%;object-fit:cover;opacity:.85;transition:opacity .25s}
+.nw-video:hover img{opacity:1}
+.nw-video span{position:absolute;inset:0;display:grid;place-items:center}
+.nw-video span i{width:62px;height:62px;border-radius:50%;background:rgba(232,201,122,.95);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.nw-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* story reader */
+.nw-reader{position:fixed;inset:0;z-index:2000;background:#fff;overflow-y:auto;display:none;overscroll-behavior:contain}
+.nw-reader.on{display:block;animation:nwIn .25s ease}
+@keyframes nwIn{from{opacity:0;transform:translateY(12px)}}
+.nw-rbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(15,34,24,.08)}
+.nw-rbar .sp{flex:1}
+.nw-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:30px;border:1.5px solid rgba(15,34,24,.14);background:#fff;color:#0f2218;font:700 .88rem 'Quicksand',sans-serif;cursor:pointer;text-decoration:none}
+.nw-btn:hover{border-color:#2d5a3d}
+.nw-btn.pri{background:#0f2218;border-color:#0f2218;color:#fff}
+.nw-art{max-width:880px;margin:0 auto;padding:30px 24px 80px}
+.nw-art h1{font-size:clamp(1.7rem,3.6vw,2.6rem);line-height:1.18;letter-spacing:-.015em;color:#0f2218;margin:14px 0 12px;font-weight:700}
+.nw-art .nw-dek{font-size:1.08rem;line-height:1.75;color:#4b5d50;margin:0 0 24px}
+.nw-gal{display:grid;gap:10px;margin:0 0 30px}
+.nw-gal-main{position:relative;border-radius:20px;overflow:hidden;background:#eef3ee;aspect-ratio:16/9;cursor:zoom-in;border:0;padding:0;width:100%}
+.nw-gal-main img{width:100%;height:100%;object-fit:cover}
+.nw-gal-cap{position:absolute;left:0;right:0;bottom:0;padding:24px 18px 12px;background:linear-gradient(transparent,rgba(8,20,13,.75));color:#fff;font-size:.85rem;text-align:left}
+.nw-gal-thumbs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.nw-gal-thumbs button{flex:0 0 112px;height:72px;border-radius:12px;overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;background:#eef3ee;opacity:.7}
+.nw-gal-thumbs button[aria-current=true]{border-color:#c9a84c;opacity:1}
+.nw-gal-thumbs img{width:100%;height:100%;object-fit:cover}
+.nw-body{font-size:1.02rem;line-height:1.8;color:#2b3a30}
+.nw-body h2,.nw-body h3,.nw-body h4{font-size:1.32rem;color:#0f2218;margin:32px 0 10px;line-height:1.3}
+.nw-body p{margin:0 0 16px}
+.nw-body ul.nw-points{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nw-body ul.nw-points li{border:1px solid rgba(15,34,24,.1);border-radius:16px;padding:16px 18px;background:#fbf9f4}
+.nw-body ul.nw-points b{display:block;color:#0f2218;margin-bottom:4px}
+.nw-body ul:not(.nw-points),.nw-body ol{padding-left:1.3rem;margin:0 0 16px}
+.nw-body blockquote{border-left:3px solid #c9a84c;margin:18px 0;padding:6px 18px;color:#3d5a45;font-style:italic}
+.nw-body img{max-width:100%;height:auto;border-radius:14px;margin:10px 0}
+.nw-body a{color:#2d5a3d;font-weight:700}
+.nw-table{overflow-x:auto;margin:0 0 18px;border:1px solid rgba(15,34,24,.1);border-radius:16px}
+.nw-table table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:620px}
+.nw-table th{background:#0f2218;color:#e8c97a;text-align:left;padding:12px 14px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.nw-table td{padding:12px 14px;border-top:1px solid rgba(15,34,24,.08);vertical-align:top;line-height:1.6}
+.nw-table tr:nth-child(even) td{background:#fbf9f4}
+.nw-table td:first-child{font-weight:700;color:#0f2218;white-space:nowrap}
+.nw-linkcard{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1.5px solid rgba(15,34,24,.14);border-radius:16px;padding:16px 20px;text-decoration:none!important;color:#0f2218!important;margin:8px 0 18px}
+.nw-linkcard:hover{border-color:#2d5a3d;background:#f6f9f3}
+.nw-next{border-top:1px solid rgba(15,34,24,.1);margin-top:40px;padding-top:24px}
+.nw-next h2{font-size:1.1rem;color:#0f2218;margin:0 0 14px}
+.nw-next .nw-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+
+/* photo viewer */
+.nw-lb{position:fixed;inset:0;z-index:2100;background:rgba(5,12,8,.96);display:none;align-items:center;justify-content:center}
+.nw-lb.on{display:flex}
+.nw-lb img{max-width:min(1400px,94vw);max-height:84vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.nw-lb p{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:rgba(255,255,255,.85);font-size:.9rem;margin:0;padding:0 70px}
+.nw-lb button{position:absolute;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:1.4rem;cursor:pointer;display:grid;place-items:center}
+.nw-lb button:hover{background:rgba(255,255,255,.22)}
+.nw-lb .x{top:16px;right:16px}.nw-lb .prev{left:16px;top:50%;margin-top:-24px}.nw-lb .next{right:16px;top:50%;margin-top:-24px}
+
+@media(max-width:1000px){.nw-hero{grid-template-columns:1fr;gap:26px}.nw-mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .nw{padding:0 16px}.nw-hero{padding:16px 0 30px}.nw-feature{min-height:340px;border-radius:20px}.nw-feature-in{padding:20px}.nw-feature p{display:none}
+  .nw-mgrid,.nw-next .nw-grid{grid-template-columns:1fr}.nw-body ul.nw-points{grid-template-columns:1fr}
+  .nw-media{padding:46px 0 50px}.nw-art{padding:20px 16px 70px}.nw-rbar{padding:10px 14px}.nw-btn .lbl{display:none}
+  .nw-lb .prev,.nw-lb .next{top:auto;bottom:60px;margin:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<script src="js/site-shell.js?v=20261210" data-part="header"></script>
 
-<!-- TOAST -->
-<div id="toast"></div>
-
-<!-- ═══════════════ NAVBAR ═══════════════ -->
-<script src="js/site-shell.js?v=20261118b" data-part="header"></script>
-
-<!-- Mobile Drawer -->
-
-
-<section class="nx-hero"><div class="nx-hero-in"><nav class="nx-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><i>&bull;</i><span>News</span></nav><h1>What is new at <span>Nansei</span></h1><p>New products, harvest updates and news from the farm in Achankulam.</p></div></section>
-<!-- ═══════════════ BREAKING TICKER ═══════════════ -->
-<div class="news-ticker" id="tickerBar" style="display:none">
-  <div class="ticker-inner" id="tickerInner"></div>
-</div>
-
-
-<!-- ═══════════════ FILTER STRIP ═══════════════ -->
-<div class="filter-strip">
-  <div class="filter-inner" id="filterInner">
-    <button class="f-pill active" data-cat="all" onclick="filterNews('all',this)">All News</button>
-    <button class="f-pill" data-cat="milestone" onclick="filterNews('milestone',this)">[[icon:trophy]] Milestones</button>
-    <button class="f-pill" data-cat="certification" onclick="filterNews('certification',this)">[[icon:leaf]] Certifications</button>
-    <button class="f-pill" data-cat="product" onclick="filterNews('product',this)">[[icon:package]] Product Launches</button>
-    <button class="f-pill" data-cat="community" onclick="filterNews('community',this)">[[icon:handshake]] Community</button>
-    <button class="f-pill" data-cat="award" onclick="filterNews('award',this)">[[icon:medal]] Awards</button>
-    <div class="search-box">
-      <input type="text" placeholder="Search news…" id="newsSearchInput" oninput="searchNews(this.value)"/>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════ MAIN LAYOUT ═══════════════ -->
-<div class="news-layout">
-
-  <!-- Main Column -->
-  <div>
-    <!-- Featured Pinned Post -->
-    <div id="featuredSection"></div>
-
-    <!-- Section Label -->
-    <div style="display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem;" class="sr sd1" id="latestLabel">
-      <div style="width:3px;height:22px;background:linear-gradient(to bottom,var(--forest-leaf),var(--gold));border-radius:2px;"></div>
-      <span style="font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--text-md);">Latest Updates</span>
-      <div style="flex:1;height:1px;background:rgba(26,58,42,.08);"></div>
-    </div>
-
-    <!-- News Grid -->
-    <div class="news-grid" id="newsGrid"></div>
-
-    <!-- Empty State -->
-    <div class="empty-state" id="emptyState">
-      <div style="font-size:3.5rem;margin-bottom:.75rem;">[[icon:newspaper]]</div>
-      <p id="emptyTitle" style="font-weight:700;color:#1a3a2a;font-size:1rem;">No articles found</p>
-      <p id="emptyText" style="font-size:.88rem;color:#5b6f60;margin-top:.4rem;">Try a different search or category</p>
-    </div>
-
-    <!-- Load More -->
-    <div style="text-align:center;" id="loadMoreWrap">
-      <button class="load-more-btn" onclick="loadMore()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        Load More Articles
-      </button>
-    </div>
-  </div>
-
-  <!-- Sidebar -->
-  <aside class="sidebar">
-
-    <!-- Newsletter -->
-    <div class="nl-widget sr sd1">
-      <div class="nl-title">Harvest updates</div>
-      <p class="nl-sub">Message us on WhatsApp and we will tell you when a new harvest is packed.</p>
-      <a class="nl-btn" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/916382142578?text=Please%20send%20me%20harvest%20updates" target="_blank" rel="noopener">Message us on WhatsApp</a>
-    </div>
-
-    <!-- Categories -->
-    <div class="sidebar-box sr sd2">
-      <div class="sidebar-hdr">
-        <div class="sidebar-dot"></div>
-        <h3>Browse by Category</h3>
-      </div>
-      <div class="sidebar-body">
-        <div class="cat-list" id="catList"></div>
-      </div>
-    </div>
-
-    <!-- Recent News -->
-    <div class="sidebar-box sr sd3">
-      <div class="sidebar-hdr">
-        <div class="sidebar-dot" style="background:var(--gold-dk);"></div>
-        <h3>Recent Articles</h3>
-      </div>
-      <div class="sidebar-body" id="recentList"></div>
-    </div>
-
-    <!-- Share widget -->
-    <div class="sidebar-box sr sd4" style="padding:1.5rem;text-align:center;">
-      <div style="font-size:1.8rem;margin-bottom:.75rem;">[[icon:wheat]]</div>
-      <p style="font-size:.82rem;font-weight:700;color:var(--text-dk);margin-bottom:.3rem;">Spread the Word</p>
-      <p style="font-size:.74rem;color:var(--text-lt);line-height:1.55;margin-bottom:1rem;">Share Nansai's journey with your community.</p>
-      <div style="display:flex;gap:.6rem;justify-content:center;">
-        <button onclick="shareLink('twitter')" style="flex:1;padding:.5rem;border:1.5px solid rgba(26,58,42,.15);border-radius:8px;background:#fff;font-size:.7rem;font-weight:700;cursor:pointer;color:var(--text-md);transition:all .2s;" onmouseover="this.style.background='#e7f3ff';this.style.borderColor='#1d9bf0';this.style.color='#1d9bf0'" onmouseout="this.style.background='#fff';this.style.borderColor='rgba(26,58,42,.15)';this.style.color='var(--text-md)'">𝕏 Twitter</button>
-        <button onclick="shareLink('facebook')" style="flex:1;padding:.5rem;border:1.5px solid rgba(26,58,42,.15);border-radius:8px;background:#fff;font-size:.7rem;font-weight:700;cursor:pointer;color:var(--text-md);transition:all .2s;" onmouseover="this.style.background='#e7f0ff';this.style.borderColor='#1877f2';this.style.color='#1877f2'" onmouseout="this.style.background='#fff';this.style.borderColor='rgba(26,58,42,.15)';this.style.color='var(--text-md)'">f Facebook</button>
-        <button onclick="shareLink('copy')" style="flex:1;padding:.5rem;border:1.5px solid rgba(26,58,42,.15);border-radius:8px;background:#fff;font-size:.7rem;font-weight:700;cursor:pointer;color:var(--text-md);transition:all .2s;" onmouseover="this.style.background='#f0fdf4';this.style.borderColor='var(--forest-leaf)';this.style.color='var(--forest-leaf)'" onmouseout="this.style.background='#fff';this.style.borderColor='rgba(26,58,42,.15)';this.style.color='var(--text-md)'">[[icon:link]] Copy</button>
-      </div>
-    </div>
-
-  </aside>
-</div>
-
-<!-- MOBILE STICKY BOTTOM BAR -->
-
-
-<!-- ═══════════════ ARTICLE MODAL ═══════════════ -->
-<div id="article-modal" onclick="closeModal(event)">
-  <div class="modal-box" id="modalBox">
-    <button class="modal-close" onclick="closeArticleModal()">[[icon:x]]</button>
-    <img class="modal-hero" id="modalHero" src="" alt=""/>
-    <div class="modal-body">
-      <div id="modalMeta" style="display:flex;align-items:center;gap:.85rem;margin-bottom:1rem;flex-wrap:wrap;"></div>
-      <h2 class="modal-title" id="modalTitle"></h2>
-      <div class="modal-divider"></div>
-      <div class="modal-content" id="modalContent"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════ FOOTER ═══════════════ -->
-<script src="js/site-shell.js?v=20261118b" data-part="footer"></script>
-
-<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
-<script>
-/* ════ NEWS DATA ════ */
-/* Sample news written for the old site. They make claims (certifications, awards, partners, figures)
-   that need proof before they can be published, so they are switched off. Set this to true only for
-   items you can back up, or better, publish real news from the admin panel. */
-const SHOW_SAMPLE_NEWS = false;
-const SAMPLE_NEWS = [
-  {
-    id: 1,
-    title: "Nansai Achieves USDA Organic Certification — A 22-Year Journey Recognised",
-    excerpt: "After two decades of chemical-free farming across 25 acres of Tamil Nadu's finest soil, Nansai Organics has received the prestigious USDA Organic certification, making us one of South India's most-certified organic farms.",
-    category: "certification",
-    catLabel: "Certification",
-    catColor: "#166534",
-    catBg: "#dcfce7",
-    date: "April 5, 2026",
-    readTime: "4 min read",
-    image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&auto=format&fit=crop&q=80",
-    featured: true,
-    pinned: true,
-    content: `
-      <p>We are proud to announce that Nansai Organics has officially received USDA Organic Certification — a milestone that represents over 22 years of uncompromising commitment to chemical-free, sustainable farming.</p>
-      <h4>What This Means for Our Farmers</h4>
-      <p>This certification is not just a badge — it is validation for every farmer family who chose the harder, purer path. Our 200+ farming families across the Madurai region can now access global markets with confidence.</p>
-      <p>The USDA certification process is one of the most rigorous in the world, covering soil health, water management, crop rotation, and every input used in the growing process. Our farm passed all 148 inspection criteria without a single exception.</p>
-      <h4>9 Certifications and Counting</h4>
-      <p>This brings our total active certifications to 9, including Non-GMO Project Verified, Halal Certified, India Organic, FSSAI Organic, and now USDA Organic. Each certification is a promise kept to our customers and our land.</p>
-      <p>We invite you to explore our full range of certified products and be part of this journey toward a healthier India.</p>
-    `
-  },
-  {
-    id: 2,
-    title: "New Launch: Butterfly Pea Flower — Nature's Blue Elixir",
-    excerpt: "Our newest harvest product, the sun-dried Butterfly Pea Flower, is now available across India. Known for its vivid blue hue and powerful antioxidant properties, this ancient Ayurvedic ingredient is finally farm-direct.",
-    category: "product",
-    catLabel: "Product Launch",
-    catColor: "#0891b2",
-    catBg: "#e0f2fe",
-    date: "March 28, 2026",
-    readTime: "3 min read",
-    image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>Nansai Organics is thrilled to announce the launch of our Butterfly Pea Flower — one of Ayurveda's most celebrated yet under-appreciated botanicals, now available direct from our certified organic farm.</p>
-      <h4>Why Butterfly Pea?</h4>
-      <p>Rich in anthocyanins, the same pigments that give blueberries and red wine their health benefits, Butterfly Pea Flower has been used in traditional Southeast Asian and Indian medicine for centuries. Modern science now confirms its benefits for cognitive function, eye health, and inflammation reduction.</p>
-      <p>Our flowers are hand-harvested at peak bloom, shade-dried for 72 hours to preserve the colour compounds, and packed without any additives or preservatives.</p>
-      <h4>How to Use</h4>
-      <p>Steep 8–10 dried flowers in hot water for a stunning blue tea that turns violet with a squeeze of lemon. Add to rice, desserts, lemonades, and cocktails for natural colour and nutrition.</p>
-      <p>Available now in 50g, 100g, and 250g packs. Order directly from our shop.</p>
-    `
-  },
-  {
-    id: 3,
-    title: "200 Farming Families — Celebrating a Decade of Partnership",
-    excerpt: "This April marks 10 years since Nansai began its co-operative farming model. Today, over 200 families across the Madurai and Dindigul districts are part of our organic community, earning 40% more than conventional farming averages.",
-    category: "community",
-    catLabel: "Community",
-    catColor: "#7c3aed",
-    catBg: "#ede9fe",
-    date: "March 15, 2026",
-    readTime: "5 min read",
-    image: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>Ten years ago, Nansai began with a simple belief: that small farmers deserve fair prices, and that their knowledge of the land is irreplaceable. Today, we celebrate a community of 200 farming families who have made this belief a reality.</p>
-      <h4>The Numbers Behind the Community</h4>
-      <p>Across 25 certified acres in the Madurai and Dindigul districts, our partner families cultivate 7 primary crop varieties and 12 seasonal crops. On average, they earn 40% more per hectare than conventional farming methods — without the cost of chemical inputs.</p>
-      <h4>From Doubt to Pride</h4>
-      <p>In 2016, fewer than 30 families trusted the organic model enough to commit their entire farm. Many neighbours called it foolish. Today, those same neighbours are on our waitlist. The turnaround came when families saw their soil recovering — earthworms returning, water retention improving, and yields stabilising.</p>
-      <p>We are proud to have started a movement that now ripples through 14 villages. This anniversary belongs entirely to the families who said yes when it was not the obvious choice.</p>
-    `
-  },
-  {
-    id: 4,
-    title: "Nansai Wins 'Best Organic Brand' at India Agri Excellence Awards 2026",
-    excerpt: "At the India Agri Excellence Awards held in New Delhi, Nansai Organics was honoured with the Best Organic Brand award — recognising our contribution to sustainable agriculture and consumer health.",
-    category: "award",
-    catLabel: "Award",
-    catColor: "#b45309",
-    catBg: "#fef3c7",
-    date: "March 4, 2026",
-    readTime: "2 min read",
-    image: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>We are deeply honoured to receive the Best Organic Brand award at the India Agri Excellence Awards 2026, held at the India International Centre, New Delhi.</p>
-      <h4>Recognition at the National Level</h4>
-      <p>The award was presented by the Ministry of Agriculture, in collaboration with the Confederation of Indian Industry (CII). Over 340 brands across 22 states were evaluated over a six-month period, with Nansai ranking first in the categories of Certification Quality, Farmer Welfare, and Supply Chain Transparency.</p>
-      <p>Our founder, receiving the award, said: "This is not our award. It belongs to every farmer who woke up at 4am to tend to crops they believed in, even when the world hadn't caught up yet."</p>
-      <h4>What Comes Next</h4>
-      <p>With this recognition, we plan to expand our reach to 5 new states by the end of 2026, bringing our farm-direct model to more families across India.</p>
-    `
-  },
-  {
-    id: 5,
-    title: "Nansai Samba Rice Now Available in 500g Packs — Starter Size Launched",
-    excerpt: "By popular demand, our flagship Mappillai Samba heritage rice is now available in a 500g introductory pack — making it easier for new customers to try before committing to a larger order.",
-    category: "product",
-    catLabel: "Product Launch",
-    catColor: "#0891b2",
-    catBg: "#e0f2fe",
-    date: "February 20, 2026",
-    readTime: "2 min read",
-    image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>We have heard you loud and clear. For months, customers have been asking for a smaller pack size of our beloved Mappillai Samba heritage rice — and today, we are delivering.</p>
-      <h4>The Starter Pack</h4>
-      <p>The 500g pack is priced at ₹105, making it the most accessible entry point into heritage rice. Mappillai Samba, known for its earthy aroma, high fibre content, and exceptional taste, is one of Tamil Nadu's oldest cultivated rice varieties.</p>
-      <p>It cooks slightly firmer than polished white rice and pairs exceptionally well with sambar, rasam, and coconut-based curries.</p>
-      <h4>Shipping and Availability</h4>
-      <p>The 500g pack is available immediately across all major metros and begins shipping to Tier-2 cities from 1st March 2026. Subscribe to auto-monthly delivery and save an additional 8%.</p>
-    `
-  },
-  {
-    id: 6,
-    title: "25 Acres, Zero Chemicals — Our Annual Soil Health Report 2025",
-    excerpt: "Every year, Nansai publishes an independent soil health report. This year's findings confirm that our soil's organic matter content has increased by 18% over five years — a direct result of natural composting and crop rotation.",
-    category: "milestone",
-    catLabel: "Milestone",
-    catColor: "#166534",
-    catBg: "#dcfce7",
-    date: "February 8, 2026",
-    readTime: "6 min read",
-    image: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>Nansai Organics is committed to radical transparency. Every year, we commission an independent soil health audit from a third-party laboratory, and we publish the full results — the good and the challenging.</p>
-      <h4>2025 Headline Findings</h4>
-      <p>Our soil's organic matter content has risen from 1.2% (2020) to 2.34% (2025) — an 18% improvement. This is significant because organic matter is the foundation of soil fertility, water retention, and carbon sequestration.</p>
-      <p>Earthworm density, a key indicator of living soil, has increased from an average of 8 per cubic foot (2020) to 23 per cubic foot (2025). Microbial diversity scores have similarly improved across all 12 test sites.</p>
-      <h4>What This Means for Customers</h4>
-      <p>Healthier soil produces more nutritionally dense food. When soil has high organic matter and active microbial life, plants absorb minerals more efficiently. Studies consistently show that organic produce from living soil has higher levels of vitamins, minerals, and polyphenols than conventionally grown alternatives.</p>
-      <p>You can download the full 2025 Soil Health Report at our website.</p>
-    `
-  },
-  {
-    id: 7,
-    title: "ISO 22000 Food Safety Certification Renewed for the Third Consecutive Year",
-    excerpt: "Nansai's processing facility in Madurai has renewed its ISO 22000:2018 Food Safety Management certification — the third consecutive renewal, covering all 16 of our packaged product lines.",
-    category: "certification",
-    catLabel: "Certification",
-    catColor: "#166534",
-    catBg: "#dcfce7",
-    date: "January 22, 2026",
-    readTime: "3 min read",
-    image: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>Nansai Organics is pleased to announce the third consecutive renewal of its ISO 22000:2018 Food Safety Management System certification — covering our Madurai processing facility and all 16 packaged product lines.</p>
-      <h4>What ISO 22000 Covers</h4>
-      <p>ISO 22000 is the international standard for food safety management across the entire supply chain — from harvesting through processing, packaging, storage, and distribution. It requires documented hazard analysis, preventive controls, and ongoing monitoring at every stage.</p>
-      <p>The renewal audit was conducted over three days, reviewing 240 documented procedures, 12 months of production records, and live observations across all processing lines.</p>
-      <h4>Our Commitment</h4>
-      <p>Food safety is not a compliance exercise for Nansai — it is a promise to every family that opens our products. We will continue investing in our quality systems to ensure that every product that leaves our facility meets the highest global standards.</p>
-    `
-  },
-  {
-    id: 8,
-    title: "Nansai Partners with 3 Tamil Nadu Schools for Farm-to-Table Education Programme",
-    excerpt: "Starting June 2026, three government schools in Madurai will receive weekly visits from our organic farmers as part of a new educational initiative to teach children about organic food, soil health, and sustainable agriculture.",
-    category: "community",
-    catLabel: "Community",
-    catColor: "#7c3aed",
-    catBg: "#ede9fe",
-    date: "January 10, 2026",
-    readTime: "4 min read",
-    image: "https://images.unsplash.com/photo-1490750967868-88df5691cc5e?w=700&auto=format&fit=crop&q=80",
-    featured: false,
-    content: `
-      <p>We are excited to announce that Nansai Organics has entered a formal partnership with three Tamil Nadu government schools in Madurai to launch a Farm-to-Table Education Programme beginning June 2026.</p>
-      <h4>About the Programme</h4>
-      <p>Each week, a Nansai farmer will visit one of the partner schools to run a 45-minute interactive session covering topics such as: why organic farming matters, how soil health affects nutrition, the story of heritage rice varieties, and how to grow plants at home.</p>
-      <p>In addition, each school will receive a small rooftop garden kit — 12 raised beds with composting systems — for students to practise growing their own vegetables and herbs throughout the year.</p>
-      <h4>Why This Matters</h4>
-      <p>Over 70% of children in urban and peri-urban India have no direct connection to how their food is grown. We believe that changing this — one curious child at a time — is one of the most important investments we can make in the future of food and farming in India.</p>
-      <p>Applications for the 2027 cohort of partner schools are now open. Contact us to learn more.</p>
-    `
-  },
-];
-const NEWS = SHOW_SAMPLE_NEWS ? SAMPLE_NEWS : [];
-
-/* ════ STATE ════ */
-let activeFilter = 'all';
-let visibleCount = 6;
-let allNews = [...NEWS];
-let filteredNews = [...allNews];
-
-/* ════ FETCH API NEWS ════ */
-(async function fetchApiNews(){
-  try {
-    const local = ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
-    const API = window.API_BASE || (local ? 'http://localhost:5000/api' : '/api');
-    const res = await fetch(API + '/news');
-    if (!res.ok) return;
-    const data = await res.json();
-    const apiItems = (data.data || []).map(n => ({
-      id:       n._id,
-      title:    n.title,
-      excerpt:  n.excerpt || '',
-      category: n.category,
-      catLabel: n.catLabel || n.category,
-      catColor: n.catColor || '#166534',
-      catBg:    n.catBg    || '#dcfce7',
-      date:     new Date(n.publishedAt || n.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),
-      readTime: n.readTime || '3 min read',
-      image:    n.image || '',
-      featured: n.featured || false,
-      pinned:   n.pinned   || false,
-      content:  n.content  || '',
-    }));
-    // Prepend API news, keep hardcoded ones that don't clash
-    allNews = [...apiItems, ...NEWS.filter(n => !apiItems.find(a => a.id == n.id))];
-    filteredNews = [...allNews];
-    renderFeatured();
-    renderGrid(filteredNews, visibleCount);
-    renderSidebar();
-  } catch(e) { /* no news yet */ }
-  document.getElementById('tickerBar').style.display = 'none';
-  if (typeof newsEmptyNote === 'function') newsEmptyNote();   // also called once the page has finished loading
-})();
-
-/* ════ CATEGORY META ════ */
-const CAT_META = {
-  all:           { label: 'All News',        icon: '' },
-  milestone:     { label: 'Milestones',       icon: '' },
-  certification: { label: 'Certifications',   icon: '' },
-  product:       { label: 'Product Launches', icon: '' },
-  community:     { label: 'Community',        icon: '' },
-  award:         { label: 'Awards',           icon: '' },
-};
-
-/* ════ TICKER ════ */
-(function(){
-  const items = NEWS.slice(0,5).map(n => `<span class="ticker-item">[[icon:megaphone]] <strong>${n.catLabel}</strong> — ${n.title.substring(0,60)}…</span><span class="ticker-sep">◆</span>`).join('');
-  const inner = document.getElementById('tickerInner');
-  inner.innerHTML = items + items;
-})();
-
-/* ════ RENDER FEATURED ════ */
-function renderFeatured(){
-  const pin = allNews.find(n => n.pinned);
-  if(!pin) return;
-  const sec = document.getElementById('featuredSection');
-  sec.innerHTML = `
-    <div class="featured-card sr" id="featuredCard" onclick="openArticle('${pin.id}')">
-      <img class="featured-img" src="${pin.image}" alt="${pin.title}" loading="eager"/>
-      <div class="featured-overlay"></div>
-      <div class="featured-body">
-        <div class="news-cat-tag" style="color:${pin.catColor};background:${pin.catBg};">
-          <svg width="8" height="8" viewBox="0 0 8 8" fill="${pin.catColor}"><circle cx="4" cy="4" r="4"/></svg>
-          ${pin.catLabel}
-        </div>
-        <h2 class="featured-title">${pin.title.replace(/—/g,'<em>—</em>')}</h2>
-        <p class="featured-excerpt">${pin.excerpt}</p>
-        <div class="featured-meta" style="margin-bottom:1rem;">
-          <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${pin.date}</span>
-          <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${pin.readTime}</span>
-          <span style="background:rgba(201,168,76,.25);color:var(--gold-lt);font-size:.6rem;font-weight:800;padding:2px 10px;border-radius:20px;letter-spacing:.1em;">[[icon:pin]] PINNED</span>
-        </div>
-        <a href="#" class="read-btn" onclick="event.preventDefault();openArticle('${pin.id}')">Read Full Story →</a>
-      </div>
-    </div>
-  `;
-  setTimeout(()=>{ const el=document.getElementById('featuredCard'); if(el) el.classList.add('visible'); },100);
-}
-
-/* ════ RENDER GRID ════ */
-function renderGrid(list, showCount){
-  const grid = document.getElementById('newsGrid');
-  const empty = document.getElementById('emptyState');
-  const lmWrap = document.getElementById('loadMoreWrap');
-  const lbl = document.getElementById('latestLabel');
-
-  const nonFeatured = list.filter(n => !n.pinned || activeFilter !== 'all');
-  const toShow = nonFeatured.slice(0, showCount);
-
-  if(!toShow.length){
-    grid.innerHTML = '';
-    empty.classList.add('visible');
-    lmWrap.style.display = 'none';
-    if(lbl) lbl.style.display = 'none';
-    return;
-  }
-
-  empty.classList.remove('visible');
-  if(lbl) lbl.style.display = '';
-  lmWrap.style.display = nonFeatured.length > showCount ? 'block' : 'none';
-
-  grid.innerHTML = toShow.map((n, i) => `
-    <div class="news-card" style="animation-delay:${i * 0.07}s;" onclick="openArticle('${n.id}')">
-      <div class="news-card-img">
-        <span style="position:absolute;top:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:4px;font-size:.58rem;font-weight:800;padding:3px 10px;border-radius:20px;color:${n.catColor};background:${n.catBg};">${n.catLabel}</span>
-        <img src="${n.image}" alt="${n.title}" loading="lazy"/>
-      </div>
-      <div class="news-card-body">
-        <h3 class="news-card-title">${n.title}</h3>
-        <p class="news-card-excerpt">${n.excerpt}</p>
-        <div class="news-card-footer">
-          <div class="news-meta">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            ${n.date}
-            <span style="width:3px;height:3px;border-radius:50%;background:rgba(26,58,42,.2);display:inline-block;"></span>
-            ${n.readTime}
-          </div>
-          <a href="#" class="card-read-link" onclick="event.preventDefault();openArticle('${n.id}')">
-            Read <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* ════ RENDER SIDEBAR ════ */
-function renderSidebar(){
-  // Categories
-  const catList = document.getElementById('catList');
-  const counts = {};
-  NEWS.forEach(n => { counts[n.category] = (counts[n.category]||0)+1; });
-  catList.innerHTML = Object.entries(CAT_META).map(([k,v]) => {
-    if(k==='all') return `<div class="cat-item${activeFilter==='all'?' active':''}" onclick="filterNews('${k}',null)">${v.icon} ${v.label}<span class="cat-count">${NEWS.length}</span></div>`;
-    if(!counts[k]) return '';
-    return `<div class="cat-item${activeFilter===k?' active':''}" onclick="filterNews('${k}',null)">${v.icon} ${v.label}<span class="cat-count">${counts[k]}</span></div>`;
-  }).join('');
-
-  // Recent
-  const recentList = document.getElementById('recentList');
-  recentList.innerHTML = allNews.slice(0,4).map(n => `
-    <div class="side-news-item" onclick="openArticle('${n.id}')">
-      <div class="side-news-thumb"><img src="${n.image}" alt="${n.title}" loading="lazy"/></div>
+<main id="main">
+  <div class="nw">
+    <nav class="nw-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>News</span></nav>
+    <section class="nw-hero" aria-labelledby="nwTitle">
       <div>
-        <div class="side-news-title">${n.title}</div>
-        <div class="side-news-date">${n.date} · ${n.readTime}</div>
+        <span class="nw-eyebrow">Newsroom</span>
+        <h1 class="nw-h1" id="nwTitle">News from <span>our farm</span></h1>
+        <p class="nw-lead">Official visits, stories in the press and updates from the fields: what is happening on our 20-acre farm and in our organic farming cluster.</p>
+        <div class="nw-facts" id="nwFacts"></div>
       </div>
+      <div id="nwFeature"></div>
+    </section>
+  </div>
+
+  <div class="nw">
+    <div class="nw-bar"><h2>Latest stories</h2><div class="nw-chips" id="nwChips" role="group" aria-label="Show"></div></div>
+    <div class="nw-grid" id="nwGrid" aria-live="polite"></div>
+  </div>
+
+  <section class="nw-media" aria-labelledby="nwMediaTitle" id="in-the-media">
+    <div class="nw">
+      <span class="nw-eyebrow">In the press</span>
+      <h2 id="nwMediaTitle">Our farm in the press</h2>
+      <p class="nw-sub">Newspapers that have written about our wooden hand mill, our traditional rice and the way we farm.</p>
+      <div class="nw-mgrid" id="nwMedia"></div>
     </div>
-  `).join('');
-}
+  </section>
+  <div data-videos="section" id="videos"></div>
+</main>
 
-/* ════ FILTER ════ */
-function filterNews(cat, btn){
-  activeFilter = cat;
-  visibleCount = 6;
-  document.querySelectorAll('#article-modal.open').length && closeArticleModal();
+<div class="nw-reader" id="nwReader" role="dialog" aria-modal="true" aria-labelledby="nwRTitle">
+  <div class="nw-rbar">
+    <button type="button" class="nw-btn" id="nwClose"><span aria-hidden="true">&larr;</span><span class="lbl">All news</span></button>
+    <span class="sp"></span>
+    <a class="nw-btn" id="nwWa" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg><span class="lbl">Share</span></a>
+    <button type="button" class="nw-btn pri" id="nwCopy"><span class="lbl">Copy link</span><span aria-hidden="true">&#128279;</span></button>
+  </div>
+  <article class="nw-art" id="nwArt"></article>
+</div>
+<div class="nw-lb" id="nwLb" role="dialog" aria-modal="true" aria-label="Photo">
+  <button type="button" class="x" aria-label="Close photo">&times;</button>
+  <button type="button" class="prev" aria-label="Previous photo">&#8249;</button>
+  <img alt=""/>
+  <button type="button" class="next" aria-label="Next photo">&#8250;</button>
+  <p></p>
+</div>
 
-  if(btn){
-    document.querySelectorAll('.f-pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-  } else {
-    document.querySelectorAll('.f-pill').forEach(p => p.classList.toggle('active', p.dataset.cat===cat));
-  }
-
-  if(cat === 'all'){
-    filteredNews = [...allNews];
-    renderFeatured();
-    document.getElementById('featuredSection').style.display = '';
-  } else {
-    filteredNews = allNews.filter(n => n.category === cat);
-    document.getElementById('featuredSection').style.display = 'none';
-    document.getElementById('latestLabel').style.display = '';
-  }
-  renderGrid(filteredNews, visibleCount);
-  renderSidebar();
-}
-
-/* ════ SEARCH ════ */
-function searchNews(q){
-  const query = q.trim().toLowerCase();
-  if(!query){ filterNews(activeFilter, null); return; }
-  filteredNews = allNews.filter(n =>
-    n.title.toLowerCase().includes(query) ||
-    n.excerpt.toLowerCase().includes(query) ||
-    n.catLabel.toLowerCase().includes(query)
-  );
-  document.getElementById('featuredSection').style.display = 'none';
-  renderGrid(filteredNews, visibleCount);
-}
-
-/* ════ LOAD MORE ════ */
-function loadMore(){
-  visibleCount += 4;
-  renderGrid(filteredNews, visibleCount);
-  showToast('[[icon:newspaper]] Loaded more articles');
-}
-
-/* ════ ARTICLE MODAL ════ */
-function openArticle(id){
-  const n = allNews.find(x => String(x.id) === String(id));
-  if(!n) return;
-  document.getElementById('modalHero').src = n.image;
-  document.getElementById('modalHero').alt = n.title;
-  document.getElementById('modalTitle').textContent = n.title;
-  document.getElementById('modalContent').innerHTML = n.content;
-  document.getElementById('modalMeta').innerHTML = `
-    <span style="display:inline-flex;align-items:center;gap:4px;font-size:.6rem;font-weight:800;padding:3px 10px;border-radius:20px;color:${n.catColor};background:${n.catBg};">${n.catLabel}</span>
-    <span style="font-size:.72rem;color:var(--text-lt);display:flex;align-items:center;gap:4px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${n.date}
-    </span>
-    <span style="font-size:.72rem;color:var(--text-lt);display:flex;align-items:center;gap:4px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${n.readTime}
-    </span>
-  `;
-  document.getElementById('article-modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeModal(e){
-  if(e.target === document.getElementById('article-modal')) closeArticleModal();
-}
-function closeArticleModal(){
-  document.getElementById('article-modal').classList.remove('open');
-  document.body.style.overflow = '';
-}
-document.addEventListener('keydown', e => { if(e.key==='Escape') closeArticleModal(); });
-
-/* ════ NEWSLETTER ════ */
-function handleNLSubmit(e){
-  e.preventDefault();
-  showToast('[[icon:leaf]] Subscribed! Welcome to the Nansai family.');
-  e.target.reset();
-}
-
-/* ════ SHARE ════ */
-function shareLink(type){
-  const url = encodeURIComponent(window.location.href);
-  if(type === 'twitter') window.open(`https://twitter.com/intent/tweet?url=${url}&text=Check+out+Nansai+Organics+news!`,'_blank');
-  else if(type === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`,'_blank');
-  else { navigator.clipboard.writeText(window.location.href).catch(()=>{}); showToast('[[icon:link]] Link copied to clipboard!'); }
-}
-
-/* ════ TOAST ════ */
-function showToast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
-}
-
-/* ════ BADGES + AUTH NAV ════ */
-(function(){
-  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
-  const total = cart.reduce((s,i)=>s+(i.qty||1),0);
-  const cartBadge = document.getElementById('cartBadge');
-  if(cartBadge) cartBadge.textContent = total;
-
-  const wl = JSON.parse(localStorage.getItem('wishlist')||'[]');
-  const wishBadge = document.getElementById('wishlistBadge');
-  if(wishBadge) wishBadge.textContent = wl.length;
-
-  const user = JSON.parse(localStorage.getItem('nansai_user')||'null');
-  if(user && user.role !== 'admin'){
-    const firstName = (user.name||'').split(' ')[0]||'User';
-    const btn = document.getElementById('navAccountBtn');
-    const txt = document.getElementById('navAccountText');
-    const mob = document.getElementById('mobAccountLink');
-    if(btn) btn.href = 'account.html';
-    if(txt) txt.textContent = 'Hi, '+firstName;
-    if(mob){ mob.href='account.html'; mob.textContent='[[icon:user]] Hi, '+firstName; }
-  }
-})();
-
-/* ════ SCROLL REVEAL ════ */
-const srObs = new IntersectionObserver(entries => {
-  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
-},{ threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-document.querySelectorAll('.sr').forEach(el => srObs.observe(el));
-
-/* ════ MOBILE DRAWER ════ */
-function toggleMobDrawer(){
-  const d = document.getElementById('mob-drawer');
-  const h = document.getElementById('mobHam');
-  const open = d.style.display !== 'block';
-  d.style.display = open ? 'block' : 'none';
-  h.classList.toggle('open', open);
-  document.body.style.overflow = open ? 'hidden' : '';
-}
-
-/* ════ INIT ════ */
-renderFeatured();
-renderGrid(filteredNews, visibleCount);
-renderSidebar();
-
-</script>
-
+<script src="js/site-shell.js?v=20261210" data-part="footer"></script>
+<script src="js/videos.js?v=20261209d"></script>
 <script>
-function newsEmptyNote() {
-  if (allNews.length) return;
-  const t = document.getElementById('emptyTitle'), x = document.getElementById('emptyText');
-  if (t) t.textContent = 'No news yet';
-  if (x) x.innerHTML = 'When there is news from the farm, it will be posted here. Meanwhile, our <a href="blog.html" style="color:#2d5a3d;text-decoration:underline">blog</a> has recipes and cooking notes.';
-  const label = document.getElementById('latestLabel'); if (label) label.style.display = 'none';
-  const strip = document.querySelector('.filter-strip'); if (strip) strip.style.display = 'none';
-  document.querySelectorAll('.sidebar-box').forEach(b => { if (/categor/i.test(b.textContent)) b.style.display = 'none'; });
-}
-newsEmptyNote();
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ta = s => /[஀-௿]/.test(s) ? ' lang="ta"' : '';
+  const KINDS = { all: 'All', visit: 'Official visits', update: 'Farm updates' };
+  let STORIES = [], MEDIA = [], filter = 'all';
+
+  const media = u => /^\/api\/media\//.test(String(u || '')) ? (/^https?:/.test(window.API_BASE) ? window.API_BASE.replace(/\/api\/?$/, '') : '') + u : (u || '');
+  const dateOf = s => s.date ? new Date(s.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const metaOf = s => [s.place, dateOf(s), s.photos ? s.photos + ' photos' : ''].filter(Boolean).join(' · ');
+
+  /* ---------- cards ---------- */
+  function card(s) {
+    return '<a class="nw-card" href="?story=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' +
+      '<div class="nw-card-img">' + (s.cover ? '<img src="' + esc(s.cover) + '" alt="" loading="lazy"/>' : '') + '<span class="nw-tag' + (s.kind === 'update' ? ' soft' : '') + '">' + esc(s.label) + '</span></div>' +
+      '<div class="nw-card-b"><span class="nw-meta">' + esc(metaOf(s)) + '</span><h3' + ta(s.title) + '>' + esc(s.title) + '</h3><p>' + esc(s.summary) + '</p><span class="nw-read">Read the story &rarr;</span></div></a>';
+  }
+  function drawFeature() {
+    const s = STORIES[0], el = $('#nwFeature');
+    if (!s) { el.innerHTML = ''; return; }
+    el.innerHTML = '<a class="nw-feature" href="?story=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + (s.cover ? '<img src="' + esc(s.cover) + '" alt=""/>' : '') +
+      (s.photos ? '<span class="nw-count">&#128247; ' + s.photos + ' photos</span>' : '') +
+      '<div class="nw-feature-in"><span class="nw-tag">' + esc(s.label) + (s.place ? ' · ' + esc(s.place) : '') + '</span><h2' + ta(s.title) + '>' + esc(s.title) + '</h2><p>' + esc(s.summary) + '</p><span class="nw-more">Read the story &rarr;</span></div></a>';
+  }
+  function drawFacts() {
+    const visits = STORIES.filter(s => s.kind === 'visit').length, photos = STORIES.reduce((n, s) => n + (s.photos || 0), 0);
+    const vids = window.NanseiVideos ? NanseiVideos.list.length : 0, press = MEDIA.filter(m => m.kind !== 'video').length;
+    $('#nwFacts').innerHTML = [[visits, visits === 1 ? 'Official visit' : 'Official visits'], [press, 'Press stories'], [vids, 'Videos'], [photos, 'Photos']].filter(x => x[0]).map(([n, l]) => '<div><b>' + n + '</b><span>' + l + '</span></div>').join('');
+  }
+  function drawChips() {
+    const n = k => k === 'all' ? STORIES.length : STORIES.filter(s => s.kind === k).length;
+    $('#nwChips').innerHTML = Object.keys(KINDS).filter(k => k === 'all' || n(k)).map(k => '<button type="button" class="nw-chip" data-k="' + k + '" aria-pressed="' + (k === filter) + '">' + KINDS[k] + '<i>' + n(k) + '</i></button>').join('') +
+      '<a class="nw-chip" href="#in-the-media" style="text-decoration:none;display:inline-flex;align-items:center">In the press</a><a class="nw-chip" href="#videos" style="text-decoration:none;display:inline-flex;align-items:center">Videos</a>';
+  }
+  function drawGrid() {
+    const list = STORIES.filter(s => filter === 'all' || s.kind === filter);
+    $('#nwGrid').innerHTML = list.length ? list.map(card).join('') : '<div class="nw-empty">No stories here yet.</div>';
+  }
+  function drawMedia() {
+    const mono = p => p.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    $('#nwMedia').innerHTML = MEDIA.filter(m => m.kind !== 'video').map(m => false
+      ? '<div class="nw-mcard"><div class="nw-pub"><span class="nw-mono">&#9654;</span><div><b>' + esc(m.publisher) + '</b><small>' + esc(m.section || 'Video') + '</small></div></div>' +
+        '<button type="button" class="nw-video" data-yt="' + esc(m.youtubeId) + '" aria-label="Play video: ' + esc(m.about) + '"><img src="https://i.ytimg.com/vi/' + esc(m.youtubeId) + '/hqdefault.jpg" alt="" loading="lazy"/><span><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#0f2218" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i></span></button>' +
+        '<h3' + ta(m.title) + '>' + esc(m.title) + '</h3><p>' + esc(m.about) + '</p><a class="nw-go" href="' + esc(m.url) + '" target="_blank" rel="noopener" style="text-decoration:none">Watch on YouTube &#8599;</a></div>'
+      : '<a class="nw-mcard" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + (m.thumb ? '<div class="nw-mthumb"><img src="' + esc(m.thumb) + '" alt="" loading="lazy"/><span class="nw-tag">Article</span></div>' : '') +
+        '<div class="nw-mbody"><div class="nw-pub"><span class="nw-mono">' + esc(mono(m.publisher)) + '</span><div><b>' + esc(m.publisher) + '</b><small>' + esc(m.section || 'Article') + '</small></div></div>' +
+        '<h3' + ta(m.title) + '>' + esc(m.title) + '</h3><p>' + esc(m.about) + '</p><span class="nw-go">Read on ' + esc(m.publisher) + ' &#8599;</span></div></a>').join('');
+    $('#in-the-media').hidden = !MEDIA.some(m => m.kind !== 'video');
+  }
+  function drawAll() { drawFeature(); drawFacts(); drawChips(); drawGrid(); drawMedia(); }
+
+  /* ---------- story reader ---------- */
+  function blocks(s) {
+    if (s.html) return s.html;   // farm updates posted from the admin (cleaned by the server)
+    return (s.body || []).map(b => {
+      if (b.type === 'h') return '<h2' + ta(b.text) + '>' + esc(b.text) + '</h2>';
+      if (b.type === 'p') return '<p>' + esc(b.text) + '</p>';
+      if (b.type === 'list') return '<ul class="nw-points">' + b.items.map(i => '<li><b>' + esc(i.title) + '</b>' + esc(i.text) + '</li>').join('') + '</ul>';
+      if (b.type === 'table') return '<div class="nw-table"><table><thead><tr>' + b.head.map(h => '<th scope="col">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      if (b.type === 'link' && /^https:\/\//.test(b.url)) return '<a class="nw-linkcard" href="' + esc(b.url) + '" target="_blank" rel="noopener"><span>' + esc(b.text) + '</span><span aria-hidden="true">&#8599;</span></a>';
+      return '';
+    }).join('');
+  }
+  let current = null, gi = 0, lastFocus = null;
+  function gal() { return current && current.gallery && current.gallery.length ? current.gallery : (current && current.cover ? [{ src: current.cover, alt: current.title }] : []); }
+  function drawGallery() {
+    const g = gal(); if (!g.length) return '';
+    return '<div class="nw-gal"><button type="button" class="nw-gal-main" id="nwMain" aria-label="Open photo"><img src="' + esc(g[gi].src) + '" alt="' + esc(g[gi].alt || '') + '"/>' + (g[gi].alt ? '<span class="nw-gal-cap">' + esc(g[gi].alt) + '</span>' : '') + '</button>' +
+      (g.length > 1 ? '<div class="nw-gal-thumbs">' + g.map((p, i) => '<button type="button" data-g="' + i + '" aria-label="Photo ' + (i + 1) + '" aria-current="' + (i === gi) + '"><img src="' + esc(p.src) + '" alt="" loading="lazy"/></button>').join('') + '</div>' : '') + '</div>';
+  }
+  function openStory(id, push) {
+    const s = STORIES.find(x => x.id === id); if (!s) return;
+    current = s; gi = 0; lastFocus = document.activeElement;
+    const others = STORIES.filter(x => x.id !== id).slice(0, 2);
+    $('#nwArt').innerHTML = '<span class="nw-tag dark">' + esc(s.label) + '</span>' + (metaOf(s) ? ' <span class="nw-meta" style="margin-left:6px">' + esc(metaOf(s)) + '</span>' : '') +
+      '<h1 id="nwRTitle"' + ta(s.title) + '>' + esc(s.title) + '</h1><p class="nw-dek">' + esc(s.summary) + '</p><div id="nwGal">' + drawGallery() + '</div><div class="nw-body">' + blocks(s) + '</div>' +
+      (others.length ? '<div class="nw-next"><h2>More from the farm</h2><div class="nw-grid">' + others.map(card).join('') + '</div></div>' : '');
+    const url = location.pathname + '?story=' + encodeURIComponent(id);
+    $('#nwWa').href = 'https://wa.me/?text=' + encodeURIComponent(s.title + ' ' + location.origin + url);
+    document.title = s.title + ' | Nansei Organics';
+    if (push) history.pushState({ story: id }, '', url);
+    $('#nwReader').classList.add('on'); $('#nwReader').scrollTop = 0; document.body.style.overflow = 'hidden';
+    setTimeout(() => $('#nwClose').focus(), 30);
+  }
+  function closeStory(push) {
+    $('#nwReader').classList.remove('on'); document.body.style.overflow = ''; current = null;
+    document.title = 'News from the farm | Nansei Organics';
+    if (push) history.pushState({}, '', location.pathname);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function setPhoto(i) { const g = gal(); gi = (i + g.length) % g.length; $('#nwGal').innerHTML = drawGallery(); if ($('#nwLb').classList.contains('on')) showLb(); }
+  function showLb() { const g = gal(), p = g[gi]; const lb = $('#nwLb'); lb.querySelector('img').src = p.src; lb.querySelector('img').alt = p.alt || ''; lb.querySelector('p').textContent = (p.alt ? p.alt + ' · ' : '') + (gi + 1) + ' / ' + g.length; lb.classList.add('on'); lb.querySelector('.prev').hidden = lb.querySelector('.next').hidden = g.length < 2; }
+
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-id]');
+    if (c && (c.classList.contains('nw-card') || c.classList.contains('nw-feature'))) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openStory(c.dataset.id, true); return; }
+    const chip = e.target.closest('.nw-chip[data-k]'); if (chip) { filter = chip.dataset.k; drawChips(); drawGrid(); return; }
+    const v = e.target.closest('.nw-video[data-yt]'); if (v && !v.querySelector('iframe')) { v.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.dataset.yt) + '?autoplay=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; return; }
+    const t = e.target.closest('[data-g]'); if (t) { setPhoto(Number(t.dataset.g)); return; }
+    if (e.target.closest('#nwMain')) { showLb(); return; }
+    const lb = e.target.closest('#nwLb');
+    if (lb) { if (e.target.closest('.prev')) setPhoto(gi - 1); else if (e.target.closest('.next')) setPhoto(gi + 1); else if (e.target.closest('.x') || e.target === lb) lb.classList.remove('on'); }
+  });
+  $('#nwClose').onclick = () => closeStory(true);
+  $('#nwCopy').onclick = () => { navigator.clipboard.writeText(location.href).then(() => { const b = $('#nwCopy .lbl'); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); }); };
+  document.addEventListener('keydown', e => {
+    if ($('#nwLb').classList.contains('on')) { if (e.key === 'Escape') $('#nwLb').classList.remove('on'); if (e.key === 'ArrowRight') setPhoto(gi + 1); if (e.key === 'ArrowLeft') setPhoto(gi - 1); return; }
+    if (e.key === 'Escape' && current) closeStory(true);
+  });
+  let sx = 0; $('#nwLb').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  $('#nwLb').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 45) setPhoto(gi + (dx < 0 ? 1 : -1)); }, { passive: true });
+  window.addEventListener('popstate', () => { const id = new URLSearchParams(location.search).get('story'); if (id) openStory(id, false); else if (current) closeStory(false); });
+
+  /* ---------- data: the farm's stories + updates posted from the admin ---------- */
+  function normalise(list) { list.forEach(s => { s.photos = (s.gallery || []).length; }); return list; }
+  Promise.all([
+    fetch('data/news.json?v=20261209').then(r => r.json()).catch(() => ({ stories: [], media: [] })),
+    fetch(window.API_BASE + '/news').then(r => r.json()).catch(() => ({ data: [] })),
+  ]).then(([local, api]) => {
+    const updates = ((api && api.data) || []).map(n => ({
+      id: 'u-' + n._id, kind: 'update', label: n.catLabel || 'Farm update', place: '', date: n.publishedAt || n.createdAt, pinned: !!n.pinned,
+      title: n.title, summary: n.excerpt || '', cover: media(n.image), gallery: n.image ? [{ src: media(n.image), alt: n.imageAlt || n.title }] : [], html: n.content || '',
+    }));
+    STORIES = normalise(updates.filter(u => u.pinned).concat(local.stories || [], updates.filter(u => !u.pinned)));
+    MEDIA = local.media || [];
+    drawAll();
+    const id = new URLSearchParams(location.search).get('story'); if (id) openStory(id, false);
+  });
+})();
 </script>
 </body>
 </html>

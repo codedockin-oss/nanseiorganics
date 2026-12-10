@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="js/config.js?v=20261113"></script>
 <script src="js/api.js?v=20261113"></script>
-<script src="js/catalog.js?v=20261118"></script>
+<script src="js/catalog.js?v=20261209b"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Razorpay Checkout SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -520,7 +520,7 @@ body{background:#f7f3ec}
 .ck-card-head{flex-wrap:wrap}
 .ck-card h2{white-space:nowrap}
 @media (max-width:900px){
-  .ck-wrap{padding:16px 14px 110px}
+  .ck-wrap{padding:16px 14px 170px}
   .ck-head h1{font-size:1.8rem}
   .ck-grid{grid-template-columns:1fr;gap:16px}
   .ck-side{position:static;order:-1}
@@ -537,7 +537,7 @@ body{background:#f7f3ec}
   .ck-item-price{grid-column:2;text-align:left}
   .ck-item-price s{display:inline;margin-left:6px}
   .ck-signin{flex-direction:column;align-items:flex-start}
-  .ck-mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:900;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid rgba(26,58,42,.15)}
+  .ck-mbar{display:flex;position:fixed;left:0;right:0;bottom:var(--nsh-bar-off,0px);transition:bottom .32s cubic-bezier(.2,.7,.2,1);z-index:900;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid rgba(26,58,42,.15)}
   .ck-mbar div{display:flex;flex-direction:column;font-size:.75rem;color:#5b6f60}
   .ck-mbar b{font-size:1.15rem;color:#0f2218}
   .ck-mbar .ck-btn{flex:1;max-width:240px}
@@ -581,7 +581,7 @@ body{background:#f7f3ec}
 </div></div>
 
 <!-- ------------------ NAVBAR ------------------ -->
-<script src="js/site-shell.js?v=20261118b" data-part="header" data-bottom-bar="off"></script>
+<script src="js/site-shell.js?v=20261210" data-part="header"></script>
 
 
 
@@ -936,7 +936,7 @@ body{background:#f7f3ec}
 </div>
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261118b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261210" data-part="footer"></script>
 
 <div id="toast"></div>
 

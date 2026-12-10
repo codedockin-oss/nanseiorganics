@@ -168,8 +168,8 @@
       '<div class="split"><div class="card"><div class="card-h"><h2>Latest orders</h2><span class="sp"></span><a class="btn sm" href="#/orders">All orders</a></div><div class="tbl"><table><tbody>' +
       (O.slice(0, 7).map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><b>' + esc(o.orderNumber || '—') + '</b><div class="muted small">' + esc(custName(o)) + '</div></td><td class="small muted hide-sm">' + A.ago(o.createdAt) + '</td><td>' + statusBadge(o.orderStatus) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty"><b>No orders yet</b>New orders appear here as they come in.</div></td></tr>') +
       '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-h"><h2>Blogs and news</h2></div><div class="card-b stack">' +
-      [['Blogs', '#/blogs', '#/blogs/new', 'Write an article', 0], ['News', '#/news', '#/news/new', 'Add news', 1]].map(([t, h, n, l, i]) => '<div class="line-item" style="padding:0"><div style="flex:1;min-width:0"><a href="' + h + '"><b>' + t + '</b></a><div class="q">' + (lastPub[i] ? 'Last published ' + A.ago(lastPub[i].publishedAt || lastPub[i].createdAt) : 'Nothing published yet') + (drafts[i] ? ' · ' + A.plural(drafts[i], 'draft') : '') + '</div></div><a class="btn sm" href="' + n + '">' + icon('plus', 14) + l + '</a></div>').join('') +
+      '<div class="card"><div class="card-h"><h2>News</h2></div><div class="card-b stack">' +
+      [['News', '#/news', '#/news/new', 'Add news', 1]].map(([t, h, n, l, i]) => '<div class="line-item" style="padding:0"><div style="flex:1;min-width:0"><a href="' + h + '"><b>' + t + '</b></a><div class="q">' + (lastPub[i] ? 'Last published ' + A.ago(lastPub[i].publishedAt || lastPub[i].createdAt) : 'Nothing published yet') + (drafts[i] ? ' · ' + A.plural(drafts[i], 'draft') : '') + '</div></div><a class="btn sm" href="' + n + '">' + icon('plus', 14) + l + '</a></div>').join('') +
       '</div></div></div>';
     $$('.period .seg button', v).forEach(b => { b.onclick = () => A.go('#/?p=' + b.dataset.p); });
     A.barChart($('#revChart'), series, (n, axis) => axis ? A.rupeeShort(n) : rupee(n));
@@ -675,7 +675,7 @@
       field('homepage.heroMediaType', 'Background', { options: [['video', 'Video'], ['image', 'Photo']] }) +
       '<div class="field"><label for="f-homepage.heroMediaUrl">Background link</label><div style="display:flex;gap:6px"><input class="in" data-f="homepage.heroMediaUrl" id="f-homepage.heroMediaUrl" maxlength="500" style="flex:1" placeholder="https://…"/><button class="btn" type="button" id="heroPick">Choose photo</button></div><p class="hint">A photo from your library, or a direct https:// link to an .mp4 video.</p></div>' +
       '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Sections</h2></div><div class="card-b grid g2">' + sw('homepage.showCategories', 'Shop by category') + sw('homepage.showProducts', 'Product rows') + sw('homepage.showBlog', 'Journal (blog)') + sw('homepage.showFaq', 'Questions and answers') + sw('homepage.showReels', 'Farm reels that slide in') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Sections</h2></div><div class="card-b grid g2">' + sw('homepage.showCategories', 'Shop by category') + sw('homepage.showProducts', 'Product rows') + sw('homepage.showBlog', 'News from the farm') + sw('homepage.showFaq', 'Questions and answers') + sw('homepage.showReels', 'Farm reels that slide in') + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Announcement bar</h2><span class="sp"></span>' + sw('announcement.enabled', 'Show') + '</div><div class="card-b"><div id="annRows"></div><button class="btn sm" type="button" id="annAdd">' + icon('plus') + 'Add a line</button><p class="hint">Lines rotate every few seconds. While empty, the bar shows your free-delivery amount. Codes only work once you create them under Coupons.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Moments from our farm</h2><span class="sp"></span><button class="btn sm" type="button" id="galLib">' + icon('image') + 'Add photos</button></div><div class="card-b"><div id="galRows"></div><p class="hint">Shown in this order. While the list is empty the home page keeps its built-in farm photos.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Farm reels</h2><span class="sp"></span><button class="btn sm" type="button" id="reelAdd">' + icon('plus') + 'Add a reel</button></div><div class="card-b"><div id="reelRows"></div><p class="hint">Short upright videos. Paste a direct https:// link to an .mp4 file; under 15 MB plays smoothly on phones. While empty, the built-in reels are shown.</p></div></div>' +
@@ -723,7 +723,7 @@
     blogs: { kind: 'blog', path: '/blogs', title: 'Blogs', one: 'article', One: 'Article', newLabel: 'Write an article', page: 'blog.html', link: id => 'blog.html?post=' + encodeURIComponent(id),
       sub: 'Articles on the Blog page: rice varieties, recipes, traditions and life on the farm.', flag: ['featured', 'Feature on the blog page', 'Shown first and larger'],
       cats: [['rice', 'Rice varieties'], ['flowers', 'Dried flowers'], ['beverages', 'Drinks'], ['flour', 'Flour and mixes'], ['recipes', 'Recipes'], ['wellness', 'Traditions'], ['sustainability', 'On the farm']] },
-    news: { kind: 'news', path: '/news', title: 'News', one: 'update', One: 'News update', newLabel: 'Add news', page: 'news.html', link: () => 'news.html',
+    news: { kind: 'news', path: '/news', title: 'News', one: 'update', One: 'News update', newLabel: 'Add news', page: 'news.html', link: id => 'news.html?story=u-' + encodeURIComponent(id),
       sub: 'Short updates on the News page: new products, farm milestones, events.', flag: ['pinned', 'Pin to the top', 'Stays above newer updates'],
       cats: [['product', 'New product'], ['community', 'Community'], ['milestone', 'Milestone'], ['certification', 'Certification'], ['award', 'Award']] },
   };
@@ -733,7 +733,7 @@
   const toParas = t => String(t || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(s => '<p>' + esc(s).replace(/\n/g, '<br>') + '</p>').join('');
   const localDT = d => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 
-  ['blogs', 'news'].forEach(key => A.route(key, (v, parts) => parts[0] ? postEditor(v, key, parts[0]) : postList(v, key), POSTS[key].title));
+  ['news'].forEach(key => A.route(key, (v, parts) => parts[0] ? postEditor(v, key, parts[0]) : postList(v, key), POSTS[key].title));
 
   async function postList(v, key) {
     const K = POSTS[key];
@@ -912,7 +912,7 @@
 
   /* drafts waiting, shown next to Blogs and News in the menu */
   function postCounts() {
-    [['/blogs', '#cBlogs'], ['/news', '#cNews']].forEach(([path, el]) => A.api('GET', path + '/admin/all').then(r => { const n = (r.data || []).filter(x => x.isActive === false).length; const e = $(el); e.textContent = n; e.hidden = !n; e.title = A.plural(n, 'draft'); }, () => {}));
+    [['/news', '#cNews']].forEach(([path, el]) => A.api('GET', path + '/admin/all').then(r => { const n = (r.data || []).filter(x => x.isActive === false).length; const e = $(el); e.textContent = n; e.hidden = !n; e.title = A.plural(n, 'draft'); }, () => {}));
   }
 
 

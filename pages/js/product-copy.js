@@ -305,3 +305,196 @@ window.PRODUCT_COPY = {
     storage: 'Keep in an airtight container in a cool, dry place, away from moisture.',
   },
 };
+
+/*
+ * From the farm's "product details new.docx" (December 2026). Prices and pack sizes are in data/catalog.json.
+ * Tamil verses are shown as traditional Siddha literature with their source; the "meaning" lines that promise
+ * cures are left out (see the house rules at the top of this file).
+ */
+(function (C) {
+  const RICE_STORE = 'Keep in an airtight container in a cool, dry place, away from sunlight.';
+  const VERSE_NOTE = 'Shared as part of Tamil Siddha literature and food tradition, not as medical advice.';
+  Object.assign(C, {
+    1: {
+      tagline: 'A dark, short-grained Tamil heritage rice with an earthy, nutty taste.',
+      generic: 'Rice, Karunguruvai variety (unpolished)',
+      ingredients: 'Karunguruvai rice',
+      highlights: [
+        { title: 'Deep dark colour', text: 'Dark brown to near-black grains ("karun" means black); reddish-brown once cooked.' },
+        { title: 'Short, bold grains', text: 'Medium to short grains with a rustic, hearty look.' },
+        { title: 'Earthy, nutty taste', text: 'A rich, hearty flavour that suits traditional meals.' },
+        { title: 'Unpolished', text: 'Keeps its natural bran layer.' },
+      ],
+      about: [
+        'Karunguruvai is a traditional Tamil Nadu heritage rice, a native variety grown for generations and known as a "kuruvai" (short-duration) crop.',
+        'It is unpolished and keeps its natural bran layer, so it has more fibre and minerals than polished white rice. High in dietary fibre, it supports digestion and keeps you full longer; the bran is a natural source of iron, magnesium and zinc. It digests more slowly than polished rice, so energy lasts longer.',
+        'Versatile in the kitchen: good for rice, kanji, porridge and traditional dishes.',
+      ],
+      verse: { title: 'கருங்குறுவை அரிசி', lines: ['வல்லிடி ரோகமும் வன்பித்த ரோகமும்', 'தொல்லுலகில் உள்ள துட்ட குட்டமும் - மெல்லவே', 'நீக்குங் கருங்குறுவை நிச்சயமாய்த் தின்கின்றோர்', 'ஆக்கமது பொன்மேனி யாம்.'], source: 'Traditional Siddha verse', note: VERSE_NOTE },
+      storage: RICE_STORE,
+    },
+    6: {
+      tagline: 'A pale golden, unpolished samba rice named after the iluppai (mahua) flower.',
+      generic: 'Rice, Iluppai Poo Samba variety (unpolished)',
+      ingredients: 'Iluppai Poo Samba rice',
+      highlights: [
+        { title: 'Pale golden grain', text: 'Creamy yellow, like the iluppai (mahua) flower it is named after.' },
+        { title: 'Natural colour', text: 'From the grain itself, with no polish or artificial colouring.' },
+        { title: 'Soft, holds its shape', text: 'Medium, slightly bold grains that do not turn mushy.' },
+        { title: 'Mild aroma', text: 'Mild and pleasant, easy to digest and gentle on the stomach.' },
+      ],
+      about: [
+        'Iluppai Poo Samba is a traditional Tamil Nadu heritage rice. Raw, the grain is pale golden to creamy yellow; cooked, it is soft and off-white to light cream, not bright white like polished rice.',
+        'It is unpolished and wholesome, keeping its natural bran layer, with more fibre and minerals than regular polished white rice. Simple, tasty and satisfying for everyday meals.',
+      ],
+      storage: RICE_STORE,
+    },
+    7: {
+      tagline: 'Traditional heirloom sticky rice of Tamil Nadu: ivory-white, chewy and naturally gluten-free.',
+      generic: 'Rice, Vellai Kavuni (white) variety (unpolished)',
+      ingredients: 'Vellai Kavuni rice',
+      highlights: [
+        { title: 'Sticky and chewy', text: 'Unpolished ivory-white grains with a naturally sticky (glutinous, yet 100% gluten-free) bite.' },
+        { title: 'Mild sweetness', text: 'A mild, earthy aroma with a subtle natural sweetness.' },
+        { title: 'Sustained energy', text: 'Slow-digesting complex carbohydrates that keep you full longer.' },
+        { title: 'Natural bran', text: 'Retains its bran fibre to aid smooth digestion.' },
+      ],
+      about: [
+        'Vellai Kavuni is a traditional heirloom sticky rice of Tamil Nadu. It provides iron, magnesium and B-vitamins, and keeps its natural bran fibre.',
+        'Best served as Chettinad sweet kavuni (mixed warm with palm jaggery, grated coconut, ghee and cardamom), as a coconut milk dessert (molesa) topped with sweetened coconut milk, or ground into flour for puttu and idiyappam, or simmered into a nourishing kanji.',
+      ],
+      stepsTitle: 'How to cook',
+      steps: [
+        'Because Vellai Kavuni is a true sticky rice, it absorbs water differently: soak it well and avoid excess water so the grains stay chewy and distinct rather than mushy.',
+        'Steaming (best for authentic texture): wash and soak 1 cup rice for 4–6 hours or overnight, then drain completely.',
+        'Spread the soaked rice on a clean cotton cloth or perforated steamer plate over boiling water and steam covered for 20–25 minutes, until tender, glossy and chewy.',
+        'Pressure cooker: soak 1 cup rice for 6–8 hours and drain. Add 1.5 to 2 cups fresh water (less than for regular rice) and cook on medium flame for 3 to 4 whistles. Let the pressure release naturally.',
+      ],
+      storage: RICE_STORE,
+    },
+    16: {
+      tagline: 'Sun-ripened native figs from our farm, naturally dried and finely milled.',
+      generic: 'Native fig powder',
+      ingredients: '100% pure native organic figs (nothing else)',
+      highlights: [
+        { title: 'Only figs', text: 'Nothing added: zero preservatives and zero added sugar.' },
+        { title: 'Rich in dietary fibre', text: 'Supports smooth, healthy digestion and keeps you fuller for longer.' },
+        { title: 'Naturally sweet', text: 'Adds rich, earthy sweetness without refined sugar.' },
+        { title: 'Dried on our farm', text: 'Small batches, no chemical drying agents or sulfur.' },
+      ],
+      about: [
+        'Crafted from sun-ripened native figs grown on our 20-acre organic farm, this pure, finely milled fruit powder brings natural sweetness and wholesome nourishment from our orchards to your kitchen.',
+        'Native figs are a wholesome plant-based source of potassium, calcium and iron, and contain natural polyphenols.',
+        'Our natural drying and processing promise: the figs are handpicked at peak ripeness, gently sliced and naturally dried in small batches, without chemical drying agents, sulfur treatments, artificial sweeteners or preservatives. Once dried, they are finely ground and packed on our farm.',
+      ],
+      stepsTitle: 'How to use',
+      steps: [
+        'Stir 1–2 teaspoons into warm milk, kanji or porridge.',
+        'Blend into smoothies.',
+        'Use in homemade sweets and baking in place of refined sugar.',
+      ],
+      storage: 'Keep in an airtight container in a cool, dry place, away from moisture.',
+    },
+    17: {
+      tagline: 'A small, slender, aromatic Tamil heritage rice, the classic choice for biryani.',
+      generic: 'Rice, Seeraga Samba variety',
+      ingredients: 'Seeraga Samba rice',
+      highlights: [
+        { title: 'Small, slender grains', text: 'Short, thin grains that cook up light and fluffy.' },
+        { title: 'Made for biryani', text: 'Absorbs masala and flavour well, so every bite is rich and aromatic.' },
+        { title: 'Non-sticky', text: 'Grains stay separate after cooking.' },
+        { title: 'Easy to digest', text: 'Light on the stomach, for everyday and celebration meals.' },
+      ],
+      about: [
+        'Seeraga Samba is a traditional Tamil Nadu heritage rice, a native aromatic variety grown for generations and the classic choice for biryani.',
+        'Its grains absorb masala and flavour and stay separate after cooking, which makes it ideal for biryani, pulao and festive meals.',
+      ],
+      verse: { title: 'சீரகச் சம்பா அரிசி', lines: ['சீரகச் சம்பா வதுதின்னும் மானிடர்க்கு', 'பேரகத்து வாதமெல்லாம் பேருங்காண் - ஆரணங்கே', 'கண்ணோய் கரப்பான் கடுஞ்சூலை யும்போகும்', 'உண்ணோய் ஒழியு முரை.'], source: 'Traditional Siddha verse', note: VERSE_NOTE },
+      storage: RICE_STORE,
+    },
+    18: {
+      tagline: 'Short, round, bead-like samba rice that cooks soft and fluffy.',
+      generic: 'Rice, Mani Samba variety',
+      ingredients: 'Mani Samba rice',
+      highlights: [
+        { title: 'Bead-like grains', text: 'Short, round, plump grains, as the name "mani" (bead or pearl) suggests.' },
+        { title: 'Soft and fluffy', text: 'Cooks up tender, ideal for everyday meals.' },
+        { title: 'Mild taste', text: 'Pairs well with sambar, rasam, kuzhambu and curries.' },
+        { title: 'Easy to digest', text: 'Light on the stomach and comfortable for the whole family.' },
+      ],
+      about: [
+        'Mani Samba is a traditional Tamil Nadu heritage rice, a native samba variety grown for generations. The grains are creamy white to pale ivory, slightly golden-cream when unpolished or semi-polished; cooked, it is soft and fluffy with a light cream to white look.',
+        'Versatile in the kitchen: good for daily rice, curd rice, pongal, kanji and tiffin items. Naturally wholesome, with more fibre and minerals than regular polished white rice.',
+      ],
+      verse: { title: 'மணிச்சம்பா அரிசி', lines: ['நல்ல மணிச்சம்பா நாடுகின்ற நீரிழிவைக்', 'கொல்லும் மிகுந்த சுகங்கொண்டளிக்கும் - மெல்லப்', 'பசியளிக்கும் மூத்தோரைப் பாலர்களை நாளும்', 'முசியாமலே வளர்க்கும் முன்.'], source: 'Traditional Siddha verse', note: VERSE_NOTE },
+      storage: RICE_STORE,
+    },
+    19: {
+      tagline: 'Small, round, pepper-like samba rice with a gentle aroma.',
+      generic: 'Rice, Milagu Samba variety',
+      ingredients: 'Milagu Samba rice',
+      highlights: [
+        { title: 'Pepper-like grains', text: 'Short, bold grains, as the name "milagu" (pepper) suggests.' },
+        { title: 'Soft and fluffy', text: 'Cooks up tender, with grains that hold their shape.' },
+        { title: 'Gentle aroma', text: 'A mild, pleasant fragrance that suits everyday cooking.' },
+        { title: 'For Tamil meals', text: 'Goes nicely with sambar, rasam, kuzhambu and curries.' },
+      ],
+      about: [
+        'Milagu Samba is a traditional Tamil Nadu heritage rice, a native samba variety grown for generations. The grains are creamy white to pale golden-cream, slightly darker when unpolished; cooked, the rice is soft and light with a cream to off-white look.',
+        'Easy to digest and versatile: good for daily rice, curd rice, lemon rice, pongal and kanji.',
+      ],
+      verse: { title: 'மிளகுச் சம்பா அரிசி', lines: ['மிளகுச்சம் பாவரிசி மென்சுகத்தைச் செய்யும்', 'அளவில்பல் நோயை அகற்றுங் - களகளெனத்', 'தீபனத்தைத் தூண்டிவிடுந் தீரா வளிதொலைக்குஞ்', 'சோபனத்தைச் செய்நகையாய்! சொல்.'], source: 'அகத்தியர் குணபாடம் (Agathiyar Gunapadam, a Siddha text)', note: VERSE_NOTE },
+      storage: RICE_STORE,
+    },
+    20: {
+      tagline: 'Tiny, aromatic parboiled samba rice from the Attur region, for biryani and daily meals.',
+      generic: 'Parboiled rice, Athur Kichili Samba variety',
+      ingredients: 'Athur Kichili Samba rice (parboiled)',
+      highlights: [
+        { title: 'Tiny grains', text: 'Among the smallest of the samba rices, round to slightly oval.' },
+        { title: 'Aromatic', text: 'A pleasant natural fragrance, widely used for biryani and festive dishes.' },
+        { title: 'Parboiled', text: 'Firm grains that cook separate and are less likely to turn mushy or break.' },
+        { title: 'Everyday to festive', text: 'Biryani, pulao, ghee rice, kichadi, lemon rice and daily meals.' },
+      ],
+      about: [
+        'Athur Kichili Samba is a traditional Tamil Nadu heritage rice from the Attur region of Salem district, long valued for its aroma. As parboiled (boiled) rice, it is pale golden to light cream, a little deeper in tone than raw white rice.',
+        'Cooked, it is soft, light cream and glossy; the grains stay separate and hold their shape. Easy to digest and comfortable for the whole family.',
+      ],
+      storage: RICE_STORE,
+    },
+    21: {
+      tagline: 'A rare Tirunelveli heirloom rice, revived from old seeds found in Valliyur.',
+      generic: 'Rice, Nellaiappar variety',
+      ingredients: 'Nellaiappar rice',
+      highlights: [
+        { title: 'Rare heirloom', text: 'Revived from about 30-year-old seeds found in Valliyur.' },
+        { title: 'Small white grains', text: 'A neat table-rice size, with a yellow husk before milling.' },
+        { title: 'Light and soft', text: 'Easy to digest and comfortable for the whole family.' },
+      ],
+      about: ['Nellaiappar is a rare traditional Tirunelveli rice. Cooked, it is light, soft and white to cream: good for plain rice, sambar rice, curd rice and kanji.'],
+      storage: RICE_STORE,
+    },
+    22: {
+      tagline: 'Sun-dried paneer rose petals, finely milled for rose milk. No added sugar or colour.',
+      generic: 'Sun-dried paneer rose petal powder',
+      ingredients: 'Sun-dried paneer rose petals',
+      highlights: [
+        { title: 'Rich natural aroma', text: 'A classic floral fragrance without synthetic rose essence.' },
+        { title: 'Zero added sugar', text: 'Sweeten your way with jaggery, palm sugar or honey, or not at all.' },
+        { title: 'Zero added colour', text: 'A soft natural blush from the petals, with no pink or red dyes.' },
+        { title: 'Sun-dried', text: 'Dried until crisp, without chemical drying agents or preservatives.' },
+      ],
+      about: [
+        'Traditional fragrant paneer rose petals are prized in home kitchens for their rich, comforting scent and cooling, refreshing character in milk and summer drinks.',
+        'Freshly harvested petals are sun-dried carefully until crisp and moisture-free, then finely milled on our farm.',
+      ],
+      stepsTitle: 'How to make rose milk',
+      steps: [
+        'Whisk 1 to 1.5 teaspoons of rose powder into a splash of warm or room-temperature milk (or steep briefly and strain for a completely smooth drink).',
+        'Add chilled or warm milk and sweeten to taste with unrefined sugar, jaggery or honey.',
+        'Optional: stir in soaked sabja (basil) seeds or crushed cardamom.',
+      ],
+      storage: 'Keep in an airtight container in a cool, dry place, away from moisture.',
+    },
+  });
+})(window.PRODUCT_COPY);

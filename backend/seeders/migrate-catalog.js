@@ -37,6 +37,7 @@ mongoose.connect(process.env.MONGODB_URI).then(async () => {
   const all = await Product.find().lean();
   let created = 0, updated = 0;
   for (const c of catalog) {
+    if (c.active === false || !c.sizes || !c.sizes.length) { console.log(`- #${c.legacyId} ${c.name}: held back (no price yet)`); continue; }
     const names = [c.name].concat(ALIASES[c.legacyId] || []).map(norm);
     const p = all.find(x => x.legacyId === c.legacyId) || all.find(x => x.legacyId == null && names.includes(norm(x.name)));
     const sizes = c.sizes.map(z => ({ sku: z.sku, label: z.label, amount: z.amount, unit: z.unit, price: z.price, mrp: z.mrp, stock: z.stock, active: true }));

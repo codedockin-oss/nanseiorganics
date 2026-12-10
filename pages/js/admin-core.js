@@ -380,7 +380,7 @@
   };
 
   /* ───────── search palette (Ctrl K) ───────── */
-  const PAGES = [['Home', '#/', 'home'], ['Orders', '#/orders', 'bag'], ['Products', '#/products', 'box'], ['Add a product', '#/products/new', 'plus'], ['Stock', '#/inventory', 'stock'], ['Customers', '#/customers', 'users'], ['Coupons', '#/coupons', 'tag'], ['Reviews', '#/reviews', 'star'], ['Home page content', '#/homepage', 'home'], ['Blogs', '#/blogs', 'book'], ['Write a blog article', '#/blogs/new', 'edit'], ['News', '#/news', 'book'], ['Add a news update', '#/news/new', 'edit'], ['Store settings', '#/settings', 'gear'], ['Delivery and payment settings', '#/settings?s=delivery', 'truck'], ['Legal details (GSTIN, FSSAI)', '#/settings?s=legal', 'gear']];
+  const PAGES = [['Home', '#/', 'home'], ['Orders', '#/orders', 'bag'], ['Products', '#/products', 'box'], ['Add a product', '#/products/new', 'plus'], ['Stock', '#/inventory', 'stock'], ['Customers', '#/customers', 'users'], ['Coupons', '#/coupons', 'tag'], ['Reviews', '#/reviews', 'star'], ['Home page content', '#/homepage', 'home'], ['News', '#/news', 'book'], ['Add a news update', '#/news/new', 'edit'], ['Store settings', '#/settings', 'gear'], ['Delivery and payment settings', '#/settings?s=delivery', 'truck'], ['Legal details (GSTIN, FSSAI)', '#/settings?s=legal', 'gear']];
   let palItems = [], palOn = 0;
   async function palDraw() {
     const q = $('#palIn').value.trim().toLowerCase();
@@ -434,7 +434,7 @@
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
-  const KEYS = [['g h', 'Home', '#/'], ['g o', 'Orders', '#/orders'], ['g p', 'Products', '#/products'], ['g s', 'Stock', '#/inventory'], ['g c', 'Customers', '#/customers'], ['g b', 'Blogs', '#/blogs'], ['g n', 'News', '#/news'], ['g k', 'Coupons', '#/coupons'], ['g ,', 'Settings', '#/settings']];
+  const KEYS = [['g h', 'Home', '#/'], ['g o', 'Orders', '#/orders'], ['g p', 'Products', '#/products'], ['g s', 'Stock', '#/inventory'], ['g c', 'Customers', '#/customers'], ['g n', 'News', '#/news'], ['g k', 'Coupons', '#/coupons'], ['g ,', 'Settings', '#/settings']];
   A.shortcuts = () => A.modal('Keyboard shortcuts', '<div class="kv" style="grid-template-columns:120px 1fr">' +
     [['Ctrl K', 'Search everything'], ['/', 'Search in the list on this page'], ['Ctrl S', 'Save changes'], ['Esc', 'Close a panel or dialog'], ['?', 'Show this list']].concat(KEYS.map(k => [k[0], 'Go to ' + k[1]])).map(([k, d]) => '<dt>' + k.split(' ').map(x => '<kbd>' + esc(x) + '</kbd>').join(' then ') + '</dt><dd>' + esc(d) + '</dd>').join('') + '</div>',
     '<button class="btn pri" type="button" data-v="1">Done</button>');

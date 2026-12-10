@@ -3,8 +3,8 @@
     "legacyId": 1,
     "name": "Karunguruvai Rice",
     "category": "Rice Varieties",
-    "tagline": "Traditional medicinal rice from Tamil Nadu — low glycemic, high fiber, used in Siddha medicine.",
-    "description": "Karunguruvai Rice is a traditional medicinal rice variety from Tamil Nadu, widely known for its powerful health benefits and natural nutrition. Used in Siddha medicine and traditional cooking, it is known for its low glycemic index and high fiber content.\n\nKarunguruvai rice is also widely used in preparing Karunguruvai rice kanji, which is considered highly beneficial for health. Choosing a quality source ensures better taste and nutritional value.",
+    "tagline": "A dark, short-grained Tamil heritage rice with an earthy, nutty taste.",
+    "description": "Karunguruvai is a traditional Tamil Nadu heritage rice, a native variety grown for generations and known as a \"kuruvai\" (short-duration) crop. Grains range from dark brown to near-black (hence \"karun\", meaning black), and the rice looks reddish-brown after cooking.\n\nIt is unpolished and keeps its natural bran layer, which gives it an earthy, nutty taste and a rich, hearty flavour that suits traditional meals: rice, kanji, porridge and traditional dishes.",
     "images": [
       "images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice.png",
       "images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice%20benefits.png",
@@ -16,8 +16,8 @@
         "label": "500 g",
         "amount": 500,
         "unit": "g",
-        "price": 90,
-        "mrp": 110,
+        "price": 95,
+        "mrp": null,
         "stock": null
       },
       {
@@ -25,8 +25,8 @@
         "label": "1 kg",
         "amount": 1000,
         "unit": "g",
-        "price": 180,
-        "mrp": 220,
+        "price": 169,
+        "mrp": null,
         "stock": null
       },
       {
@@ -34,8 +34,8 @@
         "label": "2 kg",
         "amount": 2000,
         "unit": "g",
-        "price": 360,
-        "mrp": 440,
+        "price": 329,
+        "mrp": null,
         "stock": null
       },
       {
@@ -43,8 +43,8 @@
         "label": "5 kg",
         "amount": 5000,
         "unit": "g",
-        "price": 900,
-        "mrp": 1100,
+        "price": 799,
+        "mrp": null,
         "stock": null
       }
     ],
@@ -212,7 +212,7 @@
   },
   {
     "legacyId": 5,
-    "name": "Mappillai Samba (Mani Samba) Rice",
+    "name": "Mappillai Samba Rice",
     "category": "Rice Varieties",
     "tagline": "The bridegroom's rice — legendary strength-giving heritage variety.",
     "description": "Mappillai Samba, literally meaning 'bridegroom's rice', is a legendary Tamil Nadu heritage variety known for its strength-giving properties. Traditionally fed to bridegrooms before weddings, it is rich in iron, fiber and natural compounds that boost stamina and vitality.",
@@ -269,8 +269,8 @@
     "legacyId": 6,
     "name": "Iluppai Poo Samba Rice",
     "category": "Rice Varieties",
-    "tagline": "Traditional Tamil Nadu heritage rice — naturally aromatic, easy to digest and suitable for daily meals.",
-    "description": "Iluppai Poo Samba White Rice is a traditional rice variety from Tamil Nadu, known for its natural aroma and soft texture. This rice is widely used in South Indian cooking and is valued for its easy digestion and health benefits.\n\nMany people search for Iluppai Poo Samba White Rice benefits because it supports gut health and provides steady energy. It is also commonly used in traditional recipes, especially Iluppai Poo Samba White Rice recipe in Tamil, making it popular among households looking for authentic cooking.\n\nIluppai Poo Samba White Rice in Tamil is often referred to as a native variety grown in Tamil Nadu, known for its natural taste and nutritional value.",
+    "tagline": "A pale golden, unpolished samba rice named after the iluppai (mahua) flower.",
+    "description": "Iluppai Poo Samba is a traditional Tamil Nadu heritage rice. The raw grain is pale golden to creamy yellow, like the iluppai (mahua) flower it is named after; the colour comes from the grain itself, with no polish or artificial colouring.\n\nIt has medium, slightly bold grains that cook soft and off-white to light cream, holding their shape without turning mushy, with a mild, pleasant aroma. Simple, tasty and satisfying for everyday meals.",
     "images": [
       "images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice.png",
       "images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20benefits.png",
@@ -282,8 +282,8 @@
         "label": "500 g",
         "amount": 500,
         "unit": "g",
-        "price": 98,
-        "mrp": 120,
+        "price": 105,
+        "mrp": null,
         "stock": null
       },
       {
@@ -291,8 +291,8 @@
         "label": "1 kg",
         "amount": 1000,
         "unit": "g",
-        "price": 195,
-        "mrp": 240,
+        "price": 199,
+        "mrp": null,
         "stock": null
       },
       {
@@ -300,8 +300,17 @@
         "label": "2 kg",
         "amount": 2000,
         "unit": "g",
-        "price": 390,
-        "mrp": 480,
+        "price": 389,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P6-5KG",
+        "label": "5 kg",
+        "amount": 5000,
+        "unit": "g",
+        "price": 949,
+        "mrp": null,
         "stock": null
       }
     ],
@@ -315,8 +324,8 @@
     "legacyId": 7,
     "name": "Vellai Kavuni (White Kavuni Rice)",
     "category": "Rice Varieties",
-    "tagline": "Traditional South Indian white rice — soft texture, easy digestion and a healthier alternative to polished white rice.",
-    "description": "White Kavuni Rice is a traditional South Indian rice variety known for its soft texture, mild taste, and natural nutritional value. White Kavuni rice is widely used in daily cooking and is considered a healthier alternative to polished white rice.\n\nMany people search for White Kavuni rice benefits because it supports easy digestion and provides steady energy. Compared to modern rice varieties, White Kavuni rice retains more nutrients and helps maintain overall health.\n\nIf you are looking for White Kavuni rice price or planning to buy White Kavuni rice online, choosing a good quality traditional source ensures better taste and nutrition. White Kavuni rice in English is commonly referred to as a traditional white rice variety with natural health benefits.",
+    "tagline": "Traditional heirloom sticky rice of Tamil Nadu: ivory-white, chewy and naturally gluten-free.",
+    "description": "Vellai Kavuni is a traditional heirloom sticky rice of Tamil Nadu. Its unpolished, ivory-white grains have a naturally sticky (glutinous, yet 100% gluten-free) and chewy bite, with a mild, earthy aroma and a subtle natural sweetness.\n\nIt is best known for Chettinad sweet kavuni, mixed warm with palm jaggery, grated coconut, ghee and cardamom.",
     "images": [
       "images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice.png",
       "images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20benefits.png",
@@ -328,8 +337,8 @@
         "label": "500 g",
         "amount": 500,
         "unit": "g",
-        "price": 95,
-        "mrp": 118,
+        "price": 135,
+        "mrp": null,
         "stock": null
       },
       {
@@ -337,17 +346,8 @@
         "label": "1 kg",
         "amount": 1000,
         "unit": "g",
-        "price": 190,
-        "mrp": 235,
-        "stock": null
-      },
-      {
-        "sku": "P7-2KG",
-        "label": "2 kg",
-        "amount": 2000,
-        "unit": "g",
-        "price": 380,
-        "mrp": 470,
+        "price": 260,
+        "mrp": null,
         "stock": null
       }
     ],
@@ -658,10 +658,10 @@
   },
   {
     "legacyId": 16,
-    "name": "Country Fig Powder",
+    "name": "Native Fig Powder",
     "category": "Other Products",
-    "tagline": "Sun-dried country fig powder — a natural digestive and energy tonic.",
-    "description": "Made from sun-dried country figs (Ficus carica) ground into a fine powder. Country figs are known for their exceptional fiber content, natural digestive enzymes and high iron content. Used as a natural remedy for constipation, anemia and as an energy supplement.",
+    "tagline": "Sun-ripened native figs from our farm, naturally dried and finely milled.",
+    "description": "Crafted from sun-ripened native figs grown on our 20-acre organic farm, this pure, finely milled fruit powder brings natural sweetness and wholesome nourishment straight from our orchards to your kitchen.\n\nOur native figs are handpicked at peak ripeness, gently sliced and naturally dried in small batches without chemical drying agents, sulfur treatments, artificial sweeteners or preservatives, then finely ground and packed on our farm.",
     "images": [
       "images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png",
       "images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER%20PROPERTIES.png",
@@ -698,8 +698,230 @@
     ],
     "badge": "new",
     "section": "new",
-    "howToUse": "Morning tonic: mix 1 tsp in warm water with lemon and honey.\nSmoothie boost: add 2 tsp to any fruit or vegetable smoothie.\nPorridge: stir into oats or ragi porridge for added fiber.\nEnergy balls: mix with dates, nuts and coconut to form energy balls.\nCan be added to milkshakes, yogurt or desserts.\nStart with 1 tsp daily and gradually increase to 2 tsp for best results.",
+    "howToUse": "Stir 1–2 teaspoons into warm milk, kanji or porridge.\nBlend into smoothies.\nUse in homemade sweets and baking in place of refined sugar.",
     "shelfLife": "",
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 17,
+    "name": "Seeraga Samba Rice",
+    "category": "Rice Varieties",
+    "badge": "new",
+    "section": "new",
+    "tagline": "A small, slender, aromatic Tamil heritage rice, the classic choice for biryani.",
+    "description": "Seeraga Samba is a traditional Tamil Nadu heritage rice, a native aromatic variety grown for generations and the classic choice for biryani. Its small, slender grains look neat and cook up light and fluffy.\n\nIt absorbs masala and flavour well, so every bite is rich and aromatic, and the grains stay separate after cooking, which makes it ideal for festive and special meals.",
+    "sizes": [
+      {
+        "sku": "P17-1KG",
+        "label": "1 kg",
+        "amount": 1000,
+        "unit": "g",
+        "price": 185,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P17-2KG",
+        "label": "2 kg",
+        "amount": 2000,
+        "unit": "g",
+        "price": 365,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P17-5KG",
+        "label": "5 kg",
+        "amount": 5000,
+        "unit": "g",
+        "price": 899,
+        "mrp": null,
+        "stock": null
+      }
+    ],
+    "images": [],
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 18,
+    "name": "Mani Samba Rice",
+    "category": "Rice Varieties",
+    "badge": "new",
+    "section": "new",
+    "tagline": "Short, round, bead-like samba rice that cooks soft and fluffy.",
+    "description": "Mani Samba is a traditional Tamil Nadu heritage rice, a native samba variety grown for generations. Its short, round, plump grains look like beads (\"mani\" means bead or pearl), creamy white to pale ivory, and slightly golden-cream when unpolished.\n\nIt cooks up soft and fluffy with a light cream to white look and a mild, pleasant taste that pairs well with sambar, rasam, kuzhambu and curries.",
+    "sizes": [
+      {
+        "sku": "P18-500G",
+        "label": "500 g",
+        "amount": 500,
+        "unit": "g",
+        "price": 95,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P18-1KG",
+        "label": "1 kg",
+        "amount": 1000,
+        "unit": "g",
+        "price": 185,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P18-2KG",
+        "label": "2 kg",
+        "amount": 2000,
+        "unit": "g",
+        "price": 360,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P18-5KG",
+        "label": "5 kg",
+        "amount": 5000,
+        "unit": "g",
+        "price": 899,
+        "mrp": null,
+        "stock": null
+      }
+    ],
+    "images": [],
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 19,
+    "name": "Milagu Samba Rice",
+    "category": "Rice Varieties",
+    "badge": "new",
+    "section": "new",
+    "tagline": "Small, round, pepper-like samba rice with a gentle aroma.",
+    "description": "Milagu Samba is a traditional Tamil Nadu heritage rice, a native samba variety grown for generations. Its short, bold grains look like pepper (\"milagu\"), creamy white to pale golden-cream, slightly darker when unpolished.\n\nIt cooks up soft and light, with grains that hold their shape and a gentle fragrance that suits everyday cooking.",
+    "sizes": [
+      {
+        "sku": "P19-500G",
+        "label": "500 g",
+        "amount": 500,
+        "unit": "g",
+        "price": 85,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P19-1KG",
+        "label": "1 kg",
+        "amount": 1000,
+        "unit": "g",
+        "price": 160,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P19-2KG",
+        "label": "2 kg",
+        "amount": 2000,
+        "unit": "g",
+        "price": 310,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P19-5KG",
+        "label": "5 kg",
+        "amount": 5000,
+        "unit": "g",
+        "price": 760,
+        "mrp": null,
+        "stock": null
+      }
+    ],
+    "images": [],
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 20,
+    "name": "Athur Kichili Samba (Parboiled Rice)",
+    "category": "Rice Varieties",
+    "badge": "new",
+    "section": "new",
+    "tagline": "Tiny, aromatic parboiled samba rice from the Attur region, for biryani and daily meals.",
+    "description": "Athur Kichili Samba is a traditional Tamil Nadu heritage rice from the Attur region of Salem district, long valued for its aroma. Its very small, round to slightly oval grains are among the smallest of the samba rices.\n\nAs parboiled (boiled) rice, it is pale golden to light cream and cooks soft and glossy, with grains that stay separate and hold their shape.",
+    "sizes": [
+      {
+        "sku": "P20-1KG",
+        "label": "1 kg",
+        "amount": 1000,
+        "unit": "g",
+        "price": 100,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P20-2KG",
+        "label": "2 kg",
+        "amount": 2000,
+        "unit": "g",
+        "price": 195,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P20-5KG",
+        "label": "5 kg",
+        "amount": 5000,
+        "unit": "g",
+        "price": 480,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P20-10KG",
+        "label": "10 kg",
+        "amount": 10000,
+        "unit": "g",
+        "price": 950,
+        "mrp": null,
+        "stock": null
+      },
+      {
+        "sku": "P20-25KG",
+        "label": "25 kg",
+        "amount": 25000,
+        "unit": "g",
+        "price": 2300,
+        "mrp": null,
+        "stock": null
+      }
+    ],
+    "images": [],
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 21,
+    "name": "Nellaiappar Rice",
+    "category": "Rice Varieties",
+    "badge": "new",
+    "section": "new",
+    "active": false,
+    "tagline": "A rare Tirunelveli heirloom rice, revived from old seeds found in Valliyur.",
+    "description": "Nellaiappar is a rare traditional Tirunelveli rice, revived from about 30-year-old seeds found in Valliyur. It has small white grains, a neat table-rice size, with a yellow husk before milling.\n\nCooked, it is light, soft and white to cream: good for plain rice, sambar rice, curd rice and kanji.",
+    "sizes": [],
+    "images": [],
+    "countryOfOrigin": "India"
+  },
+  {
+    "legacyId": 22,
+    "name": "Paneer Rose Powder for Rose Milk",
+    "category": "Beverages",
+    "badge": "new",
+    "section": "new",
+    "active": false,
+    "tagline": "Sun-dried paneer rose petals, finely milled for rose milk. No added sugar or colour.",
+    "description": "Bring the fragrant charm of fresh paneer rose into your daily rose milk without artificial syrups, synthetic dyes or refined sugar. Carefully sun-dried and finely milled on our farm, this pure petal powder lets you choose the sweetness while giving an authentic floral aroma and a gentle pastel hue.",
+    "sizes": [],
+    "images": [],
     "countryOfOrigin": "India"
   }
 ]

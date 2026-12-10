@@ -144,6 +144,19 @@
   to = "/pages/:splat"
   status = 200
 
+# ── The blog was folded into News (December 2026) ──
+[[redirects]]
+  from = "/blog.html"
+  to = "/news.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/pages/blog.html"
+  to = "/news.html"
+  status = 301
+  force = true
+
 # ── API proxy ─────────────────────────────────────────────────────────────────
 [[redirects]]
   from = "/api/*"

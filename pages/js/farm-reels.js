@@ -16,6 +16,8 @@
   ];
   window.NANSEI_REELS = REELS;
   var srcOf = function (r) { return r.src || BASE + r.file; };
+  /* a still from the clip itself, so the card never shows a black box before it plays (ImageKit-hosted clips) */
+  var posterOf = function (r, w) { var s = srcOf(r); return /^https:\/\/ik\.imagekit\.io\//.test(s) ? s.split('?')[0].split('#')[0] + '/ik-thumbnail.jpg?tr=w-' + (w || 600) : ''; };
   var barsHTML = function () { return REELS.map(function () { return '<i><b></b></i>'; }).join(''); };
   var onReelsChange = [];
   /* reels set in the admin (Store settings → Farm reels) replace the built-in ones */
@@ -45,7 +47,7 @@
 
   function cardHTML(r, i) {
     return '<article class="fr-card" role="listitem" tabindex="0" data-i="' + i + '" aria-label="Play clip: ' + esc(r.title) + '">' +
-      '<video muted loop playsinline preload="none" data-src="' + esc(srcOf(r)) + '#t=0.6"></video>' +
+      '<video muted loop playsinline preload="none" poster="' + esc(posterOf(r, 600)) + '" data-src="' + esc(srcOf(r)) + '#t=0.6"></video>' +
       '<span class="fr-tag">' + esc(r.tag) + '</span>' +
       '<span class="fr-play" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' +
       '<div class="fr-info"><span class="fr-num">' + String(i + 1).padStart(2, '0') + '</span><h3 class="fr-title">' + esc(r.title) + '</h3>' +
@@ -162,7 +164,7 @@
     if (bars.length !== REELS.length) { V.querySelector('.frv-bars').innerHTML = barsHTML(); bars = [].slice.call(V.querySelectorAll('.frv-bars i')); }
     cur = (i + REELS.length) % REELS.length;
     var r = REELS[cur];
-    vid.src = srcOf(r); vid.muted = muted;
+    vid.poster = posterOf(r, 1000); vid.src = srcOf(r); vid.muted = muted;
     var p = vid.play();
     if (p && p.catch) p.catch(function () { muted = true; vid.muted = true; setMute(); vid.play().catch(function () {}); });
     stage.classList.remove('frv-paused');
@@ -221,7 +223,7 @@
       if (bars.length !== REELS.length) { box.querySelector('.frf-bars').innerHTML = barsHTML(); bars = [].slice.call(box.querySelectorAll('.frf-bars i')); }
       i = (n + REELS.length) % REELS.length;
       var r = REELS[i];
-      v.src = srcOf(r) + (calm ? '#t=0.6' : '');
+      v.poster = posterOf(r, 600); v.src = srcOf(r) + (calm ? '#t=0.6' : '');
       v.preload = calm ? 'metadata' : 'auto';
       box.querySelector('.frf-tag').textContent = r.tag;
       box.querySelector('.frf-title').textContent = r.title;
