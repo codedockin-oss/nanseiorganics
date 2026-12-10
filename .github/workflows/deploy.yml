@@ -1,0 +1,74 @@
+name: Deploy to AWS Lightsail
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to Lightsail
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ubuntu
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          timeout: 120s
+          script: |
+            # Pull latest code
+            cd /var/www/nansei
+            git pull origin main
+
+            # Write .env from GitHub Secrets
+            cat > /var/www/nansei/backend/.env << 'ENVEOF'
+            PORT=5000
+            NODE_ENV=production
+            MONGODB_URI=${{ secrets.MONGODB_URI }}
+            JWT_SECRET=${{ secrets.JWT_SECRET }}
+            JWT_EXPIRE=30d
+            FRONTEND_URL=https://www.nanseiorg.in
+            CORS_ALLOWED_ORIGINS=https://nanseiorg.in,https://www.nanseiorg.in
+            RAZORPAY_KEY_ID=${{ secrets.RAZORPAY_KEY_ID }}
+            RAZORPAY_KEY_SECRET=${{ secrets.RAZORPAY_KEY_SECRET }}
+            RAZORPAY_WEBHOOK_SECRET=${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            EMAIL_FROM=Nansei Organics <orders@nanseiorg.in>
+            EMAIL_REPLY_TO=athanyanis@gmail.com
+            ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
+            ADMIN_PHONE=${{ secrets.ADMIN_PHONE }}
+            ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
+            SHIPROCKET_EMAIL=${{ secrets.SHIPROCKET_EMAIL }}
+            SHIPROCKET_PASSWORD=${{ secrets.SHIPROCKET_PASSWORD }}
+            SHIPROCKET_PICKUP_LOCATION=Primary
+            SHIPROCKET_AUTO_SHIP=true
+            SHIPROCKET_WEBHOOK_TOKEN=${{ secrets.SHIPROCKET_WEBHOOK_TOKEN }}
+            SHIPROCKET_MIN_WEIGHT=0.5
+            SHIPROCKET_PIECE_WEIGHT=0.05
+            SHIPROCKET_LENGTH=20
+            SHIPROCKET_BREADTH=15
+            SHIPROCKET_HEIGHT=10
+            STORE_NAME=Nansei Organics
+            STORE_ADDRESS=Achankulam, near Srivilliputhur, Tamil Nadu
+            STORE_PHONE=+91 63821 42578
+            GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+            TWILIO_ACCOUNT_SID=${{ secrets.TWILIO_ACCOUNT_SID }}
+            TWILIO_AUTH_TOKEN=${{ secrets.TWILIO_AUTH_TOKEN }}
+            TWILIO_PHONE_NUMBER=${{ secrets.TWILIO_PHONE_NUMBER }}
+            ENVEOF
+
+            # Install new dependencies if any
+            cd /var/www/nansei/backend
+            npm install --production
+
+            # Zero-downtime restart
+            pm2 reload nansei-backend || pm2 start ecosystem.config.js --env production
+            pm2 save
+
+            echo "✅ Deploy complete"
