@@ -3,7 +3,7 @@
  * from backend/.env (the deploy writes them from the GitHub secrets).
  *
  *   - no account with that email yet  -> create it as a verified admin with ADMIN_PASSWORD
- *   - account exists                   -> make sure it is a verified admin; its password is NOT changed
+ *   - account exists                   -> make sure it is a verified admin and its password is ADMIN_PASSWORD
  *   - either value missing             -> do nothing
  *
  * Never prints the password. Safe to run on every deploy.
@@ -23,16 +23,24 @@ async function main() {
 
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password');
     if (!user) {
       await User.create({ firstName: 'Store', lastName: 'Admin', email, password, role: 'admin', emailVerified: true });
       console.log('Admin account: created');
-    } else if (user.role !== 'admin' || !user.emailVerified) {
-      await User.updateOne({ _id: user._id }, { $set: { role: 'admin', emailVerified: true } });
-      console.log('Admin account: existing account given admin rights (password unchanged)');
-    } else {
-      console.log('Admin account: already set up (password unchanged)');
+      return;
     }
+    const changes = [];
+    if (user.role !== 'admin') { user.role = 'admin'; changes.push('admin rights'); }
+    if (!user.emailVerified) { user.emailVerified = true; changes.push('verified'); }
+    if (!user.password || !(await user.comparePassword(password))) {
+      user.password = password;               // hashed by the model before saving
+      user.resetPasswordToken = undefined;    // old reset links stop working
+      user.resetPasswordExpire = undefined;
+      changes.push('password set from ADMIN_PASSWORD');
+    }
+    if (!changes.length) { console.log('Admin account: already set up'); return; }
+    await user.save({ validateBeforeSave: false });
+    console.log('Admin account: updated (' + changes.join(', ') + ')');
   } finally {
     await mongoose.disconnect();
   }
