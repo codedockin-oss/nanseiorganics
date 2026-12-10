@@ -43,6 +43,7 @@
     '.nv-sub{color:#5b6a5f;line-height:1.7;margin:0;max-width:58ch}',
     '.nv-all{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border:1.5px solid rgba(15,34,24,.16);border-radius:30px;color:#0f2218;font-weight:700;text-decoration:none;font-size:.9rem}',
     '.nv-all:hover{border-color:#2d5a3d;background:#f6f9f3}',
+    '.nv-more{display:flex;justify-content:center;margin-top:26px}',
     '.nv-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:stretch}',
     '.nv-feature{position:relative;border:0;padding:0;border-radius:24px;overflow:hidden;cursor:pointer;background:#eef3ee;min-height:380px;box-shadow:0 24px 60px rgba(15,34,24,.12);text-align:left;isolation:isolate}',
     '.nv-feature img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.2,.7,.2,1);z-index:-2}',
@@ -137,10 +138,11 @@
     var reels = limit ? tall.slice(0, limit) : tall;
     host.innerHTML = '<section class="nv" aria-labelledby="nvTitle-' + (host.id || 'v') + '"><div class="nv-in">' +
       '<div class="nv-head"><div><span class="nv-eyebrow">Watch</span><h2 class="nv-title" id="nvTitle-' + (host.id || 'v') + '">Videos from <span>our farm</span></h2><p class="nv-sub">Television features, the wooden hand mill at work and short clips from the fields.</p></div>' +
-      (more ? '<a class="nv-all" href="' + esc(more) + '">All videos &rarr;</a>' : '') + '</div>' +
+      '</div>' +
       '<div class="nv-grid"><button type="button" class="nv-feature" data-v="' + esc(f.id) + '" aria-label="Play: ' + esc(f.title) + '"><img src="' + esc(thumb(f, 1200)) + '" alt="" loading="lazy"/><span class="nv-play' + (f.smallPlay ? ' sm' : '') + '">' + playIcon(f.smallPlay ? 20 : 28) + '</span><span class="nv-cap"><span class="nv-tag">' + esc(f.tag) + '</span><h3' + ta(f.title) + '>' + esc(f.title) + '</h3>' + (f.about ? '<p>' + esc(f.about) + '</p>' : '') + '</span></button>' +
       '<div class="nv-list">' + side.map(function (v) { return '<button type="button" class="nv-item" data-v="' + esc(v.id) + '" aria-label="Play: ' + esc(v.title) + '"><span class="nv-th"><img src="' + esc(thumb(v, 480)) + '" alt="" loading="lazy"/><i>' + playIcon(16) + '</i><span class="nv-kind">' + (v.yt ? 'YouTube' : 'Video') + '</span></span><span><b' + ta(v.title) + '>' + esc(v.title) + '</b><small>' + esc(v.tag) + '</small></span></button>'; }).join('') + '</div></div>' +
       (reels.length ? '<div class="nv-cards">' + reels.map(function (v) { return '<button type="button" class="nv-card" data-v="' + esc(v.id) + '" aria-label="Play: ' + esc(v.title) + '"><span class="nv-th"><img src="' + esc(thumb(v, 480)) + '" alt="" loading="lazy"/><i>' + playIcon(16) + '</i><span class="nv-kind">Reel</span></span><b>' + esc(v.title) + '</b><small>' + esc(v.tag) + '</small></button>'; }).join('') + '</div>' : '') +
+      (more ? '<div class="nv-more"><a class="nv-all" href="' + esc(more) + '">Watch more &rarr;</a></div>' : '') +
       '</div></section>';
     host.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) play(b.getAttribute('data-v')); });
   }

@@ -291,9 +291,7 @@
           '<li><a href="terms-and-conditions.html">Terms &amp; conditions</a></li>' +
           '</ul></div>' +
           '<div><h3>Contact</h3><ul id="nshContact">' +
-          '<li><a id="nshWhatsapp" href="https://wa.me/919362794206" target="_blank" rel="noopener">WhatsApp us</a></li>' +
-          '<li><a id="nshPhone" href="tel:+919362794206">+91 93627 94206</a></li>' +
-          '<li><a id="nshEmail" href="mailto:nansei@gmail.com">nansei@gmail.com</a></li>' +
+          /* phone, email and WhatsApp left out until the store's own contact details are confirmed */
           '<li><span id="nshAddress">Achankulam, Tamil Nadu, India</span></li>' +
           '<li id="nshFssai" style="display:none"></li>' +
           '<li id="nshSocial" style="display:none"></li>' +
