@@ -130,6 +130,12 @@
       '@media(max-width:1100px){.nsh-track{display:none!important}.nsh-act{min-width:52px}}',
       '@media(max-width:900px){:root{--nsh-h:64px}.nsh-in{padding:0 14px}.nsh-main{gap:8px}.nsh-catwrap,.nsh-search,.nsh-cats,.nsh-top .nsh-left{display:none}.nsh-ham{display:flex!important}.nsh-logo{margin-right:auto}.nsh-logo img{height:46px}.nsh-msearch{display:block}.nsh-act{min-width:44px;padding:6px 4px!important}.nsh-act .nsh-lbl{display:none}.nsh-badge{right:2px}.nsh-top .nsh-in{height:30px}.nsh-top{font-size:.72rem}.nsh-top .nsh-help a:not(.nsh-tw){display:none}}',
       '@media(max-width:900px){body.nsh-has-bar{padding-bottom:70px}.nsh-bar{display:flex}}',
+      /* the bar slides away while scrolling down and comes back on scrolling up */
+      '.nsh-bar{transition:transform .32s cubic-bezier(.2,.7,.2,1),box-shadow .32s}.nsh-bar.nsh-hide{transform:translateY(calc(100% + 2px));box-shadow:none}',
+      '@media(prefers-reduced-motion:reduce){.nsh-bar{transition:none}}',
+      /* phones: the logo sits in the middle of the bar, larger; menu on the left, icons on the right */
+      '@media(max-width:900px){:root{--nsh-h:72px}.nsh-main{position:relative}.nsh-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}.nsh-logo img{height:60px}.nsh-acts{margin-left:auto}}',
+      '@media(max-width:360px){.nsh-logo img{height:50px}}',
       '@media(max-width:420px){.nsh-acts .nsh-wish{display:none!important}}',
       /* footer */
       '.nsh-foot{background:var(--nsh-forest);color:rgba(243,239,230,.78);font-family:' + F + ';margin-top:0}',
@@ -191,7 +197,7 @@
           '<div class="nsh-top nsh-r"><div class="nsh-in">' +
           '<div class="nsh-left"><a href="track-order.html">' + ICON.truck + 'Track order</a></div>' +
           '<p class="nsh-ann" id="nshAnn">Free delivery on orders above <b>₹999</b> &middot; Packed at our farm in Achankulam</p>' +
-          '<div class="nsh-help"><a class="nsh-tw" id="nshTopWa" href="https://wa.me/916382142578" target="_blank" rel="noopener">' + ICON.wa + '<span>Need help? WhatsApp us</span></a></div>' +
+          '<div class="nsh-help"><a class="nsh-tw" id="nshTopWa" href="https://wa.me/919362794206" target="_blank" rel="noopener">' + ICON.wa + '<span>Need help? WhatsApp us</span></a></div>' +
           '</div></div>' +
 
           '<header class="nsh-head nsh-r" id="siteHeader">' +
@@ -219,7 +225,6 @@
           CATS.map(function (c) { return '<li><a href="' + catHref(c[0]) + '" onclick="return NanseiShell.goCat(\'' + c[0] + '\')">' + c[1] + '</a></li>'; }).join('') +
           '<li class="nsh-sep" aria-hidden="true"></li>' +
           '<li><a href="' + (ON_HOME ? '#gallery' : 'index.html#gallery') + '">Our farm</a></li>' +
-          '<li><a href="blog.html"' + cur('blog.html') + '>Blogs</a></li>' +
           '<li><a href="news.html"' + cur('news.html') + '>News</a></li>' +
           '<li><a href="' + FARM_MAP + '" target="_blank" rel="noopener">Map</a></li>' +
           '</ul></nav>' +
@@ -242,19 +247,18 @@
           '<a href="wishlist.html"' + cur('wishlist.html') + '>' + ICON.heart + 'Wishlist</a>' +
           '<h3>From the farm</h3>' +
           '<a href="' + (ON_HOME ? '#gallery' : 'index.html#gallery') + '" onclick="NanseiShell.closeDrawer()">' + ICON.leaf + 'Our farm</a>' +
-          '<a href="blog.html"' + cur('blog.html') + '>' + ICON.book + 'Journal</a>' +
           '<a href="news.html"' + cur('news.html') + '>' + ICON.book + 'News</a>' +
           '<a href="' + FARM_MAP + '" target="_blank" rel="noopener">' + ICON.map + 'Map</a>' +
           '<a id="mobLogoutLink" class="nsh-logout" href="#" onclick="NanseiShell.logout();return false;">' + ICON.out + 'Log out</a>' +
-          '<a class="nsh-wa" id="nshDrawerWa" href="https://wa.me/916382142578" target="_blank" rel="noopener">' + ICON.wa + 'Chat with us on WhatsApp</a>' +
+          '<a class="nsh-wa" id="nshDrawerWa" href="https://wa.me/919362794206" target="_blank" rel="noopener">' + ICON.wa + 'Chat with us on WhatsApp</a>' +
           '</div></div>';
 
         if (bottomBar) {
           h += '<nav class="nsh-bar nsh-r" id="nshBar" aria-label="Quick links">' +
             '<a href="index.html"' + cur('index.html') + '><span class="nsh-iw">' + ICON.home + '</span>Home</a>' +
-            '<a href="#" onclick="NanseiShell.toggleDrawer(true);return false;"><span class="nsh-iw">' + ICON.grid + '</span>Categories</a>' +
-            '<a href="blog.html"' + cur('blog.html') + '><span class="nsh-iw">' + ICON.book + '</span>Blogs</a>' +
-            '<a href="#" onclick="NanseiShell.openCart();return false;"><span class="nsh-iw">' + ICON.cart + '<span class="nsh-bbadge" id="mobBarCartCount">0</span></span>Cart</a>' +
+            '<a href="#" onclick="event.stopPropagation();NanseiShell.toggleDrawer(true);return false;"><span class="nsh-iw">' + ICON.grid + '</span>Categories</a>' +
+            '<a href="news.html"' + cur('news.html') + '><span class="nsh-iw">' + ICON.book + '</span>News</a>' +
+            '<a href="wishlist.html"' + cur('wishlist.html') + '><span class="nsh-iw">' + ICON.heart + '<span class="nsh-bbadge" id="mobBarWishCount">0</span></span>Wishlist</a>' +
             '</nav>';
         }
         return h;
@@ -287,13 +291,13 @@
           '<li><a href="terms-and-conditions.html">Terms &amp; conditions</a></li>' +
           '</ul></div>' +
           '<div><h3>Contact</h3><ul id="nshContact">' +
-          '<li><a id="nshWhatsapp" href="https://wa.me/916382142578" target="_blank" rel="noopener">WhatsApp us</a></li>' +
-          '<li><a id="nshPhone" href="tel:+916382142578">+91 63821 42578</a></li>' +
-          '<li><a id="nshEmail" href="mailto:athanyanis@gmail.com">athanyanis@gmail.com</a></li>' +
+          '<li><a id="nshWhatsapp" href="https://wa.me/919362794206" target="_blank" rel="noopener">WhatsApp us</a></li>' +
+          '<li><a id="nshPhone" href="tel:+919362794206">+91 93627 94206</a></li>' +
+          '<li><a id="nshEmail" href="mailto:nansei@gmail.com">nansei@gmail.com</a></li>' +
           '<li><span id="nshAddress">Achankulam, Tamil Nadu, India</span></li>' +
           '<li id="nshFssai" style="display:none"></li>' +
           '<li id="nshSocial" style="display:none"></li>' +
-          '<li><a href="blog.html">Journal</a> &middot; <a href="news.html">News</a></li>' +
+          '<li><a href="news.html">News from the farm</a></li>' +
           '</ul></div>' +
           '</div>' +
           '<div class="nsh-fmap" id="nshFooterMap"><div class="nsh-mapbox"><iframe id="nshMap" title="Map to Nansei Organics farm" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=' + encodeURIComponent('Nansei Organics, Achankulam, near Srivilliputhur, Tamil Nadu, India') + '&output=embed"></iframe></div><div class="nsh-in"><a id="nshMapLink" href="' + FARM_MAP + '" target="_blank" rel="noopener">' + ICON.map + ' Open farm location in Google Maps</a></div></div>' +
@@ -373,6 +377,25 @@
         document.body.style.overflow = open ? 'hidden' : '';
       },
       closeDrawer: function () { Shell.toggleDrawer(false); },
+      /* hide the bottom bar while the visitor scrolls down, bring it back as soon as they scroll up;
+         --nsh-bar-off on <html> is its current height (0 when hidden) for other bars that sit above it */
+      wireBar: function () {
+        var b = document.getElementById('nshBar'); if (!b) return;
+        var root = document.documentElement, last = window.pageYOffset || 0, busy = false;
+        var off = function () { root.style.setProperty('--nsh-bar-off', (b.classList.contains('nsh-hide') ? 0 : b.offsetHeight) + 'px'); };
+        window.addEventListener('scroll', function () {
+          if (busy) return; busy = true;
+          requestAnimationFrame(function () {
+            var y = window.pageYOffset || 0, d = y - last;
+            var nearEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+            if (y < 80 || d < -6 || nearEnd) { b.classList.remove('nsh-hide'); last = y; }
+            else if (d > 8) { b.classList.add('nsh-hide'); last = y; }
+            off(); busy = false;
+          });
+        }, { passive: true });
+        window.addEventListener('resize', off);
+        off();
+      },
       logout: function () {
         if (window.Auth && typeof window.Auth.logout === 'function') { window.Auth.logout('index.html'); return; }
         ['nansai_token', 'nansai_user'].forEach(function (k) { localStorage.removeItem(k); sessionStorage.removeItem(k); });
@@ -383,7 +406,7 @@
         var c = 0;
         for (var i = 0; i < cart.length; i++) c += Number(cart[i] && cart[i].qty) || 1;
         document.querySelectorAll('#cartCount,#mobBarCartCount').forEach(function (el) { el.textContent = c; el.style.display = c ? '' : 'none'; });
-        document.querySelectorAll('#wishlistCount').forEach(function (el) { el.textContent = wish.length; el.style.display = wish.length ? '' : 'none'; });
+        document.querySelectorAll('#wishlistCount,#mobBarWishCount').forEach(function (el) { el.textContent = wish.length; el.style.display = wish.length ? '' : 'none'; });
       },
       /* WhatsApp, address, offers, FSSAI number and social links from the admin's store settings */
       applySettings: function (st) {
@@ -477,10 +500,10 @@
   var Shell = window.NanseiShell;
   Shell.injectStyle();
   if (part === 'header') {
-    var bar = !(script.getAttribute('data-bottom-bar') === 'off');
+    var bar = true;   // the bottom bar is on every page (pages with their own sticky bar sit it just above, using --nsh-bar-off)
     script.insertAdjacentHTML('afterend', Shell.header(bar));
     Shell.wireSearch();
-    if (bar) document.body.classList.add('nsh-has-bar');
+    if (bar) { document.body.classList.add('nsh-has-bar'); Shell.wireBar(); }
     Shell.updateCounts();
     Shell.applyUser();
   } else if (part === 'footer') {
