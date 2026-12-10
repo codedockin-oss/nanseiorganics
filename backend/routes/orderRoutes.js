@@ -278,6 +278,20 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
   }
 });
 
+router.get('/admin/fulfillment', protect, authorize('admin'), async (_req, res, next) => {
+  try {
+    const stages = await Order.aggregate([
+      { $match: { orderStatus: { $in: ['Pending', 'Processing', 'Packed'] } } },
+      { $sort: { createdAt: 1, _id: 1 } },
+      { $group: {
+        _id: '$orderStatus', count: { $sum: 1 },
+        oldest: { $first: { id: '$_id', number: '$orderNumber', createdAt: '$createdAt' } }
+      } }
+    ]);
+    res.json({ success: true, data: stages });
+  } catch (err) { next(err); }
+});
+
 router.get('/admin/stats', protect, authorize('admin'), async (req, res) => {
   try {
     const [

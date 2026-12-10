@@ -60,9 +60,19 @@
   const DAY = 86400000;
   function periodRange(p) {
     const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0);
-    if (p !== 'today') start.setTime(start.getTime() - (Number(p) - 1) * DAY);
-    const len = now - start, prevStart = new Date(start.getTime() - (p === 'today' ? DAY : len));
-    return { start, end: now, prevStart, prevEnd: start };
+    const days = p === 'today' ? 1 : Number(p);
+    if (p === '365') { start.setDate(1); start.setMonth(start.getMonth() - 11); }
+    else start.setDate(start.getDate() - days + 1);
+    const prevStart = new Date(start), prevEnd = new Date(now);
+    if (p === '365') {
+      prevStart.setFullYear(prevStart.getFullYear() - 1);
+      prevEnd.setFullYear(prevEnd.getFullYear() - 1);
+      if (prevEnd.getMonth() !== now.getMonth()) prevEnd.setDate(0);
+    } else {
+      prevStart.setDate(prevStart.getDate() - days);
+      prevEnd.setDate(prevEnd.getDate() - days);
+    }
+    return { start, end: now, prevStart, prevEnd };
   }
   const shortDate = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   function delta(cur, prev, money) {
@@ -80,14 +90,20 @@
     return out;
   }
   A.route('dashboard', async v => {
+    const requestedRoute = location.hash;
     const p = PERIODS.some(x => x[0] === A.query().get('p')) ? A.query().get('p') : '30';
     const r = periodRange(p);
-    const [stats, orders, prods, revs, st, custs, blogs, news, conn] = await Promise.allSettled([A.api('GET', '/orders/admin/stats'), A.api('GET', '/orders?limit=2000'), A.load('products', true), A.load('reviews', true), loadSettings(), A.load('customers', true), A.api('GET', '/blogs/admin/all'), A.api('GET', '/news/admin/all'), A.api('GET', '/settings/status')]);
+    const [orders, prods, revs, st, custs, news, conn, queues] = await Promise.allSettled([
+      A.api('GET', '/orders?limit=2000'), A.load('products', true), A.load('reviews', true),
+      loadSettings(true), A.load('customers', true), A.api('GET', '/news/admin/all'),
+      A.api('GET', '/settings/status'), A.api('GET', '/orders/admin/fulfillment')
+    ]);
+    if (location.hash !== requestedRoute) return;
     const ok = x => x.status === 'fulfilled';
-    const d = ok(stats) ? stats.value.data || {} : {};
-    const O = ok(orders) ? orders.value.data || [] : [];
-    const totalOrders = ok(orders) ? orders.value.total || O.length : 0;
-    const PR = ok(prods) ? prods.value : [], RV = ok(revs) ? revs.value : [], CU = ok(custs) ? custs.value : [];
+    const missing = [[orders, 'orders'], [prods, 'stock'], [revs, 'reviews'], [custs, 'customers']].filter(([result]) => !ok(result));
+    if (missing.length) throw new Error('Could not load ' + missing.map(([, name]) => name).join(', ') + '.');
+    const O = orders.value.data || [], totalOrders = orders.value.total ?? O.length;
+    const PR = prods.value, RV = revs.value, CU = custs.value;
     const inR = (x, a, b) => { const t = new Date(x).getTime(); return t >= a.getTime() && t < b.getTime() + 1; };
     const counted = o => !['Cancelled', 'Refunded'].includes(o.orderStatus);
     const cur = O.filter(o => inR(o.createdAt, r.start, r.end)), prev = O.filter(o => inR(o.createdAt, r.prevStart, r.prevEnd) && new Date(o.createdAt) < r.start);
@@ -98,7 +114,7 @@
     const prevLabel = p === 'today' ? 'yesterday' : shortDate(r.prevStart) + ' – ' + shortDate(new Date(r.prevEnd.getTime() - 1));
 
     // to do (not tied to the period)
-    const count = s => O.filter(o => o.orderStatus === s).length;
+    const stages = ok(queues) && Array.isArray(queues.value.data) ? queues.value.data : null;
     const awaitingPay = O.filter(o => !o.isPaid && o.paymentMethod !== 'COD' && counted(o)).length;
     const shipErr = O.filter(o => o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)).length;
     const watch = [];
@@ -106,18 +122,15 @@
     const outN = watch.filter(w => w[1].stock <= 0).length, lowN = watch.length - outN;
     const noReply = RV.filter(x => !(x.reply && x.reply.text) && x.isApproved !== false).length;
     const legal = (ok(st) && st.value.effective.legal) || {};
-    setCounts(count('Pending') + count('Processing') + count('Packed'), watch.length, noReply);
+    setCounts(stages && stages.reduce((sum, stage) => sum + stage.count, 0), watch.length, noReply);
     const todo = [
-      [count('Pending'), 'Orders to confirm', 'New orders waiting for you to accept them', '#/orders?tab=Pending', 't-amber', 'bag'],
-      [count('Processing'), 'Orders to pack', 'Confirmed and waiting to be packed', '#/orders?tab=Processing', 't-blue', 'box'],
-      [count('Packed'), 'Ready to ship', 'Packed; book the courier or enter the AWB', '#/orders?tab=Packed', 't-gold', 'truck'],
       [shipErr, 'Shipment bookings failed', 'Open them to retry or ship by hand', '#/orders?tab=problem', 't-red', 'alert'],
       [awaitingPay, 'Online payments not received', 'Prepaid orders without a confirmed payment', '#/orders?tab=unpaid', 't-red', 'card'],
       [outN, 'Sizes sold out', 'Customers cannot buy these until you add stock', '#/inventory?tab=out', 't-red', 'stock'],
       [lowN, 'Sizes running low', 'At or below the warning level you set', '#/inventory?tab=low', 't-amber', 'stock'],
       [noReply, 'Reviews without a reply', 'A short answer helps other shoppers', '#/reviews?tab=noreply', 't-green', 'msg'],
     ].filter(t => t[0] > 0);
-    if (!legal.fssai) todo.push(['', 'Add your FSSAI licence number', 'Food sellers in India show it on the site and on packs', '#/settings?s=legal', 't-gold', 'gear']);
+    if (ok(st) && !legal.fssai) todo.push(['', 'Add your FSSAI licence number', 'Food sellers in India show it on the site and on packs', '#/settings?s=legal', 't-gold', 'gear']);
     const cs = ok(conn) ? conn.value.data || {} : null;
     if (cs && !(cs.payments || {}).razorpay) todo.unshift(['', 'Online payments are not set up', 'Customers can only pay cash on delivery until Razorpay is connected', '#/settings?s=connections', 't-red', 'card']);
     else if (cs && (cs.payments || {}).mode === 'test') todo.unshift(['', 'Razorpay is in test mode', 'Payments are not real until you switch to live keys', '#/settings?s=connections', 't-amber', 'card']);
@@ -134,7 +147,8 @@
         if (shift == null) { const f = new Date(b.from); f.setFullYear(f.getFullYear() - 1); const t = new Date(b.to); t.setFullYear(t.getFullYear() - 1); return inR(o.createdAt, f, new Date(t.getTime() - 1)); }
         return inR(o.createdAt, new Date(b.from.getTime() - shift), new Date(b.to.getTime() - shift - 1));
       };
-      return { label: b.label, sub: b.sub, value: O.filter(hit).reduce((n, o) => n + (o.totalPrice || 0), 0), prev: O.filter(prevHit).reduce((n, o) => n + (o.totalPrice || 0), 0) };
+      const now = cur.filter(hit), before = prev.filter(prevHit);
+      return { label: b.label, sub: b.sub, value: sum(now), prev: sum(before), orders: now.length, previousOrders: before.length };
     });
 
     // breakdowns for the period
@@ -143,23 +157,39 @@
     const sold = {};
     cur.filter(counted).forEach(o => (o.items || []).forEach(i => { const k = i.name; sold[k] = sold[k] || { name: k, qty: 0, rev: 0, image: i.image }; sold[k].qty += Number(i.quantity) || 0; sold[k].rev += (Number(i.price) || 0) * (Number(i.quantity) || 0); }));
     const best = Object.values(sold).sort((a, b) => b.rev - a.rev).slice(0, 5), topRev = best.length ? best[0].rev : 1;
-    const posts = [ok(blogs) ? blogs.value.data || [] : [], ok(news) ? news.value.data || [] : []];
-    const drafts = posts.map(l => l.filter(x => x.isActive === false).length);
-    const lastPub = posts.map(l => l.filter(x => x.isActive !== false)[0]);
-    const hour = new Date().getHours(), hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-    const first = (A.me && (A.me.firstName || (A.me.name || '').split(' ')[0])) || '';
-    const kpi = (label, val, curN, prevN, prevTxt, href) => '<div class="card kpi' + (href ? ' link" onclick="A.go(\'' + href + '\')' : '') + '"><small>' + label + '</small><b>' + val + delta(curN, prevN) + '</b><span class="prev">' + prevTxt + ' ' + prevLabel + '</span></div>';
-
-    v.innerHTML = A.head(esc(hi + (first ? ', ' + first : '')), 'How the shop is doing, and what needs you today.', '<a class="btn" href="index.html" target="_blank" rel="noopener">' + icon('ext') + 'View shop</a><a class="btn pri" href="#/orders">Orders</a>') +
+    const articles = ok(news) ? news.value.data || [] : [];
+    const drafts = articles.filter(x => x.isActive === false).length;
+    const lastPub = articles.find(x => x.isActive !== false);
+    const newsSummary = !ok(news) ? 'News unavailable' : lastPub
+      ? 'Last published ' + A.ago(lastPub.publishedAt || lastPub.createdAt) : 'Nothing published yet';
+    const kpi = (label, val, curN, prevN, prevTxt, href) => {
+      const tag = href ? 'a' : 'div';
+      return '<' + tag + (href ? ' href="' + href + '"' : '') + ' class="card kpi"><small>' + label + '</small><b>' +
+        val + delta(curN, prevN) + '</b><span class="prev">' + prevTxt + ' · ' + prevLabel + '</span></' + tag + '>';
+    };
+    const queueCards = [['Pending', 'To confirm', 'bag'], ['Processing', 'To pack', 'box'], ['Packed', 'To ship', 'truck']].map(([status, label, glyph]) => {
+      const stage = stages && stages.find(item => item._id === status);
+      const next = stage && stage.oldest;
+      return '<div class="queue-stage"><div class="queue-label">' + icon(glyph, 17) + label + '</div>' +
+        '<b class="queue-number">' + (stages ? (stage?.count || 0) : '—') + '</b>' +
+        (next ? '<a class="queue-next" href="#/orders/' + encodeURIComponent(next.id) + '"><span>Open ' +
+          esc(next.number || 'oldest order') + '</span>' + icon('right', 14) + '</a><small>Placed ' + esc(A.ago(next.createdAt)) + '</small>'
+          : '<small>' + (stages ? 'No orders waiting' : 'Queue unavailable') + '</small>') + '</div>';
+    }).join('');
+    v.innerHTML = '<header class="overview-head"><div><p>' + esc(r.end.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })) +
+      '</p><h1>Store overview</h1></div><div class="overview-actions"><a class="btn" href="#/inventory/reorder">' + icon('stock') +
+      'Plan restock</a><button class="btn" id="overviewRefresh" type="button">Refresh</button></div></header>' +
+      '<section class="queue-panel" aria-labelledby="queueTitle"><div class="queue-intro"><h2 id="queueTitle">Order fulfillment</h2><p>Oldest order first in each stage.</p><a href="#/orders">All orders ' + icon('right', 14) + '</a></div>' + queueCards + '</section>' +
+      '<h2 class="overview-section">Sales performance</h2>' +
       '<div class="period"><div class="seg" role="tablist" aria-label="Period">' + PERIODS.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (k === p) + '" class="' + (k === p ? 'on' : '') + '" data-p="' + k + '">' + l + '</button>').join('') + '</div><span class="muted">' + (p === 'today' ? 'Today so far, compared with yesterday' : shortDate(r.start) + ' – ' + shortDate(r.end) + ', compared with the ' + (p === '365' ? '12 months' : p + ' days') + ' before') + '</span>' + (totalOrders > O.length ? '<span class="muted">· based on the latest ' + O.length + ' orders</span>' : '') + '</div>' +
       '<div class="grid g4" style="margin-bottom:16px">' +
       kpi('Sales', rupee(Math.round(S.sales)), S.sales, P.sales, rupee(Math.round(P.sales)), '#/orders') +
       kpi('Orders', S.orders, S.orders, P.orders, P.orders, '#/orders') +
       kpi('Average order', rupee(Math.round(S.aov)), S.aov, P.aov, rupee(Math.round(P.aov))) +
       kpi('New customers', S.cust, S.cust, P.cust, P.cust, '#/customers') + '</div>' +
-      '<div class="split" style="margin-bottom:16px"><div class="card"><div class="card-h"><h2>Sales</h2><span class="sp"></span><div class="legend"><span><i style="background:#2d5a3d"></i>This period</span><span><i style="background:#c9a84c;height:3px;vertical-align:3px"></i>Period before</span></div></div><div class="card-b"><div class="chart" id="revChart"></div></div></div>' +
-      '<div class="card"><div class="card-h"><h2>To do</h2><span class="sp"></span>' + (todo.length ? '<small>' + todo.length + '</small>' : '') + '</div>' +
-      (todo.length ? todo.map(t => '<a class="todo" href="' + t[3] + '"><i class="' + t[4] + '">' + icon(t[5]) + '</i><div><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + (t[0] !== '' ? '<em>' + t[0] + '</em>' : '') + '</a>').join('') : '<div class="empty"><b>All caught up</b>No orders, stock or reviews need you right now.</div>') + '</div></div>' +
+      '<div class="split" style="margin-bottom:16px"><div class="card"><div class="card-h trend-head"><h2>Trend</h2><select class="sel sm" id="trendMetric" aria-label="Trend metric"><option value="sales">Sales value</option><option value="orders">Order volume</option></select><span class="sp"></span><div class="legend"><span><i style="background:#2d5a3d"></i>This period</span><span><i style="background:#c9a84c;height:3px;vertical-align:3px"></i>Period before</span></div></div><div class="card-b"><div class="chart" id="revChart"></div></div></div>' +
+      '<div class="card"><div class="card-h"><h2>Needs attention</h2><span class="sp"></span>' + (todo.length ? '<small>' + todo.length + '</small>' : '') + '</div>' +
+      (todo.length ? todo.map(t => '<a class="todo" href="' + t[3] + '"><i class="' + t[4] + '">' + icon(t[5]) + '</i><div><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + (t[0] !== '' ? '<em>' + t[0] + '</em>' : '') + '</a>').join('') : '<div class="empty"><b>All caught up</b>No issues found in the available data.</div>') + '</div></div>' +
       '<div class="grid g3" style="margin-bottom:16px">' +
       '<div class="card"><div class="card-h"><h2>Top products</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (best.length ? best.map(b => '<div class="bar-row"><span class="small"><b>' + esc(b.name) + '</b> · ' + A.plural(b.qty, 'pack') + '</span><b class="small tab-nums">' + rupee(b.rev) + '</b><span class="track"><i style="width:' + Math.max(4, Math.round(b.rev / topRev * 100)) + '%"></i></span></div>').join('') : '<p class="muted small" style="padding:10px 0">No sales in this period yet.</p>') + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Orders by status</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (byStatus.length ? byStatus.map(([k, n]) => '<a class="bar-row" href="#/orders?tab=' + k + '" style="text-decoration:none;color:inherit"><span class="small">' + statusBadge(k) + '</span><b class="small">' + n + '</b><span class="track"><i style="width:' + Math.round(n / cur.length * 100) + '%;background:' + (k === 'Cancelled' || k === 'Refunded' ? '#d9a3a3' : '#2d5a3d') + '"></i></span></a>').join('') : '<p class="muted small" style="padding:10px 0">No orders in this period.</p>') +
@@ -169,10 +199,20 @@
       (O.slice(0, 7).map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><b>' + esc(o.orderNumber || '—') + '</b><div class="muted small">' + esc(custName(o)) + '</div></td><td class="small muted hide-sm">' + A.ago(o.createdAt) + '</td><td>' + statusBadge(o.orderStatus) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty"><b>No orders yet</b>New orders appear here as they come in.</div></td></tr>') +
       '</tbody></table></div></div>' +
       '<div class="card"><div class="card-h"><h2>News</h2></div><div class="card-b stack">' +
-      [['News', '#/news', '#/news/new', 'Add news', 1]].map(([t, h, n, l, i]) => '<div class="line-item" style="padding:0"><div style="flex:1;min-width:0"><a href="' + h + '"><b>' + t + '</b></a><div class="q">' + (lastPub[i] ? 'Last published ' + A.ago(lastPub[i].publishedAt || lastPub[i].createdAt) : 'Nothing published yet') + (drafts[i] ? ' · ' + A.plural(drafts[i], 'draft') : '') + '</div></div><a class="btn sm" href="' + n + '">' + icon('plus', 14) + l + '</a></div>').join('') +
+      '<div class="line-item"><div class="sp"><b>' + esc(newsSummary) + '</b><div class="q">' + (ok(news) ? A.plural(drafts, 'draft') : '') + '</div></div><a class="btn sm" href="#/news/new">' + icon('plus', 14) + 'Add news</a></div>' +
       '</div></div></div>';
+    $('#overviewRefresh', v).onclick = () => A.refresh();
     $$('.period .seg button', v).forEach(b => { b.onclick = () => A.go('#/?p=' + b.dataset.p); });
-    A.barChart($('#revChart'), series, (n, axis) => axis ? A.rupeeShort(n) : rupee(n));
+    const metric = $('#trendMetric', v);
+    function drawTrend() {
+      const volume = metric.value === 'orders';
+      const points = volume ? series.map(item => ({ ...item, value: item.orders, prev: item.previousOrders })) : series;
+      const chart = $('#revChart', v);
+      A.barChart(chart, points, volume ? n => String(n) : (n, axis) => axis ? A.rupeeShort(n) : rupee(n));
+      $('svg', chart).setAttribute('aria-label', (volume ? 'Order volume' : 'Sales value') + ' compared with the previous period');
+    }
+    metric.onchange = drawTrend;
+    drawTrend();
   }, 'Home');
 
 
@@ -216,7 +256,7 @@
       ],
       empty: '<div class="empty"><b>No orders yet</b>When customers order, they appear here.</div>',
     });
-    if (total > ORDERS.length) A.toast('Showing the latest ' + ORDERS.length + ' of ' + total + ' orders');
+    if (total > ORDERS.length) $('.ph-t p', v).textContent = 'Showing the latest ' + ORDERS.length + ' of ' + total + ' orders.';
     const refilter = () => { $('#oRange').hidden = $('#oWhen').value !== 'custom'; T.state.page = 1; T.state.sel.clear(); T.draw(); };
     ['#oWhen', '#oPay', '#oFrom', '#oTo'].forEach(id => $(id).addEventListener('change', refilter));
     $('#oCsv').onclick = () => exportOrders(T.filtered());
@@ -441,9 +481,9 @@
       const list = [...files].filter(x => /^image\//.test(x.type)); if (!list.length) { A.toast('Choose photo files (JPEG, PNG or WebP)', true); return; }
       const slots = list.map(x => { const o = { busy: true, preview: URL.createObjectURL(x), alt: $('#f-name').value.trim() }; IM.push(o); return o; });
       drawIm(); A.setDirty(H);
-      let ok = 0;
-      for (let k = 0; k < list.length; k++) { const o = slots[k]; try { const m = await A.upload(list[k]); o.url = m.url; ok++; } catch (er) { A.toast(er.message, true); IM.splice(IM.indexOf(o), 1); } o.busy = false; URL.revokeObjectURL(o.preview); delete o.preview; drawIm(); }
-      if (ok) A.toast(A.plural(ok, 'photo') + ' added. Save to keep them.');
+      let ok = 0, firstError = '';
+      for (let k = 0; k < list.length; k++) { const o = slots[k]; try { const m = await A.upload(list[k]); o.url = m.url; ok++; } catch (er) { if (!firstError) firstError = er.message; IM.splice(IM.indexOf(o), 1); } o.busy = false; URL.revokeObjectURL(o.preview); delete o.preview; drawIm(); }
+      A.batchNotice(ok, list.length, 'photo', 'added', [firstError, ok ? 'Save the product to keep the photos.' : ''].filter(Boolean).join(' '));
     }
     $('#imLib').onclick = async () => { const us = await A.pickPhotos(true); if (!us.length) return; us.forEach(u => IM.push({ url: u, alt: $('#f-name').value.trim() })); drawIm(); A.setDirty(H); };
     $('#imUrl').onclick = async () => { const u = await A.ask('Add a photo by link', 'Photo link (https://…)', '', 'Add photo'); if (!u) return; if (!A.okLink(u.trim())) { A.toast('Use a link that starts with https://', true); return; } IM.push({ url: u.trim(), alt: $('#f-name').value.trim() }); drawIm(); A.setDirty(H); };
@@ -472,11 +512,12 @@
         howToUse: x.howToUse, shelfLife: x.shelfLife, countryOfOrigin: x.countryOfOrigin, packedBy: x.packedBy, metaTitle: x.metaTitle, metaDescription: x.metaDescription,
         hsn: x.hsn, gstRate: x.gstRate === '' ? undefined : Number(x.gstRate), lowStockAt: Number(x.lowStockAt || 0), legacyId: x.legacyId,
         isActive: x.isActive, isFeatured: x.isFeatured,
+        expectedUpdatedAt: isNew ? undefined : P.updatedAt,
       };
       try {
         const r = await A.api(isNew ? 'POST' : 'PUT', '/products' + (isNew ? '' : '/' + id), body);
         A.forget('products'); A.setDirty(null);
-        A.toast(isNew ? 'Product added' : 'Saved');
+        A.toast(x.name + (isNew ? ' added to the catalog.' : ' saved.'));
         const nid = (r.product && r.product._id) || id;
         if (isNew) A.go('#/products/' + nid); else A.refresh();
       } catch (er) { A.toast(er.message, true); }
@@ -490,9 +531,66 @@
   }
 
   /* ═════════════════════ STOCK ═════════════════════ */
-  A.route('inventory', async v => {
+  async function reorderPlanner(v) {
+    const products = await A.load('products', true);
+    if (location.hash.split('?')[0] !== '#/inventory/reorder') return;
+    const storageKey = 'nansei_reorder_targets_' + (A.me._id || A.me.id || A.me.email);
+    let targets = {};
+    try { targets = JSON.parse(sessionStorage.getItem(storageKey)) || {}; } catch (_) {}
+    const rows = [];
+    products.filter(isLive).forEach(product => {
+      trackedSizes(product).forEach(size => {
+        const warning = lowAt(product);
+        if (size.stock > warning) return;
+        const key = product._id + '|' + (size.sku || size.label);
+        const target = Number.isSafeInteger(targets[key]) && targets[key] >= 0 ? targets[key] : Math.ceil(warning) + 1;
+        rows.push({ product, size, warning, key, target });
+      });
+    });
+    rows.sort((a, b) => a.size.stock - b.size.stock || a.product.name.localeCompare(b.product.name));
+    const needed = row => Math.max(0, row.target - row.size.stock);
+    v.innerHTML = A.head('Reorder worksheet',
+      'Live pack sizes at or below their stock warning. Targets start one pack above the warning and can be edited for this browser tab.',
+      '<button class="btn pri" type="button" id="planExport">' + icon('dl') + 'Export reorder list</button>', ['#/inventory', 'Stock']) +
+      '<div class="plan-summary" aria-live="polite" id="planSummary"></div><div class="card"><div class="tbl"><table class="plan-table">' +
+      '<thead><tr><th>Product and size</th><th class="num">On hand</th><th class="num">Warning</th><th class="num">Target</th><th class="num">To order</th></tr></thead><tbody>' +
+      (rows.map((row, i) => '<tr><td><div class="cell"><img class="thumb" src="' + esc(A.firstImg(row.product)) + '" alt=""/><div><a href="#/products/' +
+        encodeURIComponent(row.product._id) + '"><b>' + esc(row.product.name) + '</b></a><small>' + esc(row.size.label + (row.size.sku ? ' · ' + row.size.sku : '')) +
+        '</small></div></div></td><td class="num">' + esc(row.size.stock) + '</td><td class="num">' + esc(row.warning) +
+        '</td><td class="num"><input class="in sm" type="number" required min="0" step="1" data-target="' + i + '" value="' + row.target +
+        '" aria-label="Target for ' + esc(row.product.name + ' ' + row.size.label) + '"/></td><td class="num" data-needed="' + i + '">' + needed(row) + '</td></tr>').join('') ||
+        '<tr><td colspan="5"><div class="empty"><b>No sizes need restocking</b>Tracked sizes appear here when they reach their warning level.</div></td></tr>') +
+      '</tbody></table></div></div>';
+    const download = $('#planExport', v);
+    function updateSummary() {
+      const valid = rows.every(row => row.target !== null);
+      const planned = rows.filter(row => needed(row) > 0);
+      $('#planSummary', v).textContent = valid ? A.plural(planned.reduce((sum, row) => sum + needed(row), 0), 'pack') +
+        ' to order across ' + A.plural(planned.length, 'size') : 'Enter a whole target of zero or more for each size.';
+      download.disabled = !valid || !planned.length;
+    }
+    $('.plan-table', v).oninput = e => {
+      const input = e.target.closest('[data-target]');
+      if (!input) return;
+      const row = rows[Number(input.dataset.target)], target = input.valueAsNumber;
+      row.target = Number.isSafeInteger(target) && target >= 0 ? target : null;
+      input.setAttribute('aria-invalid', String(row.target === null));
+      $('[data-needed="' + input.dataset.target + '"]', v).textContent = row.target === null ? '—' : needed(row);
+      if (row.target !== null) {
+        targets[row.key] = target;
+        try { sessionStorage.setItem(storageKey, JSON.stringify(targets)); } catch (_) {}
+      }
+      updateSummary();
+    };
+    download.onclick = () => A.csv('reorder', ['Product', 'Size', 'SKU', 'On hand', 'Warning', 'Target', 'Packs to order'],
+      rows.filter(row => needed(row) > 0).map(row => [row.product.name, row.size.label, row.size.sku, row.size.stock, row.warning, row.target, needed(row)]));
+    updateSummary();
+  }
+
+  A.route('inventory', async (v, parts) => {
+    if (parts[0] === 'reorder') return reorderPlanner(v);
     const q = A.query();
-    v.innerHTML = A.head('Stock', 'Every size of every product. Type a number and press Enter, or use − and +.', '<button class="btn" type="button" id="iCsv">' + icon('dl') + 'Export</button>') + '<div id="iTable"></div><p class="hint" style="margin-top:12px">Orders take stock off by themselves and cancelled orders put it back. Sizes left empty are not counted and never show as sold out.</p>';
+    v.innerHTML = A.head('Stock', 'Edit a shelf count, or select pack sizes to receive a delivery.', '<a class="btn pri" href="#/inventory/reorder">' + icon('stock') + 'Plan restock</a><button class="btn" type="button" id="iCsv">' + icon('dl') + 'Export</button>') + '<div id="iTable"></div><p class="hint" style="margin-top:12px">Orders deduct packs and cancellations return them. Leave a count empty to stop tracking that size.</p>';
     const PR = await A.load('products', true);
     const R = []; PR.forEach(p => (p.sizes || []).forEach(z => R.push({ p, z, k: p._id + '|' + (z.sku || z.label) })));
     const state = r => r.z.stock == null ? 'none' : r.z.stock <= 0 ? 'out' : r.z.stock <= lowAt(r.p) ? 'low' : 'ok';
@@ -509,19 +607,90 @@
         { k: 'st', label: '', html: r => ({ out: '<span class="badge b-red">Sold out</span>', low: '<span class="badge b-amber">Running low</span>', none: '<span class="muted small">Not counted</span>', ok: '' })[state(r)] },
       ],
       bulk: [
+        ['Receive delivery', receiveDelivery],
         ['Set stock', async list => { const n = await A.ask('Set stock for ' + A.plural(list.length, 'size'), 'How many are on the shelf for each selected size?', '', 'Set stock'); if (n === null) return false; if (!/^\d+$/.test(n.trim())) { A.toast('Enter a whole number, 0 or more', true); return false; } await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: Number(n) }), 'Stock set'); T.draw(); }],
         ['Stop counting', async list => { await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: null }), 'No longer counted'); T.draw(); }],
       ],
       empty: '<div class="empty"><b>No sizes yet</b>Add sizes to your products first.</div>',
     });
-    async function setStock(r, body) { const d = (await A.api('PATCH', '/products/' + r.p._id + '/stock', Object.assign({ sku: r.z.sku }, body))).data; r.z.stock = d.stock; r.p.stock = d.productStock; A.forget('products'); return d; }
+    const pending = new Set();
+    async function setStock(r, body) {
+      if (pending.has(r.k)) throw new Error('An update is already in progress for ' + r.z.label);
+      pending.add(r.k);
+      try {
+        const result = await A.api('PATCH', '/products/' + r.p._id + '/stock', {
+          sku: r.z.sku, expectedStock: r.z.stock ?? null, ...body
+        });
+        r.z.stock = result.data.stock;
+        r.p.stock = result.data.productStock;
+        A.forget('products');
+        return result.data;
+      } finally {
+        pending.delete(r.k);
+      }
+    }
+
+    async function receiveDelivery(list) {
+      if (list.some(r => !r.z.sku)) {
+        A.toast('Save each selected size with a size code first.', true);
+        return false;
+      }
+      const fields = list.map((r, i) =>
+        '<label class="delivery-line"><span><b>' + esc(r.p.name) + '</b><small>' +
+        esc(r.z.label + ' · ' + r.z.sku) + '</small></span><span class="small">' +
+        (r.z.stock == null ? 'Starts tracking' : esc(r.z.stock) + ' on hand') +
+        '</span><input class="in" type="number" min="1" step="1" required data-received="' + i +
+        '" aria-label="Packs received for ' + esc(r.p.name + ' ' + r.z.label) + '"/></label>'
+      ).join('');
+      const answer = A.modal('Receive delivery',
+        '<p>Enter the packs received for each size. These quantities are added to stock.</p><form id="deliveryForm">' + fields + '</form>',
+        '<button class="btn" type="button" data-v="0">Cancel</button><button class="btn pri" type="submit" form="deliveryForm">Record delivery</button>');
+      const form = $('#deliveryForm');
+      form.onsubmit = e => {
+        e.preventDefault();
+        const quantities = $$('input', form).map(input => input.valueAsNumber);
+        if (quantities.some(n => !Number.isSafeInteger(n) || n < 1)) {
+          A.toast('Enter a positive whole number for each size.', true);
+          return;
+        }
+        A.closeModal(quantities);
+      };
+      $('input', form).focus();
+      const quantities = await answer;
+      if (!quantities) return false;
+      const failures = [];
+      const bulkBar = $('.bulk', tbl);
+      bulkBar.inert = true;
+      try {
+        for (const [i, r] of list.entries()) {
+          try {
+            await setStock(r, { delta: quantities[i] });
+            T.state.sel.delete(r.k);
+          } catch (error) {
+            failures.push('<li>' + esc(r.p.name + ' / ' + r.z.label + ' — ' + error.message) + '</li>');
+          }
+        }
+      } finally {
+        bulkBar.inert = false;
+        T.draw();
+      }
+      const recorded = list.length - failures.length;
+      if (failures.length) {
+        const reload = await A.modal('Check delivery counts', '<p>Confirmed updates for ' + recorded + ' of ' +
+          A.plural(list.length, 'size') + '. Check the current stock before retrying these sizes.</p><ul>' + failures.join('') + '</ul>',
+          '<button class="btn" type="button" data-v="0">Close</button><button class="btn pri" type="button" data-v="1">Refresh stock</button>');
+        if (reload) A.refresh();
+      } else A.toast('Delivery recorded for ' + A.plural(recorded, 'size') + '.');
+      return false;
+    }
     const tbl = $('#iTable');
     tbl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-s]')) e.target.blur(); });
     tbl.addEventListener('change', async e => {
       if (!e.target.matches('[data-s]')) return;
       const r = R.find(x => x.k === e.target.closest('tr').dataset.key), raw = e.target.value.trim();
-      if (raw !== '' && !/^\d+$/.test(raw)) { A.toast('Enter a whole number, 0 or more', true); return; }
-      try { const d = await setStock(r, { stock: raw === '' ? null : Number(raw) }); A.toast(r.p.name + ' ' + d.label + ': ' + (d.stock == null ? 'no longer counted' : d.stock + ' in stock')); T.draw(); } catch (er) { A.toast(er.message, true); }
+      if (e.target.validity.badInput || (raw !== '' && !/^\d+$/.test(raw))) { A.toast('Enter a whole number, 0 or more', true); T.draw(); return; }
+      try { const d = await setStock(r, { stock: raw === '' ? null : Number(raw) }); A.toast(r.p.name + ' ' + d.label + ': ' + (d.stock == null ? 'no longer counted' : d.stock + ' in stock')); } catch (er) { A.toast(er.message, true); }
+      T.draw();
     });
     tbl.addEventListener('click', async e => {
       const b = e.target.closest('[data-d]'); if (!b) return;
@@ -881,7 +1050,17 @@
     f.addEventListener('input', A.debounce(() => { try { localStorage.setItem(AKEY, JSON.stringify({ title: $('#f-title').value, html: rte.innerHTML, excerpt: $('#f-excerpt').value, at: Date.now() })); } catch (e) { /* storage full or private */ } }, 1200));
     try {
       const d = JSON.parse(localStorage.getItem(AKEY) || 'null');
-      if (d && d.at > +new Date(P.updatedAt || 0) && (d.html !== html0 || d.title !== (P.title || ''))) A.toast('Unsaved writing from ' + A.ago(d.at) + ' was kept in this browser', false, { label: 'Restore', ms: 20000, fn: () => { $('#f-title').value = d.title || ''; rte.innerHTML = d.html || ''; $('#f-excerpt').value = d.excerpt || ''; dirty(); count(); gp(); drawCard(); } });
+      if (d && d.at > +new Date(P.updatedAt || 0) && (d.html !== html0 || d.title !== (P.title || ''))) {
+        const notice = document.createElement('div');
+        notice.className = 'draft-notice';
+        notice.innerHTML = '<span>This browser has a draft from ' + esc(A.ago(d.at)) + '.</span><button type="button" class="btn sm">Restore draft</button>';
+        f.before(notice);
+        $('button', notice).onclick = () => {
+          $('#f-title').value = d.title || ''; rte.innerHTML = d.html || ''; $('#f-excerpt').value = d.excerpt || '';
+          dirty(); count(); gp(); drawCard(); notice.remove();
+        };
+        f.addEventListener('input', () => notice.remove(), { once: true });
+      }
     } catch (e) { /* */ }
     if (isNew) setTimeout(() => $('#f-title').focus(), 50);
 
@@ -988,7 +1167,7 @@
         fresh.reverse().forEach(o => A.toast('New order ' + (o.orderNumber || '') + ' · ' + rupee(o.totalPrice) + ' · ' + custName(o), false, { label: 'Open', fn: () => A.go('#/orders/' + o._id), ms: 15000 }));
         if (document.hidden || !document.hasFocus()) { unseen += fresh.length; title(); }
         if (sound) chime();
-        A.api('GET', '/orders/admin/stats').then(r => { const d = r.data || {}; setCounts((d.pendingOrders || 0) + (d.processingOrders || 0), null, null); }, () => {});
+        A.api('GET', '/orders/admin/fulfillment').then(r => setCounts(r.data.reduce((sum, stage) => sum + stage.count, 0), null, null)).catch(() => {});
       } catch (e) { /* offline for a moment: try again next time */ }
     }
     tick(); setInterval(tick, 45000);
@@ -996,11 +1175,13 @@
 
   /* badge counts in the menu, then open the page */
   A.start().then(() => {
+    if (!A.me) return;
     postCounts(); watchOrders();
-    Promise.allSettled([A.api('GET', '/orders/admin/stats'), A.load('products'), A.load('reviews')]).then(([s, p, r]) => {
-      const d = s.status === 'fulfilled' ? s.value.data || {} : {};
+    if (['', '#', '#/', '#/dashboard'].includes(location.hash.split('?')[0])) return;
+    Promise.allSettled([A.api('GET', '/orders/admin/fulfillment'), A.load('products'), A.load('reviews')]).then(([s, p, r]) => {
+      const waiting = s.status === 'fulfilled' ? s.value.data.reduce((sum, stage) => sum + stage.count, 0) : null;
       let n = 0; if (p.status === 'fulfilled') p.value.filter(isLive).forEach(x => (x.sizes || []).forEach(z => { if (z.active !== false && z.stock != null && z.stock <= lowAt(x)) n++; }));
-      setCounts((d.pendingOrders || 0) + (d.processingOrders || 0), n, r.status === 'fulfilled' ? r.value.filter(x => !(x.reply && x.reply.text) && x.isApproved !== false).length : null);
+      setCounts(waiting, n, r.status === 'fulfilled' ? r.value.filter(x => !(x.reply && x.reply.text) && x.isApproved !== false).length : null);
     });
   });
 })();

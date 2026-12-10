@@ -173,14 +173,14 @@ app.get('/admin', async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user    = await User.findById(decoded.id).select('role').lean();
     if (!user || user.role !== 'admin') return res.redirect('/admin-login');
-    res.sendFile(path.join(__dirname, '..', 'pages', 'admin-panel.html'));
+    res.redirect('/pages/admin-panel.html');
   } catch {
     res.redirect('/admin-login');
   }
 });
 
 app.get('/admin-login', (_req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'pages', 'admin-panel.html'));
+  res.redirect('/pages/admin-login.html');
 });
 
 // ── Static frontend with aggressive caching ──

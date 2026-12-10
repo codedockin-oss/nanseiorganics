@@ -64,7 +64,17 @@
   const cache = {};
   A.load = async (key, force) => {
     const src = { products: ['/products/admin/all?limit=500', 'products'], customers: ['/users', 'data'], media: ['/media', 'data'], coupons: ['/coupons', 'data'], reviews: ['/reviews/admin/all', 'data'] }[key];
-    if (!cache[key] || force) cache[key] = A.api('GET', src[0]).then(d => d[src[1]] || []).catch(e => { delete cache[key]; throw e; });
+    if (!cache[key] || force) cache[key] = A.api('GET', src[0]).then(async d => {
+      const rows = d[src[1]] || [];
+      if (key === 'products') {
+        for (let page = 2; rows.length < d.total; page++) {
+          const next = await A.api('GET', src[0] + '&page=' + page);
+          if (!next.products?.length) break;
+          rows.push(...next.products);
+        }
+      }
+      return rows;
+    }).catch(e => { delete cache[key]; throw e; });
     return cache[key];
   };
   A.forget = key => { delete cache[key]; };
@@ -129,8 +139,9 @@
   A.uploadMany = async function (files, onEach) {
     const list = [...files].filter(f => f && f.size && /^image\//.test(f.type)); let ok = 0;
     if (!list.length) { A.toast('Choose photo files (JPEG, PNG or WebP)', true); return 0; }
-    for (const f of list) { try { const m = await A.upload(f); ok++; onEach && onEach(m.url, m); } catch (e) { A.toast(e.message, true); } }
-    if (ok) A.toast(A.plural(ok, 'photo') + ' uploaded');
+    let firstError = '';
+    for (const f of list) { try { const m = await A.upload(f); ok++; onEach && onEach(m.url, m); } catch (e) { if (!firstError) firstError = e.message; } }
+    A.batchNotice(ok, list.length, 'photo', 'uploaded', firstError);
     return ok;
   };
   /** drag files onto an element */
@@ -143,12 +154,40 @@
   };
 
   /* ───────── toasts ───────── */
+  let toastTimer, waitingNotice;
   A.toast = function (msg, err, action) {
-    const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : '');
-    t.innerHTML = '<span>' + esc(msg) + '</span>' + (action ? '<button type="button">' + esc(action.label) + '</button>' : '');
-    if (action) t.querySelector('button').onclick = () => { action.fn(); t.remove(); };
-    $('#toasts').appendChild(t);
-    setTimeout(() => t.remove(), action && action.ms ? action.ms : err ? 6000 : action ? 6000 : 3200);
+    const host = $('#toasts');
+    if (action?.background && host.firstElementChild) {
+      waitingNotice = () => A.toast(msg, err, action);
+      return;
+    }
+    clearTimeout(toastTimer);
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : '');
+    const symbol = err ? '!' : action?.background ? 'i' : '✓';
+    t.innerHTML = '<span class="toast-mark" aria-hidden="true">' + symbol + '</span><span class="toast-text" role="' +
+      (err ? 'alert' : 'status') + '"></span>' + (action ? '<button type="button" class="toast-action">' + esc(action.label) +
+      '</button>' : '') + '<button class="toast-close" type="button" aria-label="Dismiss notification">×</button>';
+    host.replaceChildren(t);
+    $('.toast-text', t).textContent = msg;
+    function close() {
+      if (t.parentNode !== host) return;
+      clearTimeout(toastTimer);
+      t.remove();
+      const next = waitingNotice;
+      waitingNotice = null;
+      if (next) next();
+    }
+    $('.toast-close', t).onclick = close;
+    if (action) $('.toast-action', t).onclick = () => { close(); action.fn(); };
+    function schedule() {
+      clearTimeout(toastTimer);
+      if (!err && !t.matches(':hover, :focus-within')) toastTimer = setTimeout(close, action?.ms || (action ? 10000 : 4500));
+    }
+    t.onmouseenter = t.onfocusin = () => clearTimeout(toastTimer);
+    t.onmouseleave = schedule;
+    t.onfocusout = () => queueMicrotask(() => { if (t.isConnected) schedule(); });
+    schedule();
   };
 
   /* ───────── drawer + modal ───────── */
@@ -332,16 +371,23 @@
   };
 
   /** run one async step per item, with a progress toast at the end */
-  A.each = async function (items, fn, verb) {
-    let ok = 0, bad = 0;
-    for (const it of items) { try { await fn(it); ok++; } catch (e) { bad++; if (bad === 1) A.toast(e.message, true); } }
-    A.toast((verb || 'Done') + ': ' + ok + (bad ? ', ' + bad + ' could not be changed' : ''), !!bad && !ok);
+  A.batchNotice = function (ok, total, noun, verb, reason) {
+    const result = ok === total ? A.plural(ok, noun) : ok + ' of ' + A.plural(total, noun);
+    A.toast(result + ' ' + verb.toLowerCase() + '.' + (reason ? ' ' + reason : ''), ok !== total);
+  };
+  A.each = async function (items, fn, verb, noun = 'item') {
+    let ok = 0, firstError = '';
+    for (const it of items) { try { await fn(it); ok++; } catch (e) { if (!firstError) firstError = e.message; } }
+    A.batchNotice(ok, items.length, noun, verb, firstError);
     return ok;
   };
 
   /* ───────── CSV download ───────── */
   A.csv = function (name, header, rows) {
-    const cell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const cell = v => {
+      const value = typeof v === 'string' && /^\s*[=+@-]/.test(v) ? "'" + v : String(v ?? '');
+      return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    };
     const text = '﻿' + [header].concat(rows).map(r => r.map(cell).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
     a.download = name + '-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click();

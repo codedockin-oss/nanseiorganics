@@ -18,7 +18,7 @@ router.get('/admin/all', protect, authorize('admin'), async (req, res) => {
     if (search) query.name = { $regex: escapeRegex(search), $options: 'i' };
     const skip = (page - 1) * limit;
     const [products, total] = await Promise.all([
-      Product.find(query).sort('-createdAt').skip(skip).limit(parseInt(limit)),
+      Product.find(query).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(parseInt(limit)),
       Product.countDocuments(query)
     ]);
     res.json({ success: true, products, total });
@@ -44,24 +44,42 @@ router.patch('/:id/stock', protect, authorize('admin'), async (req, res) => {
     const { bustCache } = require('../middleware/cache');
     const sku = String((req.body && req.body.sku) || '').toUpperCase().trim();
     if (!sku) return res.status(400).json({ success: false, message: 'Which size? (sku missing)' });
-    const p = await Product.findOne({ _id: req.params.id, 'sizes.sku': sku });
-    if (!p) return res.status(404).json({ success: false, message: 'Product or size not found' });
-    const z = p.sizes.find(s => String(s.sku).toUpperCase() === sku);
-    if (req.body.delta !== undefined) {
-      const d = Math.round(Number(req.body.delta));
-      if (!Number.isFinite(d)) return res.status(400).json({ success: false, message: 'Enter a whole number' });
-      z.stock = Math.max(0, (z.stock || 0) + d);
-    } else if (req.body.stock === null || req.body.stock === '') {
-      z.stock = null;
-    } else {
-      const n = Math.round(Number(req.body.stock));
-      if (!Number.isFinite(n) || n < 0) return res.status(400).json({ success: false, message: 'Stock must be 0 or more' });
-      z.stock = n;
+    const { stock, delta, expectedStock } = req.body;
+    const isDelta = delta !== undefined;
+    const raw = isDelta ? delta : stock;
+    const untrack = !isDelta && (stock === null || stock === '');
+    if ((isDelta && stock !== undefined) || (!untrack &&
+        (!['string', 'number'].includes(typeof raw) || !String(raw).trim() ||
+        !Number.isSafeInteger(Number(raw)) || (!isDelta && Number(raw) < 0)))) {
+      return res.status(400).json({ success: false, message: 'Enter a whole pack count' });
     }
-    // the headline stock follows the tracked sizes, as when the product is saved
-    const tracked = p.sizes.filter(s => s.active !== false && s.stock != null);
-    if (tracked.length) p.stock = tracked.reduce((n, s) => n + s.stock, 0);
-    await p.save();
+    const sizeMatch = { sku };
+    if (expectedStock !== undefined) {
+      if (expectedStock !== null && !Number.isSafeInteger(expectedStock)) {
+        return res.status(400).json({ success: false, message: 'Invalid starting count' });
+      }
+      sizeMatch.stock = expectedStock;
+    }
+    // Use the count in MongoDB at write time, including any intervening order.
+    const newCount = isDelta
+      ? { $max: [0, { $add: [{ $ifNull: ['$$size.stock', 0] }, Number(delta)] }] }
+      : untrack ? null : Number(stock);
+    const tracked = { $filter: { input: '$sizes', as: 'size', cond: { $and: [
+      { $ne: ['$$size.active', false] }, { $ne: [{ $ifNull: ['$$size.stock', null] }, null] }
+    ] } } };
+    const p = await Product.findOneAndUpdate({ _id: req.params.id, sizes: { $elemMatch: sizeMatch } }, [
+      { $set: { sizes: { $map: { input: '$sizes', as: 'size', in: {
+        $cond: [{ $eq: ['$$size.sku', { $literal: sku }] }, { $mergeObjects: ['$$size', { stock: newCount }] }, '$$size']
+      } } } } },
+      { $set: { stock: { $let: { vars: { tracked }, in: {
+        $cond: [{ $gt: [{ $size: '$$tracked' }, 0] }, { $sum: '$$tracked.stock' }, '$stock']
+      } } } } }
+    ], { new: true, projection: { stock: 1, sizes: 1 } }).lean();
+    if (!p) {
+      if (expectedStock !== undefined) return res.status(409).json({ success: false, message: 'Stock or size changed. Refresh Stock and check the count before retrying.' });
+      return res.status(404).json({ success: false, message: 'Product or size not found' });
+    }
+    const z = p.sizes.find(s => s.sku === sku);
     bustCache('/api/products');
     res.json({ success: true, data: { sku: z.sku, label: z.label, stock: z.stock, productStock: p.stock } });
   } catch (err) {

@@ -165,7 +165,16 @@ exports.updateProduct = async (req, res, next) => {
     if (updates.sizes) summarise(updates);
     Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);
 
-    const product = await Product.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true }).lean();
+    const match = { _id: req.params.id };
+    if (req.body.expectedUpdatedAt !== undefined) {
+      const expected = new Date(req.body.expectedUpdatedAt);
+      if (typeof req.body.expectedUpdatedAt !== 'string' || Number.isNaN(expected.getTime())) {
+        return res.status(400).json({ success: false, message: 'Invalid product revision' });
+      }
+      match.updatedAt = expected;
+    }
+    const product = await Product.findOneAndUpdate(match, updates, { new: true, runValidators: true }).lean();
+    if (!product && match.updatedAt) return res.status(409).json({ success: false, message: 'This product or its stock changed. Reload the page to review the latest counts before saving.' });
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
 
     bustCache('/api/products');
