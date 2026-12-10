@@ -22,9 +22,16 @@ jobs:
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
           timeout: 120s
           script: |
-            # Pull latest code
+            # Stop at the first failing command, so a failed deploy shows as failed
+            set -e
+
+            # Get the latest code. "git pull" stops when the server copy has its own
+            # changes (npm install rewrites package-lock.json), so move to exactly
+            # what is on GitHub instead. Untracked files such as backend/.env stay.
             cd /var/www/nansei
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
+            echo "Now at: $(git log -1 --oneline)"
 
             # Write .env from GitHub Secrets
             cat > /var/www/nansei/backend/.env << 'ENVEOF'
