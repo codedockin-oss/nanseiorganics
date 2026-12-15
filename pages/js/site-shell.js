@@ -167,6 +167,51 @@
     function readJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
     function cur(page) { return PAGE === page ? ' aria-current="page"' : ''; }
     function catHref(c) { return 'collection.html?category=' + encodeURIComponent(c); }
+    function applyWebsite(web) {
+      function asset(u) { return /^\/api\/media\//.test(u) && /^https?:/.test(window.API_BASE) ? window.API_BASE.replace(/\/api\/?$/, '') + u : u; }
+      function replaceContent(el, render) {
+        if (!el) return;
+        if (el._original === undefined) el._original = el.innerHTML;
+        el.innerHTML = el._original;
+        if (render) { el.replaceChildren(); render(el); }
+      }
+      const append = (el, tag, value) => { const child=document.createElement(tag);child.textContent=value;el.append(child);return child; };
+      ['--nsh-mid','--nsh-leaf','--forest-leaf'].forEach(key => {
+        if (/^#[0-9a-f]{6}$/i.test(web.accent || '')) document.documentElement.style.setProperty(key,web.accent);
+        else document.documentElement.style.removeProperty(key);
+      });
+      document.querySelectorAll('.nsh-logo img,#nshFooterLogo').forEach(el => {
+        if (!el.dataset.originalLogo) el.dataset.originalLogo=el.getAttribute('src');
+        el.src=web.logo ? asset(web.logo) : el.dataset.originalLogo;
+      });
+      document.querySelectorAll('[data-shop-menu-link]').forEach(el=>el.remove());
+      (web.menu || []).forEach(item=>{
+        if (!/^(https:\/\/|#[\w-]+$|[a-z0-9][\w./?=&%#-]*$)/i.test(item.href)) return;
+        [document.querySelector('.nsh-cats ul'),document.querySelector('#mobLogoutLink')?.parentElement,document.getElementById('nshContact')].filter(Boolean).forEach(host=>{
+          const a=document.createElement('a');a.href=item.href;a.textContent=item.label;
+          const node=host.tagName==='UL'?document.createElement('li'):a;if(node!==a)node.append(a);node.dataset.shopMenuLink='';host.append(node);
+        });
+      });
+      const policy={'privacy-policy':'privacy','refund-policy':'refunds','terms-and-conditions':'terms'}[PAGE.replace(/\.html$/,'')];
+      if(policy) replaceContent(document.querySelector('.nx-prose'),web[policy] && (el=>web[policy].split(/\n\s*\n/).forEach(p=>{append(el,'p',p).style.whiteSpace='pre-line';})));
+      if(!ON_HOME)return;
+      const title=document.querySelector('title');
+      if(title){if(!title.dataset.original)title.dataset.original=title.textContent;document.title=web.seoTitle || title.dataset.original;}
+      [['name','description',web.seoDescription],['property','og:title',web.seoTitle],['property','og:description',web.seoDescription],['property','og:image',web.shareImage && new URL(asset(web.shareImage),location.href).href]].forEach(([attr,k,value])=>{
+        let el=document.querySelector('meta['+attr+'="'+k+'"]');if(!el && !value)return;if(!el){el=document.createElement('meta');el.setAttribute(attr,k);document.head.append(el);}
+        if(el.dataset.original===undefined)el.dataset.original=el.content || '';el.content=value || el.dataset.original;
+      });
+      replaceContent(document.querySelector('#faq .faq-list'),web.faq?.length && (el=>web.faq.forEach(row=>{
+        const details=document.createElement('details');append(details,'summary',row.question);append(details,'p',row.answer);el.append(details);
+      })));
+      document.getElementById('farmTestimonials')?.remove();
+      if(web.testimonials?.length){
+        const section=document.createElement('section');section.id='farmTestimonials';section.className='om-wrap';section.style.paddingBlock='36px';
+        append(section,'h2','What our customers say').className='nx-title';
+        web.testimonials.forEach(t=>{const quote=document.createElement('blockquote');append(quote,'p',t.quote);append(quote,'cite',t.name);section.append(quote);});
+        document.getElementById('faq')?.before(section);
+      }
+    }
     /* Older shared links use index.html#shop-rice; send them to the collection page. */
     function shopHashToCollection() {
       if (!/^#shop-/.test(location.hash)) return;
@@ -296,6 +341,7 @@
           '<li id="nshFssai" style="display:none"></li>' +
           '<li id="nshSocial" style="display:none"></li>' +
           '<li><a href="news.html">News from the farm</a></li>' +
+          '<li><a href="enquiry.html">Contact the farm or ask about bulk orders</a></li>' +
           '</ul></div>' +
           '</div>' +
           '<div class="nsh-fmap" id="nshFooterMap"><div class="nsh-mapbox"><iframe id="nshMap" title="Map to Nansei Organics farm" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=' + encodeURIComponent('Nansei Organics, Achankulam, near Srivilliputhur, Tamil Nadu, India') + '&output=embed"></iframe></div><div class="nsh-in"><a id="nshMapLink" href="' + FARM_MAP + '" target="_blank" rel="noopener">' + ICON.map + ' Open farm location in Google Maps</a></div></div>' +
@@ -409,6 +455,7 @@
       /* WhatsApp, address, offers, FSSAI number and social links from the admin's store settings */
       applySettings: function (st) {
         if (!st) return;
+        applyWebsite(st.website || {});
         var c = st.contact || {}, set = function (id, fn) { var el = document.getElementById(id); if (el) fn(el); };
         var ft = st.footer || {};
         if (st.storeName) {
@@ -435,9 +482,14 @@
         // the public settings send the lines as a list (empty when the admin switched the bar off); older copies sent { enabled, items }
         var ann = Array.isArray(st.announcement) ? { items: st.announcement } : (st.announcement || {});
         var items = (ann.items || []).filter(function (i) { return i && i.text; });
-        if (ann.enabled === false) set('nshAnn', function (el) { el.style.visibility = 'hidden'; });
+        set('nshAnn', function (el) {
+          clearInterval(el._t); el._t = null;
+          el.style.visibility = '';
+          el.textContent = '';
+        });
+        if (ann.enabled === false || st.announcementEnabled === false) set('nshAnn', function (el) { el.style.visibility = 'hidden'; });
         else if (items.length) set('nshAnn', function (el) {
-          var k = 0, show = function () { var i = items[k % items.length]; el.innerHTML = (i.link ? '<a href="' + esc(i.link) + '">' : '') + esc(i.text) + (i.code ? ' &middot; code <b>' + esc(i.code) + '</b>' : '') + (i.link ? '</a>' : ''); k++; };
+          var k = 0, show = function () { var i = items[k % items.length], link = /^(https:\/\/|#[\w-]+$|[a-z0-9][\w./?=&%#-]*$)/i.test(i.link || '') ? i.link : ''; el.innerHTML = (link ? '<a href="' + esc(link) + '">' : '') + esc(i.text) + (i.code ? ' &middot; code <b>' + esc(i.code) + '</b>' : '') + (link ? '</a>' : ''); k++; };
           show(); if (items.length > 1 && !el._t) el._t = setInterval(show, 4500);
         });
         else if (sh.freeShippingAbove > 0) set('nshAnn', function (el) { el.innerHTML = 'Free delivery on orders above <b>₹' + Number(sh.freeShippingAbove).toLocaleString('en-IN') + '</b> &middot; Packed at our farm in Achankulam'; });
