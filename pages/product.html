@@ -3883,7 +3883,7 @@ body{background:#fff!important}
   </div>
 
   <!-- ---- NAVBAR ---- -->
-  <script src="js/catalog.js?v=20261214c"></script>
+  <script src="js/catalog.js?v=20261215a"></script>
   <script src="js/product-copy.js?v=20261209"></script>
 <script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 
@@ -6218,6 +6218,9 @@ body{background:#fff!important}
         thumbs: localMedia?.slice(1) || apiImages.slice(1).filter(img => !/images\.unsplash\.com/i.test(String(img))),
         tagline: p.tagline || '',
         desc: p.description || '',
+        details: p.details || null,
+        shelfLife: p.shelfLife || '',
+        howToUse: Array.isArray(p.howToUse) ? p.howToUse : String(p.howToUse || '').split('\n').map(s => s.trim()).filter(Boolean),
         benefits: (p.benefits || []).map(b => typeof b === 'string' ? { icon: '[[icon:leaf]]', title: b, desc: b } : b),
         specs: p.specs || {},
         variants: (p.quantityOptions || []).map(opt => opt.label || `${opt.quantity}${opt.unit || ''}`),
@@ -6445,12 +6448,26 @@ body{background:#fff!important}
        Packer, FSSAI and customer-care details: the admin's store settings.
        ================================================================ */
     const pdEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    function pdCopy(p) {
+    function pdCopyFile(p) {
       const all = window.PRODUCT_COPY || {};
       if (all[p.legacyId] || all[p.id]) return all[p.legacyId] || all[p.id];
       const norm = v => String(v || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]/g, '');
       const same = products.find(x => norm(x.name) === norm(p.name) || norm(x.name).startsWith(norm(p.name)) || norm(p.name).startsWith(norm(x.name)));
       return same ? all[same.id] || null : null;
+    }
+    // Text saved in the admin (product "Product page" section) wins over js/product-copy.js, field by field
+    function pdCopy(p) {
+      const base = Object.assign({}, pdCopyFile(p) || {});
+      const live = window.NanseiCatalog && NanseiCatalog.get(p.legacyId != null ? p.legacyId : p.id);
+      const d = p.details || (live && live.details) || null;
+      const shelf = p.shelfLife || (live && live.shelfLife) || '';
+      if (d) {
+        ['generic', 'ingredients', 'stepsTitle', 'storage'].forEach(k => { if (d[k]) base[k] = d[k]; });
+        if (d.highlights && d.highlights.length) base.highlights = d.highlights;
+        if (d.steps && d.steps.length) base.steps = d.steps;
+      }
+      if (shelf) base.shelfLife = shelf;
+      return Object.keys(base).length ? base : null;
     }
     function pdUnitLine() {
       if (!currentProduct) return '';

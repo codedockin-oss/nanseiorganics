@@ -134,6 +134,17 @@ function cleanImages(raw) {
     return true;
   });
 }
+/** Product page sections from the admin form: trimmed, empty rows dropped, sizes capped. */
+function cleanDetails(raw) {
+  if (raw == null || typeof raw !== 'object') return undefined;
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  return {
+    generic: t(raw.generic, 200), ingredients: t(raw.ingredients, 500), stepsTitle: t(raw.stepsTitle, 60), storage: t(raw.storage, 600),
+    highlights: (Array.isArray(raw.highlights) ? raw.highlights : []).map(h => ({ title: t(h && h.title, 60), text: t(h && h.text, 300) })).filter(h => h.title || h.text).slice(0, 6),
+    steps: (Array.isArray(raw.steps) ? raw.steps : String(raw.steps || '').split('\n')).map(x => t(x, 400)).filter(Boolean).slice(0, 12),
+  };
+}
+
 const EXTRA = ['hsn', 'gstRate', 'countryOfOrigin', 'packedBy', 'lowStockAt', 'shelfLife', 'howToUse', 'metaTitle', 'metaDescription'];
 
 // @route   POST /api/products
@@ -145,6 +156,7 @@ exports.createProduct = async (req, res, next) => {
     let sizes;
     try { sizes = cleanSizes(req.body.sizes, req.body.legacyId); } catch (e) { return res.status(e.status || 400).json({ success: false, message: e.message }); }
     const extra = {}; EXTRA.forEach(k => { if (req.body[k] !== undefined) extra[k] = req.body[k]; });
+    if (req.body.details !== undefined) extra.details = cleanDetails(req.body.details);
     if (req.body.legacyId != null && req.body.legacyId !== '') extra.legacyId = Number(req.body.legacyId);
     const doc = summarise({ name, description, price, oldPrice, stock, category, images: imgs || [], badge, section, tags, isFeatured, isActive, sku, unit: unit || 'pack', weight: weight || 1, tagline, sizes, ...extra });
     Object.keys(doc).forEach(k => doc[k] === undefined && delete doc[k]);
@@ -165,6 +177,7 @@ exports.updateProduct = async (req, res, next) => {
     try { updates.images = cleanImages(req.body.images); } catch (e) { return res.status(e.status || 400).json({ success: false, message: e.message }); }
     try { updates.sizes = cleanSizes(req.body.sizes, req.body.legacyId); } catch (e) { return res.status(e.status || 400).json({ success: false, message: e.message }); }
     EXTRA.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+    if (req.body.details !== undefined) updates.details = cleanDetails(req.body.details);
     if (oldPrice === '' || oldPrice === null) updates.oldPrice = undefined;   // the old price can be cleared
     if (updates.sizes) summarise(updates);
     Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);

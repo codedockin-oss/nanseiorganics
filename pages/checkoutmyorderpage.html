@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="js/config.js?v=20261113"></script>
 <script src="js/api.js?v=20261113"></script>
-<script src="js/catalog.js?v=20261214c"></script>
+<script src="js/catalog.js?v=20261215a"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Razorpay Checkout SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -1455,7 +1455,7 @@ async function saveNewAddr() {
     const firstErr = document.querySelector('#newAddrForm .co-err');
     if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
     showToast('&#9888; Please fix the errors before saving');
-    return;
+    return false;
   }
   const name = document.getElementById('coName').value.trim();
   const mob  = document.getElementById('coMobile').value.trim();
@@ -1482,6 +1482,17 @@ async function saveNewAddr() {
   document.getElementById('newAddrForm').style.display = 'none';
   document.getElementById('addAddrIcon').textContent = '+';
   showToast('&#9989; Address saved!');
+  return true;
+}
+// A shopper who filled in the address form and went straight to Pay: save it for them instead of refusing
+async function ensureAddress() {
+  if (addresses.length) return true;
+  const form = document.getElementById('newAddrForm');
+  const typed = ['coName','coMobile','coPin','coAddr1','coCity'].some(id => (document.getElementById(id) || {}).value);
+  if (form && form.style.display !== 'none' && typed) return (await saveNewAddr()) === true && addresses.length > 0;
+  showToast('&#128205; Please add a delivery address.');
+  if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return false;
 }
 
 // ----------------------------------------------
@@ -1558,7 +1569,7 @@ async function initiateRazorpay() {
     window.location.href = checkoutLoginLink();
     return;
   }
-  if (!addresses.length) { showToast('&#128205; Please add a delivery address.'); return; }
+  if (!(await ensureAddress())) return;
 
   // COD � place order directly, no payment gateway
   if (selectedGateway === 'cod') {

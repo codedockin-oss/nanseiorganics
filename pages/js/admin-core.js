@@ -210,7 +210,7 @@
   A.closeModal = function (v) { $('#modal').classList.remove('on'); const d = modalDone; modalDone = null; if (d) d(v); };
   /** confirm with a clear verb button; danger = red */
   A.confirm = function (title, text, okLabel, danger) {
-    const p = A.modal(title, '<p>' + text + '</p>', '<button class="btn" type="button" data-v="0">Cancel</button><button class="btn ' + (danger ? 'red' : 'pri') + '" type="button" data-v="1">' + esc(okLabel || 'Continue') + '</button>');
+    const p = A.modal(title, '<p>' + text + '</p>', '<button class="btn" type="button" data-v="0">Go back</button><button class="btn ' + (danger ? 'red' : 'pri') + '" type="button" data-v="1">' + esc(okLabel || 'Continue') + '</button>');
     setTimeout(() => $('#mdFoot [data-v="1"]').focus(), 30);
     return p.then(v => v === true);
   };

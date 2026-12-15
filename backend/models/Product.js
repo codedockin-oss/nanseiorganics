@@ -132,6 +132,15 @@ const productSchema = new mongoose.Schema({
   countryOfOrigin: { type: String, trim: true, default: 'India', maxlength: 60 },
   packedBy: { type: String, trim: true, maxlength: 200 },
   lowStockAt: { type: Number, min: 0, default: 5 },
+  // the product page's detail sections (highlights, cooking steps, storage, facts table), edited in the admin
+  details: {
+    generic:     { type: String, trim: true, maxlength: 200 },   // "Rice, Karunguruvai variety" in the facts table
+    ingredients: { type: String, trim: true, maxlength: 500 },
+    highlights:  [{ _id: false, title: { type: String, trim: true, maxlength: 60 }, text: { type: String, trim: true, maxlength: 300 } }],
+    stepsTitle:  { type: String, trim: true, maxlength: 60 },    // "How to cook" / "How to use"
+    steps:       [{ type: String, trim: true, maxlength: 400 }],
+    storage:     { type: String, trim: true, maxlength: 600 },
+  },
 }, {
   timestamps: true
 });

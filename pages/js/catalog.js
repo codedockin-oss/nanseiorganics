@@ -39,6 +39,7 @@
       }),
       active: p.isActive !== false, section: p.section || '', badge: p.badge || '', featured: !!p.isFeatured,
       rating: Number(p.numReviews || 0) > 0 ? Number(p.rating || 0) : 0, reviews: p.numReviews || 0,
+      tagline: p.tagline || '', details: p.details || null, shelfLife: p.shelfLife || '',
     };
   }
   function publish(list, source) {
