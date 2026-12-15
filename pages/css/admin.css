@@ -382,6 +382,8 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--forest-mid);curso
 .toast-action{text-decoration:underline;white-space:nowrap}
 .toast-close{display:grid;place-items:center;flex:none;width:30px;height:30px;font-size:20px}
 .draft-notice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:12px 16px;border-radius:8px;background:var(--gold-bg)}
+.hrow.promo-slide{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+#hf summary{cursor:pointer;color:var(--forest-mid);margin:5px 0}
 
 /* homepage lists */
 .hrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px}

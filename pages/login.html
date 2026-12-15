@@ -283,6 +283,7 @@ input.invalid{
   text-align:right;
 }
 .forgot{
+  background:none;border:0;padding:0;cursor:pointer;
   display:inline-flex;
   margin:-3px 0 16px auto;
   color:var(--leaf);
@@ -384,7 +385,7 @@ input.invalid{
 <link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <div class="login-wrap"><main class="shell">
@@ -432,7 +433,7 @@ input.invalid{
           <div class="error" id="loginPasswordError"></div>
         </div>
 
-        <a class="forgot" href="#" id="forgotPasswordLink">Forgot password?</a>
+        <button type="button" class="forgot" id="forgotPasswordLink">Forgot password?</button>
         <button class="submit" id="loginButton" type="submit">Login</button>
 
         <p class="switch">Don't have an account? <button type="button" data-auth-tab="register">Create one</button></p>
@@ -493,14 +494,17 @@ input.invalid{
     </div>
   </section>
 </main></div>
-<script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
 
 <script>
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let toastTimer;
 
 // After signing in, go back to the page that sent the shopper here (only pages on this site)
-const NEXT_PAGE = (function () { const n = new URLSearchParams(location.search).get('next') || ''; return /^[a-z0-9-]+\.html(#[a-z0-9-]*)?$/i.test(n) ? n : 'index.html'; })();
+const NEXT_PAGE = (function () {
+  const n = new URLSearchParams(location.search).get('next') || '';
+  return /^(index|account|wishlist|collection|product|checkoutmyorderpage|track-order|news|enquiry|privacy-policy|refund-policy|terms-and-conditions)\.html(#[a-z0-9-]*)?$/.test(n) ? n : 'index.html';
+})();
 Auth.redirectIfAuthenticated(NEXT_PAGE);
 
 function showToast(message, isError) {

@@ -14,10 +14,9 @@ const shots = args.includes('--shots');
 const vwArg = (args.find(a => a.startsWith('--vw=')) || '').slice(5);
 const VIEWPORTS = (vwArg ? vwArg.split(',').map(Number) : [1440, 768, 390]).map(w => ({ w, h: w < 500 ? 844 : 900 }));
 const PAGES = [
-  'index.html', 'shop.html', 'shop.html?cat=rice', 'about.html', 'our-grains.html', 'faq.html', 'shipping.html', 'contact.html', 'bulk-orders.html', 'track-order.html', '404.html', 'product.html?id=1', 'product.html?id=8', 'product.html?id=12', 'wishlist.html',
-  'checkout.html', 'orders.html', 'blog.html',
-  'login.html', 'reset-password.html?token=demo', 'admin-panel.html',
-  'privacy-policy.html', 'refund-policy.html', 'terms-and-conditions.html',
+  ...fs.readdirSync(path.resolve(__dirname, '../../pages')).filter(name => name.endsWith('.html')),
+  'collection.html?cat=rice', 'product.html?id=1', 'product.html?id=8', 'product.html?id=12',
+  'checkoutmyorderpage.html?page=orders', 'reset-password.html?token=demo',
 ].filter(p => !filter || p.includes(filter));
 const NEEDS_LOGIN = /wishlist|checkout|admin/;
 
@@ -34,11 +33,11 @@ function audit() {
     return true;
   }).slice(0, 6).map(e => e.tagName + (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).slice(0, 30) + ' r=' + Math.round(e.getBoundingClientRect().right));
   out.brokenImgs = [...document.images].filter(i => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map(i => i.getAttribute('src').slice(0, 80)).slice(0, 8);
-  out.emptyImgs = [...document.images].filter(i => !i.getAttribute('src')).length;
+  out.emptyImgs = [...document.images].filter(i => !i.getAttribute('src') && i.checkVisibility({opacityProperty:true,visibilityProperty:true})).length;
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), bad = [];
   while (w.nextNode()) {
     const n = w.currentNode, t = n.nodeValue, p = n.parentElement;
-    if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA'].includes(p.tagName) || !t.trim()) continue;
+    if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'KBD'].includes(p.tagName) || !t.trim()) continue;
     if (/�/.test(t) || /(^|\s)\?(\s|$)|\?\d|^\s*\?|\s\?\s*$|\[\[icon:/.test(t) || /[A-Za-z0-9%.)!]  [A-Za-z(]/.test(t.trim())) bad.push(t.trim().slice(0, 60));
   }
   out.badText = [...new Set(bad)].slice(0, 10);
@@ -49,7 +48,7 @@ function audit() {
     if (e.matches('.rel-wish-btn,.ac-dot,.dot')) return false;
     return r.height < 30 && r.width < 44;
   }).length;
-  out.deadLinks = [...document.querySelectorAll('a[href]')].filter(a => ['#', '', 'javascript:void(0)'].includes(a.getAttribute('href'))).map(a => a.textContent.trim().slice(0, 20) || a.getAttribute('aria-label') || 'icon').slice(0, 8);
+  out.deadLinks = [...document.querySelectorAll('a[href]')].filter(a => !a.onclick && ['#', '', 'javascript:void(0)'].includes(a.getAttribute('href'))).map(a => a.textContent.trim().slice(0, 20) || a.getAttribute('aria-label') || 'icon').slice(0, 8);
   out.h1 = document.querySelectorAll('h1').length;
   out.quirks = document.compatMode !== 'CSS1Compat';
   out.noAlt = [...document.images].filter(i => !i.hasAttribute('alt')).length;

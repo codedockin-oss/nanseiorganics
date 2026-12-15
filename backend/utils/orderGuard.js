@@ -110,9 +110,9 @@ async function buildOrder(body, ctx) {
   found.forEach(p => { byId.set(String(p._id), p); if (p.legacyId != null) byId.set(String(p.legacyId), p); });
   for (const i of items) {
     const p = byId.get(String(i.product));
-    if (!p) continue;
-    if (p.isActive === false) throw new OrderError(`${p.name || i.name} is not available any more. Please remove it from your cart.`, 409);
+    if (!p || p.isActive === false) throw new OrderError(`${p?.name || i.name} is not available any more. Please remove it from your cart.`, 409);
     const sizes = (p.sizes || []).filter(z => z && z.active !== false);
+    if (p.sizes?.length && !sizes.length) throw new OrderError(`No packs of ${p.name} are available. Please remove it from your cart.`, 409);
     if (sizes.length) {
       // products with sizes: the line must be one of them, at exactly that size's price
       const z = findSize(sizes, i);

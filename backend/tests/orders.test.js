@@ -1,6 +1,38 @@
 'use strict';
 // Order integrity: what the server refuses to believe from the browser. No database involved.   cd backend && npm test
 const test = require('node:test');
+const { recordTransfer } = require('../utils/manualOrder');
+
+function transferFixture() {
+  const id = '000000000000000000000001';
+  const input = { email: 'customer@example.com', receipt: '123456781234', amount: 210, items: [{ product: id, sku: 'RICE', quantity: 2 }],
+    shippingAddress: { fullName: 'Test Customer', phone: '9876543210', addressLine1: '1 Farm Road', city: 'Chennai', state: 'Tamil Nadu', pincode: '600001' } };
+  const orders = new Map(), deductions = [];
+  const deps = { transaction: work => work('session'), lookup: async n => orders.get(n), customer: async () => ({ _id: 'customer' }),
+    products: async () => [{ _id: id, name: 'Rice', sizes: [{ sku: 'RICE', label: '1kg', price: 100, stock: 2 }] }],
+    rules: async () => ({ gstRate: 0.05, shippingFee: 0 }), deduct: async (items, session) => { assert.equal(session, 'session'); deductions.push(items); },
+    save: async (doc, session) => { assert.equal(session, 'session'); orders.set(doc.orderNumber, doc); return doc; } };
+  return { input, deps, orders, deductions };
+}
+
+test('manual transfer validates catalogue prices and records the paid order once on retry', async () => {
+  const { input, deps, orders, deductions } = transferFixture();
+  const first = await recordTransfer(input, deps);
+  assert.equal(first.created, true); assert.equal(first.order.isPaid, true); assert.equal(first.order.paymentMethod, 'UPI');
+  assert.equal(first.order.totalPrice, 210); assert.equal(first.order.paymentInfo.id, input.receipt);
+  assert.equal((await recordTransfer(input, deps)).created, false);
+  await assert.rejects(recordTransfer({ ...input, email: 'another@example.com' }, deps), /different order/);
+  assert.equal(orders.size, 1); assert.equal(deductions.length, 1);
+});
+
+test('manual transfers reject incorrect funds, stock shortages, unknown packs and customers', async () => {
+  const { input, deps, orders, deductions } = transferFixture();
+  await assert.rejects(recordTransfer({ ...input, amount: 1 }, deps), /match the order total/);
+  await assert.rejects(recordTransfer({ ...input, items: [{ ...input.items[0], quantity: 3 }], amount: 315 }, deps), /Only 2/);
+  await assert.rejects(recordTransfer({ ...input, items: [{ ...input.items[0], sku: 'INVALID' }] }, deps), /available pack/);
+  await assert.rejects(recordTransfer(input, { ...deps, customer: async () => null }), /registered customer/);
+  assert.equal(orders.size, 0); assert.equal(deductions.length, 0);
+});
 const assert = require('node:assert/strict');
 const { buildOrder, codOnly, priceOrder, couponAmount, OrderError } = require('../utils/orderGuard');
 
@@ -71,7 +103,11 @@ test('POST /orders is cash on delivery only; online payments must go through the
   for (const m of ['Razorpay', 'razorpay', 'UPI', 'Stripe', 'PayU', '', undefined]) assert.throws(() => codOnly(m), OrderError, 'must refuse ' + m);
 });
 
-test('products that are not in the database (old static ids) are still priced from the cart, with totals checked', async () => {
-  const o = await buildOrder(good({ items: [item({ product: 7 })] }), ctx({ findProducts: async () => [] }));
-  assert.equal(o.totalPrice, 378);
+test('an unknown or removed product cannot be priced from the cart', async () => {
+  await rejects(buildOrder(good({ items: [item({ product: 7 })] }), ctx({ findProducts: async () => [] })), /not available any more/, 409);
+});
+
+test('a product with all packs disabled is unavailable even when its old price matches', async () => {
+  const product = { _id: item().product, name: 'Rice', price: 180, sizes: [{ price: 180, active: false }] };
+  await rejects(buildOrder(good(), ctx({ findProducts: async () => [product] })), /No packs/, 409);
 });

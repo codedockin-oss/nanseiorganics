@@ -3,7 +3,7 @@
 const { launch, PAGES_URL, sleep } = require('./lib');
 
 const PAGES = [
-  'index.html', 'collection.html', 'product.html?id=2', 'blog.html', 'news.html',
+  'index.html', 'collection.html', 'product.html?id=2', 'enquiry.html', 'news.html',
   'wishlist.html', 'account.html', 'checkoutmyorderpage.html', 'login.html',
   'reset-password.html', 'admin-login.html', 'admin-panel.html', 'privacy-policy.html',
   'refund-policy.html', 'terms-and-conditions.html', 'track-order.html',

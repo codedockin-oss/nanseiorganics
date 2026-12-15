@@ -513,7 +513,10 @@
     try {
       const me = await A.api('GET', '/auth/me');
       const u = me.user || me.data;
-      if (!u || u.role !== 'admin') { await A.modal('No admin access', '<p>This account is not an admin account. Sign in with the store’s admin account.</p>', '<button class="btn pri" type="button" data-v="1">Sign in again</button>'); A.signOut(); return; }
+      if (!u || u.role !== 'admin') {
+        localStorage.removeItem('admin_token'); localStorage.removeItem('admin_user');
+        location.replace('admin-login.html?access=denied'); return;
+      }
       A.me = u;
       const name = u.name || ((u.firstName || '') + ' ' + (u.lastName || '')).trim() || 'Admin';
       $('#meName').textContent = name; $('#meName2').textContent = name; $('#meEmail').textContent = u.email || '';

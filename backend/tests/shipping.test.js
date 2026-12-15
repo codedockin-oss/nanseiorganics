@@ -32,6 +32,11 @@ function fakeOrderModel(orders) {
   return {
     store,
     findById: async id => store.get(id) || null,
+    findOneAndUpdate: async (q, update) => {
+      const o = store.get(q._id);
+      if (!o || o.orderStatus !== q.orderStatus || (q.$or && (o.shippingBookingUntil > new Date() || (o.trackingNumber || null) !== q.trackingNumber))) return null;
+      Object.assign(o, update.$set); return o;
+    },
     findOne: async q => [...store.values()].find(o => matches(o, q)) || null,
     findByIdAndUpdate: async (id, u) => { const o = store.get(id); Object.assign(o, u); return o; },
   };
@@ -59,6 +64,78 @@ const defaults = {
 };
 
 /* ----------------------------------------------------------- pure helpers */
+test('the saved booking mode and pickup nickname control new shipments', async () => {
+  const calls = fakeShiprocket(), Order = fakeOrderModel([baseOrder()]);
+  const getSettings = async () => ({ shipping:{ bookingMode:'manual',pickupLocation:'Harvest shed' } });
+  const input = { Order, User: FakeUser, orderId:'o1', getSettings };
+  assert.equal((await service.autoShip(input)).skipped,'auto-ship disabled'); assert.equal(calls.length,0);
+  assert.equal((await service.autoShip({ ...input,force:true })).ok,true);
+  assert.equal(calls.find(c => c.path === '/orders/create/adhoc').body.pickup_location,'Harvest shed');
+});
+test('an admin can refresh stale courier scans immediately and a failed refresh reports an error', async () => {
+  const Order = fakeOrderModel([baseOrder({trackingNumber:'TEST',lastTrackingSync:new Date(),orderStatus:'Processing'})]);
+  const router = createShippingRouter({Order,User:FakeUser,notifyCustomer:async()=>{},protect:(_q,_r,next)=>next(),authorize:()=>((_q,_r,next)=>next())});
+  const {s,port} = await serve(router);
+  try {
+    fakeShiprocket({'/courier/track/awb/TEST':()=>({tracking_data:{shipment_status:18,shipment_track:[{current_status:'IN TRANSIT'}]}})});
+    const result = await call(port,'POST','/api/shipping/NO-1001/refresh');
+    assert.equal(result.status,200); assert.equal(result.body.data.status,'Shipped');
+    fakeShiprocket({'/courier/track/awb/TEST':()=>({__status:503})});
+    assert.equal((await call(port,'POST','/api/shipping/NO-1001/refresh')).status,502);
+  } finally { s.close(); }
+});
+test('two simultaneous booking requests create one Shiprocket shipment', async () => {
+  const calls = fakeShiprocket(), Order = fakeOrderModel([baseOrder()]);
+  const book = () => service.autoShip({ Order, User: FakeUser, orderId: 'o1', force: true });
+  const results = await Promise.all([book(),book()]);
+  assert.equal(results.filter(r => r.ok).length, 1);
+  assert.equal(calls.filter(c => c.path === '/orders/create/adhoc').length, 1);
+});
+
+test('labels require a booked AWB, use the stored shipment and reject an unsafe URL', async () => {
+  const order = baseOrder({shiprocketShipmentId:'654'});
+  const Order = fakeOrderModel([order]);
+  const router = createShippingRouter({ Order, User: FakeUser, protect: (_q,_s,n) => n(), authorize: () => (_q,_s,n) => n() });
+  const { s, port } = await serve(router);
+  const label = () => call(port,'POST','/api/shipping/NO-1001/label');
+  let url = 'https://example.org/label.pdf';
+  const calls = fakeShiprocket({ '/courier/generate/label': () => ({label_url:url}) });
+  try {
+    assert.equal((await label()).status,409);
+    assert.equal(calls.length,0);
+    order.trackingNumber = 'AWB1';
+    assert.equal((await label()).body.url,url);
+    assert.deepEqual(calls.at(-1).body,{shipment_id:[654]});
+    url = 'javascript:bad';
+    assert.equal((await label()).status,502);
+    order.orderStatus = 'Cancelled';
+    assert.equal((await label()).status,409);
+  } finally { s.close(); }
+});
+
+test('connection check authenticates without booking, and unpaid orders receive an actionable refusal', async () => {
+  const calls = fakeShiprocket(), Order = fakeOrderModel([baseOrder({paymentMethod:'Razorpay'})]);
+  const router = createShippingRouter({ Order, User: FakeUser, getSettings: async () => ({}), protect: (_q,_s,n) => n(), authorize: () => (_q,_s,n) => n() });
+  const { s, port } = await serve(router);
+  try {
+    assert.equal((await call(port,'POST','/api/shipping/connection')).status,200);
+    const result = await call(port,'POST','/api/shipping/NO-1001/ship');
+    assert.equal(result.status,409); assert.match(result.body.message,/waiting for payment/);
+    assert.deepEqual(calls.map(c => c.path), ['/auth/login']);
+  } finally { s.close(); }
+});
+
+test('AWB service interruption preserves the shipment id, failed pickup is shown, and cancellation uses the existing booking', async () => {
+  const Order = fakeOrderModel([baseOrder()]);
+  fakeShiprocket({ '/courier/assign/awb': () => ({ __status: 503, __body: { message: 'Temporarily unavailable' } }) });
+  const book = () => service.autoShip({ Order, User: FakeUser, orderId: 'o1', force: true });
+  assert.ok((await book()).error); assert.equal(Order.store.get('o1').shiprocketShipmentId,'777');
+  const calls = fakeShiprocket({ '/courier/generate/pickup': () => ({ pickup_status:0 }), '/orders/cancel': () => ({ status:1 }) });
+  const result = await book(); assert.ok(result.pickupError); assert.equal(Order.store.get('o1').trackingNumber,'AWB123');
+  assert.deepEqual(await service.cancelForOrder(Order.store.get('o1')), { ok:true });
+  assert.ok(!calls.some(c => c.path === '/orders/create/adhoc')); assert.deepEqual(calls.at(-1).body.ids,[555]);
+});
+
 test('payload: COD, cleaned phone, split name, India-time date, weight with the minimum', () => {
   const p = sr.buildOrderPayload(baseOrder(), { email: 'asha@example.com' });
   assert.equal(p.payment_method, 'COD');

@@ -73,22 +73,29 @@
       return p.sizes.find(function (z) { return String(z.sku).toUpperCase() === k || String(z.label).toUpperCase().replace(/\s+/g, '') === k; }) || null;
     },
     media: media,
-    onUpdate: function (fn) { listeners.push(fn); if (state.products.length) fn(api); },
+    onUpdate: function (fn) { listeners.push(fn); if (state.products.length || state.source === 'live') fn(api); },
     ready: null,
   };
 
-  try { var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (cached && cached.length) state.products = cached, state.source = 'saved'; } catch (e) { /* ignore */ }
+  try { var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (Array.isArray(cached)) state.products = cached, state.source = 'saved'; } catch (e) { /* ignore */ }
 
   var snapshot = fetch('data/catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) { return (list || []).filter(function (p) { return p.active !== false && p.sizes && p.sizes.length; }).map(fromSnapshot); }).catch(function () { return []; });
 
   api.ready = snapshot.then(function (snap) {
     if (state.source !== 'saved' && snap.length) publish(snap, 'snapshot');
-    return fetch(API + '/products?limit=200').then(function (r) { return r.json(); }).then(function (d) {
-      var live = ((d && d.products) || []).filter(function (p) { return p.sizes && p.sizes.length; }).map(fromApi);
-      if (!live.length) { if (state.source === 'saved' && snap.length) publish(snap, 'snapshot'); return api; }
-      // once the catalogue is migrated the server knows every product (and leaves out ones the admin switched off)
-      var list = live.some(function (p) { return p.legacyId != null; }) ? live : merge(snap, live);
+    async function readPage(page) {
+      var r = await fetch(API + '/products?limit=200' + (page > 1 ? '&page=' + page : ''));
+      var data = await r.json();
+      if (!r.ok || !data.success || !Array.isArray(data.products)) throw new Error('Catalogue unavailable');
+      return data;
+    }
+    return readPage(1).then(async function (d) {
+      var rows = d.products.slice();
+      for (var page = 2; page <= d.pages; page++) rows.push(...(await readPage(page)).products);
+      var managed = d.catalogManaged || rows.some(function (p) { return p.legacyId != null; });
+      var live = rows.filter(function (p) { return p.isActive !== false && p.sizes && p.sizes.some(function (z) { return z.active !== false; }); }).map(fromApi);
+      var list = managed ? live : merge(snap, live);
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
       publish(list, 'live');
       return api;

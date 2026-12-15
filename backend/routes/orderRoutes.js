@@ -32,7 +32,14 @@ function guardContext(method) {
       const or = [];
       if (real.length) or.push({ _id: { $in: real } });
       if (legacy.length) or.push({ legacyId: { $in: legacy } });
-      return or.length ? require('../models/Product').find({ $or: or }).select('name price sizes legacyId isActive').lean() : [];
+      const Product = require('../models/Product');
+      const rows = or.length ? await Product.find({ $or: or }).select('name price sizes legacyId isActive').lean() : [];
+      // Before import the bundled packs are the trusted price list. Never resurrect a removed item after import.
+      if (legacy.length && !rows.some(p => p.legacyId != null) && !(await Product.exists({ legacyId: { $ne: null } }))) {
+        const bundled = require('../data/catalog.json').filter(p => legacy.includes(p.legacyId) && p.active !== false);
+        rows.push(...bundled.map(p => ({ ...p, _id: String(p.legacyId) })));
+      }
+      return rows;
     },
     findCoupon: code => require('../models/Coupon').findOne({ code }),
     // delivery charge, free-delivery threshold, COD on/off and COD fee come from the admin's store settings
@@ -77,7 +84,7 @@ function getRazorpay() {
 
 /** Books the courier for a new order without ever delaying or failing the order itself. */
 function shipInBackground(orderId) {
-  shippingService.autoShip({ Order, User: require('../models/User'), orderId })
+  shippingService.autoShip({ Order, User: require('../models/User'), orderId, getSettings: require('../utils/settings').getStoreSettings })
     .catch(err => console.warn('[Shipping] background ship failed:', err.message));
 }
 
@@ -266,7 +273,7 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
     const [orders, total] = await Promise.all([
       Order.find(query)
         .populate('user', 'name email phone')
-        .sort('-createdAt')
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(parseInt(limit)),
       Order.countDocuments(query),
@@ -278,17 +285,49 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
   }
 });
 
+router.post('/admin/manual', protect, authorize('admin'), async (req, res, next) => {
+  try {
+    const mongoose = require('mongoose');
+    const { recordTransfer } = require('../utils/manualOrder');
+    const result = await recordTransfer(req.body, {
+      transaction: work => mongoose.connection.transaction(work),
+      lookup: (orderNumber, session) => Order.findOne({ orderNumber }).select('+manualIntent').session(session).lean(),
+      customer: (email, session) => require('../models/User').findOne({ email }).select('_id').session(session).lean(),
+      products: (ids, session) => require('../models/Product').find({ _id: { $in: ids } }).select('name price sizes isActive').session(session).lean(),
+      rules: guardContext('UPI').getRules,
+      deduct: (items, session) => takeStock(items, { strict: true, session }),
+      save: async (doc, session) => (await Order.create([doc], { session }))[0]
+    });
+    if (result.created) shipInBackground(result.order._id);
+    res.status(result.created ? 201 : 200).json({ success: true, data: { _id: result.order._id, orderNumber: result.order.orderNumber } });
+  } catch (err) {
+    if (err instanceof OrderError || err.status === 409) return res.status(err.status).json({ success: false, message: err.message });
+    next(err);
+  }
+});
+
 router.get('/admin/fulfillment', protect, authorize('admin'), async (_req, res, next) => {
   try {
-    const stages = await Order.aggregate([
+    const day = 86400000, ist = 19800000;
+    const today = Math.floor((Date.now() + ist) / day) * day - ist;
+    const totals = { _id: null };
+    for (const days of [1, 7, 30]) {
+      const inPeriod = { $gte: ['$createdAt', new Date(today - (days - 1) * day)] };
+      totals['sales' + days] = { $sum: { $cond: [inPeriod, '$totalPrice', 0] } };
+      totals['orders' + days] = { $sum: { $cond: [inPeriod, 1, 0] } };
+    }
+    const [stages, revenue] = await Promise.all([Order.aggregate([
       { $match: { orderStatus: { $in: ['Pending', 'Processing', 'Packed'] } } },
       { $sort: { createdAt: 1, _id: 1 } },
       { $group: {
         _id: '$orderStatus', count: { $sum: 1 },
         oldest: { $first: { id: '$_id', number: '$orderNumber', createdAt: '$createdAt' } }
       } }
-    ]);
-    res.json({ success: true, data: stages });
+    ]), Order.aggregate([
+      { $match: { createdAt: { $gte: new Date(today - 29 * day) }, orderStatus: { $nin: ['Cancelled', 'Refunded'] }, $or: [{ isPaid: true }, { paymentMethod: 'COD' }] } },
+      { $group: totals }
+    ])]);
+    res.json({ success: true, data: stages, sales: revenue[0] || {} });
   } catch (err) { next(err); }
 });
 
@@ -370,11 +409,18 @@ router.put('/:id/status', protect, authorize('admin'), async (req, res) => {
     if (!before) return res.status(404).json({ success: false, message: 'Order not found' });
     // cash on delivery is collected on delivery, so a delivered COD order is a paid order
     if (status === 'Delivered' && before.paymentMethod === 'COD' && !before.isPaid) { update.isPaid = true; update.paidAt = new Date(); }
-    const order = await Order.findByIdAndUpdate(req.params.id, update, { new: true })
-      .populate('user', 'name email phone');
-    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (status === 'Cancelled' && before.orderStatus !== 'Cancelled') await returnStock(before.items);
-    if (status === 'Cancelled') shippingService.cancelForOrder(order);   // release the courier booking
+    if (['Cancelled','Refunded'].includes(before.orderStatus) && status !== before.orderStatus && !(before.orderStatus === 'Cancelled' && status === 'Refunded')) {
+      return res.status(409).json({ success: false, message: 'This order is closed.' });
+    }
+    const writeStatus = session => Order.findOneAndUpdate({ _id: req.params.id, orderStatus: before.orderStatus }, update, { new: true, session }).populate('user', 'name email phone');
+    const newlyCancelled = status === 'Cancelled' && before.orderStatus !== 'Cancelled';
+    const order = newlyCancelled ? await Order.db.transaction(async session => {
+      const changed = await writeStatus(session);
+      if (changed) await returnStock(before.items, session);
+      return changed;
+    }) : await writeStatus(null);
+    if (!order) return res.status(409).json({ success: false, message: 'Order status has changed. Refresh the order and try again.' });
+    if (newlyCancelled) shippingService.cancelForOrder(order, Order);
     res.json({ success: true, data: order });
   } catch (err) {
     console.error('[Orders] PUT /:id/status error:', err.message);
@@ -395,6 +441,7 @@ router.get('/pricing', async (req, res) => {
 router.get('/my-orders', protect, async (req, res) => {
   try {
     const orders = await Order.find({ user: req.user.id })
+      .select('-notes -shippingError -courierCancelError -shippingBookingUntil')
       .sort('-createdAt')
       .lean();
     res.json({ success: true, data: orders });
@@ -443,14 +490,18 @@ router.put('/:id/cancel', protect, async (req, res) => {
       const why = order.orderStatus === 'Shipped' ? 'it has already been dispatched' : 'it is already ' + String(order.orderStatus).toLowerCase();
       return res.status(400).json({ success: false, message: 'This order can no longer be cancelled because ' + why });
     }
-    order.orderStatus = 'Cancelled';
-    order.cancelledAt = new Date();
-    await returnStock(order.items);
-    order.cancellationReason = String((req.body && req.body.reason) || '').slice(0, 200);
-    if (order.isPaid) order.notes = ((order.notes || '') + ' [Refund pending: cancelled by customer after online payment]').trim();
-    await order.save();
-    shippingService.cancelForOrder(order);        // fire-and-forget
-    res.json({ success: true, data: order });
+    const changes = { orderStatus: 'Cancelled', cancelledAt: new Date(), cancellationReason: String(req.body?.reason || '').slice(0, 200) };
+    if (order.isPaid) changes.notes = ((order.notes || '') + ' [Refund pending: cancelled after payment]').trim();
+    const cancelled = await Order.db.transaction(async session => {
+      const changed = await Order.findOneAndUpdate({ _id: order._id, orderStatus: order.orderStatus }, changes, { new: true, session });
+      if (changed) await returnStock(changed.items, session);
+      return changed;
+    });
+    if (!cancelled) return res.status(409).json({ success: false, message: 'Order status changed. Refresh tracking to see the latest status.' });
+    shippingService.cancelForOrder(cancelled, Order);
+    const response = cancelled.toObject ? cancelled.toObject() : { ...cancelled };
+    for (const key of ['notes','shippingError','courierCancelError','shippingBookingUntil']) delete response[key];
+    res.json({ success: true, data: response });
   } catch (err) {
     console.error('[Orders] PUT /:id/cancel error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
@@ -460,10 +511,11 @@ router.put('/:id/cancel', protect, async (req, res) => {
 /** GET /api/orders/:id — must be LAST to avoid swallowing named routes */
 router.get('/:id', protect, async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id)
-      .populate('user', 'name email phone');
+    const query = Order.findById(req.params.id);
+    if (req.user.role !== 'admin') query.select('-notes -shippingError -courierCancelError -shippingBookingUntil');
+    const order = await query.populate('user', 'name email phone');
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (order.user._id.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (req.user.role !== 'admin' && String(order.user?._id) !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     res.json({ success: true, data: order });

@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="js/config.js?v=20261113"></script>
 <script src="js/api.js?v=20261113"></script>
-<script src="js/catalog.js?v=20261209b"></script>
+<script src="js/catalog.js?v=20261214c"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Razorpay Checkout SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -581,7 +581,7 @@ body{background:#f7f3ec}
 </div></div>
 
 <!-- ------------------ NAVBAR ------------------ -->
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 
 
 
@@ -606,7 +606,7 @@ body{background:#f7f3ec}
             <b>Sign in to place your order</b>
             <p>Your cart is kept. After signing in you come straight back here.</p>
           </div>
-          <a class="ck-btn ck-btn-line" href="login.html?next=checkoutmyorderpage.html">Sign in</a>
+          <a class="ck-btn ck-btn-line" href="login.html?next=checkoutmyorderpage.html" onclick="this.href = checkoutLoginLink()">Sign in</a>
         </div>
 
         <!-- 1. Items -->
@@ -808,7 +808,7 @@ body{background:#f7f3ec}
     <div class="modal-body">
       <!-- Product info -->
       <div style="display:flex;gap:14px;margin-bottom:20px;align-items:center;background:var(--fog);border-radius:14px;padding:14px">
-        <img id="reviewImg" src="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--fog-2);flex-shrink:0"/>
+        <img id="reviewImg" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--fog-2);flex-shrink:0"/>
         <div style="flex:1;min-width:0">
           <p style="font-weight:700;font-size:.92rem;color:var(--ink)" id="reviewProductName"></p>
           <p style="font-size:.75rem;color:var(--ink-3);margin-top:3px" id="reviewOrderLabel"></p>
@@ -936,7 +936,7 @@ body{background:#f7f3ec}
 </div>
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
 
 <div id="toast"></div>
 
@@ -999,10 +999,17 @@ async function _apiReq(m, p, b = null) {
 
 // -- ADDRESS PERSISTENCE --
 function _getAddrKey() {
-  try { const u = JSON.parse(localStorage.getItem('nansai_user') || 'null'); return u ? 'nansai_addresses_' + u._id : 'nansai_addresses_guest'; } catch { return 'nansai_addresses_guest'; }
+  try { const u = JSON.parse(localStorage.getItem('nansai_user') || 'null'); const id = u?._id || u?.id; return id && _getTok() ? 'nansai_addresses_' + id : 'nansai_addresses_guest'; } catch { return 'nansai_addresses_guest'; }
 }
-function _loadAddresses() { try { return JSON.parse(localStorage.getItem(_getAddrKey()) || '[]'); } catch { return []; } }
-function _saveAddresses(a) { localStorage.setItem(_getAddrKey(), JSON.stringify(a)); }
+function _loadAddresses() {
+  const key = _getAddrKey();
+  try { return JSON.parse((key === 'nansai_addresses_guest' ? sessionStorage : localStorage).getItem(key) || '[]'); }
+  catch { return []; }
+}
+function _saveAddresses(a) {
+  const key = _getAddrKey();
+  (key === 'nansai_addresses_guest' ? sessionStorage : localStorage).setItem(key, JSON.stringify(a));
+}
 
 async function _fetchDBAddresses() {
   if (!_getTok()) return null;
@@ -1095,7 +1102,7 @@ function renderCartStep() {
     </select>`;
     return `<div class="cart-item" style="animation-delay:${i * .08}s">
       <div style="position:relative;flex-shrink:0;width:120px;min-height:120px;background:var(--fog)">
-        <img src="${ikThumb(item.image,300)}" style="width:100%;height:100%;object-fit:cover;display:block;min-height:120px" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=200'"/>
+        <img src="${ikThumb(item.image,300)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;min-height:120px" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=200'"/>
         ${disc > 0 ? `<div style="position:absolute;top:8px;left:0;background:#ff6161;color:#fff;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:0 4px 4px 0">${disc}% off</div>` : ''}
       </div>
       <div style="flex:1;min-width:0;padding:14px 14px 12px;display:flex;flex-direction:column;justify-content:space-between">
@@ -1183,7 +1190,7 @@ function updateSummary() {
   // Summary items list
   document.getElementById('summaryItems').innerHTML = cart.map(item => `
     <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--fog-2)">
-      <div style="width:38px;height:38px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" style="width:100%;height:100%;object-fit:cover" loading="lazy"/></div>
+      <div style="width:38px;height:38px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy"/></div>
       <div style="flex:1;min-width:0"><p style="font-size:.8rem;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.name}</p><p style="font-size:.72rem;color:var(--ink-3);margin-top:2px">${item.qtyLabel || item.qty}</p></div>
       <span style="font-size:.82rem;font-weight:800;color:var(--ink);flex-shrink:0">&#8377;${(item.price * item.qty).toLocaleString()}</span>
     </div>`).join('');
@@ -1212,7 +1219,7 @@ function updateSummary() {
   const msi = document.getElementById('mobileSummaryItems');
   if (msi) msi.innerHTML = cart.map(item => `
     <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--fog-2)">
-      <div style="width:34px;height:34px;border-radius:8px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" style="width:100%;height:100%;object-fit:cover" loading="lazy"/></div>
+      <div style="width:34px;height:34px;border-radius:8px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy"/></div>
       <div style="flex:1;min-width:0"><p style="font-size:.78rem;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.name}</p><p style="font-size:.68rem;color:var(--ink-3)">${item.qtyLabel || item.selectedQuantity || item.qty}</p></div>
       <span style="font-size:.78rem;font-weight:700;color:var(--ink)">&#8377;${(item.price * item.qty).toLocaleString()}</span>
     </div>`).join('');
@@ -1246,7 +1253,7 @@ function _populateStep2() {
   document.getElementById('s2Items').innerHTML = cart.map(item => {
     const d = item.oldPrice ? Math.round((1 - item.price / item.oldPrice) * 100) : 0;
     return `<div style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--fog-2)">
-      <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=100'"/></div>
+      <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=100'"/></div>
       <div style="flex:1;min-width:0"><p style="font-size:.88rem;font-weight:600;color:var(--ink)">${item.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Qty: ${item.qty}</p></div>
       <span style="font-size:.92rem;font-weight:800;color:var(--ink)">&#8377;${(item.price * item.qty).toLocaleString()}</span>
     </div>`;
@@ -1299,6 +1306,21 @@ async function loadAndRenderAddrGrid() {
   const dbAddrs = await _fetchDBAddresses();
   if (dbAddrs && dbAddrs.length) addresses = dbAddrs;
   else if (!addresses.length) addresses = _loadAddresses();
+  if (_getTok() && location.hash === '#resume') {
+    const pending = sessionStorage.getItem('nansei_pending_delivery');
+    sessionStorage.removeItem('nansei_pending_delivery');
+    sessionStorage.removeItem('nansai_addresses_guest');
+    history.replaceState(null,'',location.pathname + location.search);
+    if (pending) {
+      try {
+        const { address, expires } = JSON.parse(pending);
+        if (address && expires > Date.now()) {
+          addresses.unshift(address);
+          selectedAddrIdx = 0;
+        }
+      } catch { /* A new address can be entered below. */ }
+    }
+  }
   renderAddrGrid();
 }
 function renderAddrGrid() {
@@ -1524,10 +1546,19 @@ function toggleMobileSummary() {
 // ----------------------------------------------
 //  RAZORPAY INTEGRATION
 // ----------------------------------------------
+function checkoutLoginLink() {
+  const address = addresses[selectedAddrIdx];
+  if (!address) return 'login.html?next=checkoutmyorderpage.html';
+  sessionStorage.setItem('nansei_pending_delivery', JSON.stringify({ address, expires: Date.now() + 30 * 60000 }));
+  return 'login.html?next=checkoutmyorderpage.html%23resume';
+}
 async function initiateRazorpay() {
   if (!cart.length) { showToast('&#128722; Your cart is empty.'); return; }
+  if (!_getTok()) {
+    window.location.href = checkoutLoginLink();
+    return;
+  }
   if (!addresses.length) { showToast('&#128205; Please add a delivery address.'); return; }
-  if (!_getTok()) { showToast('&#128274; Please login to place an order.'); setTimeout(() => window.location.href = 'login.html?next=checkoutmyorderpage.html', 1200); return; }
 
   // COD � place order directly, no payment gateway
   if (selectedGateway === 'cod') {
@@ -1944,7 +1975,7 @@ function renderOrderCard(o, idx) {
     <div style="padding:22px 24px;display:flex;flex-wrap:wrap;gap:24px">
       <div style="display:flex;gap:18px;flex:1;min-width:0">
         <div style="position:relative;flex-shrink:0">
-          <img src="${ikThumb(mp.image,200)}" style="width:90px;height:90px;object-fit:cover;border-radius:16px;border:1px solid var(--fog-2)" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=120'"/>
+          <img src="${ikThumb(mp.image,200)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:16px;border:1px solid var(--fog-2)" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=120'"/>
           ${ex > 0 ? `<div style="position:absolute;bottom:-6px;right:-6px;background:var(--ink);color:#fff;font-size:.62rem;font-weight:800;padding:3px 7px;border-radius:99px">+${ex}</div>` : ''}
         </div>
         <div style="flex:1;min-width:0">
@@ -2154,7 +2185,7 @@ function openInvoice(id) {
   document.getElementById('inv-total').innerHTML = '&#8377;' + o.total.toLocaleString();
   document.getElementById('inv-items').innerHTML = `
     <div class="inv-head-row"><span style="font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)">Item</span><span style="font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)">Amount</span></div>
-    ${o.products.map(p => `<div class="inv-row"><div style="display:flex;align-items:center;gap:12px"><img src="${ikThumb(p.image,120)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=60'"/><div><p style="font-size:.87rem;font-weight:600">${p.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Quantity: ${p.qtyLabel || p.selectedQuantity || p.qty}</p></div></div><span style="font-weight:700;font-size:.9rem">&#8377;${(p.price*p.qty).toLocaleString()}</span></div>`).join('')}`
+    ${o.products.map(p => `<div class="inv-row"><div style="display:flex;align-items:center;gap:12px"><img src="${ikThumb(p.image,120)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=60'"/><div><p style="font-size:.87rem;font-weight:600">${p.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Quantity: ${p.qtyLabel || p.selectedQuantity || p.qty}</p></div></div><span style="font-weight:700;font-size:.9rem">&#8377;${(p.price*p.qty).toLocaleString()}</span></div>`).join('')}`
   openModal('invoiceModal');
 }
 function openReturn(id) { document.querySelectorAll('input[name="returnReason"]').forEach(r => r.checked = false); openModal('returnModal'); }

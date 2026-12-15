@@ -44,6 +44,7 @@ const orderSchema = new mongoose.Schema({
     unique: true
   },
   items: [orderItemSchema],
+  manualIntent: { type: String, select: false },
   shippingAddress: {
     fullName: { type: String, required: true },
     phone: { type: String, required: true },
@@ -114,6 +115,9 @@ const orderSchema = new mongoose.Schema({
   // Shiprocket shipping (filled in automatically — see utils/shippingService.js)
   shiprocketOrderId: String,
   shiprocketShipmentId: String,
+  shippingBookingUntil: Date,
+  courierCancelledAt: Date,
+  courierCancelError: String,
   trackingUrl: String,
   shipmentStatus: String,            // courier's own wording, e.g. "IN TRANSIT"
   shipmentLabel: String,             // the same in plain words for the customer, e.g. "Out for delivery"

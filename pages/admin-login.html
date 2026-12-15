@@ -369,6 +369,9 @@ let toastTimer;
 (function(){
   const token = localStorage.getItem('admin_token') || localStorage.getItem('nansai_token');
   const user  = JSON.parse(localStorage.getItem('admin_user') || localStorage.getItem('nansai_user') || 'null');
+  if (new URLSearchParams(location.search).get('access') === 'denied') {
+    note('loginNote','Sign in with a Nansei administrator account to open this panel.'); return;
+  }
   if (token && user?.role === 'admin') window.location.replace('admin-panel.html');
 })();
 

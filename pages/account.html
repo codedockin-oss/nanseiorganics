@@ -10,7 +10,7 @@
 <script src="js/auth.js?v=20261113"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&display=swap" rel="stylesheet"/>
 <script>
-  tailwind.config = {
+  (window.tailwind ||= {}).config = {
     theme: {
       extend: {
         colors: {
@@ -272,7 +272,7 @@ a .nansai-icon,
 <!-- ══════════════════════════════
   NAVIGATION
 ══════════════════════════════ -->
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 <section class="acct-hero" aria-labelledby="acctTitle">
   <div class="acct-hero-in">
     <nav class="acct-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>&bull;</span><span>My Account</span></nav>
@@ -344,7 +344,7 @@ a .nansai-icon,
 
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
 
 <!-- ══════════════════════════════
   JAVASCRIPT (unchanged logic)

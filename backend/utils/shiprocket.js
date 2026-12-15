@@ -5,7 +5,7 @@
  * Needed env vars (all optional — with no credentials the store simply behaves as before):
  *   SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD   an API user created in Shiprocket → Settings → API
  *   SHIPROCKET_PICKUP_LOCATION               pickup address nickname in Shiprocket (default "Primary")
- *   SHIPROCKET_AUTO_SHIP                     "false" = only create the Shiprocket order, don't buy a label
+ *   SHIPROCKET_AUTO_SHIP                     "false" = book only on admin request, unless overridden in settings
  *   SHIPROCKET_WEBHOOK_TOKEN                 secret you also enter in Shiprocket's webhook settings
  *   SHIPROCKET_MIN_WEIGHT / _PIECE_WEIGHT    kg — minimum parcel weight (0.5) / weight of one "piece" (0.05)
  *   SHIPROCKET_LENGTH / _BREADTH / _HEIGHT   cm — default parcel size (20 x 15 x 10)
@@ -26,6 +26,12 @@ function _setFetch(fn) { fetchImpl = fn; token = null; tokenAt = 0; }
 
 const isConfigured = () => !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
 const autoShipEnabled = () => isConfigured() && String(process.env.SHIPROCKET_AUTO_SHIP || 'true').toLowerCase() !== 'false';
+function bookingOptions(settings = {}) {
+  return {
+    automatic: settings.bookingMode === 'automatic' || (settings.bookingMode !== 'manual' && autoShipEnabled()),
+    pickup: settings.pickupLocation || process.env.SHIPROCKET_PICKUP_LOCATION || 'Primary'
+  };
+}
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : d; };
 
 /* ------------------------------------------------------------------ HTTP */
@@ -100,14 +106,14 @@ function istStamp(d) {                         // "YYYY-MM-DD HH:mm" in India ti
   return `${ist.getUTCFullYear()}-${pad(ist.getUTCMonth() + 1)}-${pad(ist.getUTCDate())} ${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}`;
 }
 
-function buildOrderPayload(order, user) {
+function buildOrderPayload(order, user, pickup) {
   const a = order.shippingAddress || {};
   const [first, last] = splitName(a.fullName);
   const cod = String(order.paymentMethod).toUpperCase() === 'COD';
   const payload = {
     order_id: String(order.orderNumber || order._id),
     order_date: istStamp(order.createdAt || Date.now()),
-    pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+    pickup_location: pickup || bookingOptions().pickup,
     billing_customer_name: first,
     billing_last_name: last,
     billing_address: String(a.addressLine1 || '').slice(0, 190) || 'NA',
@@ -121,7 +127,7 @@ function buildOrderPayload(order, user) {
     shipping_is_billing: true,
     order_items: (order.items || []).map((it, i) => ({
       name: String(it.name || 'Item').slice(0, 100),
-      sku: String((it.product && it.product._id) || it.product || 'SKU-' + (i + 1)).slice(0, 50),
+      sku: String(it.sku || (it.product && it.product._id) || it.product || 'SKU-' + (i + 1)).slice(0, 50),
       units: Number(it.quantity) || 1,
       selling_price: Number(it.price) || 0,
       discount: 0, tax: '', hsn: '',
@@ -149,7 +155,7 @@ const trackingUrlFor = awb => awb ? (process.env.SHIPROCKET_TRACKING_URL || 'htt
  * Creates the Shiprocket order, buys a label (assigns a courier + AWB) and asks for pickup.
  * Safe to call again after a partial failure: pass what already exists in `existing`.
  */
-async function createShipment(order, user, { assignAwb = true, existing = {} } = {}) {
+async function createShipment(order, user, { assignAwb = true, existing = {}, pickup } = {}) {
   const out = {
     shiprocketOrderId: existing.shiprocketOrderId || '',
     shipmentId: existing.shipmentId || '',
@@ -157,7 +163,7 @@ async function createShipment(order, user, { assignAwb = true, existing = {} } =
     courier: existing.courier || '',
   };
   if (!out.shipmentId) {
-    const created = await http('POST', '/orders/create/adhoc', buildOrderPayload(order, user));
+    const created = await http('POST', '/orders/create/adhoc', buildOrderPayload(order, user, pickup));
     if (!created.shipment_id) throw new Error('Shiprocket: ' + (created.message || 'no shipment id returned'));
     out.shiprocketOrderId = String(created.order_id);
     out.shipmentId = String(created.shipment_id);
@@ -165,7 +171,9 @@ async function createShipment(order, user, { assignAwb = true, existing = {} } =
     if (created.courier_name) out.courier = created.courier_name;
   }
   if (assignAwb && !out.awb) {
-    const res = await http('POST', '/courier/assign/awb', { shipment_id: Number(out.shipmentId) });
+    let res;
+    try { res = await http('POST', '/courier/assign/awb', { shipment_id: Number(out.shipmentId) }); }
+    catch (err) { err.partial = out; throw err; }
     const d = (res.response && res.response.data) || {};
     if (!d.awb_code) {
       const why = d.awb_assign_error || res.message || 'no courier could be assigned';
@@ -175,11 +183,23 @@ async function createShipment(order, user, { assignAwb = true, existing = {} } =
     out.courier = d.courier_name || out.courier;
   }
   if (assignAwb && out.awb) {
-    try { await http('POST', '/courier/generate/pickup', { shipment_id: [Number(out.shipmentId)] }); out.pickupRequested = true; }
+    try {
+      const pickup = await http('POST', '/courier/generate/pickup', { shipment_id: [Number(out.shipmentId)] });
+      if (Number(pickup.pickup_status) !== 1) throw new Error('Shiprocket did not confirm pickup. Check the shipment in Shiprocket.');
+      out.pickupRequested = true;
+    }
     catch (e) { out.pickupError = e.message; }          // label exists; Shiprocket will usually auto-schedule pickup anyway
   }
   out.trackingUrl = trackingUrlFor(out.awb);
   return out;
+}
+
+async function generateLabel(shipmentId) {
+  const id = Number(shipmentId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid shipment number.');
+  const result = await http('POST', '/courier/generate/label', { shipment_id: [id] });
+  if (!result.label_url || !/^https:\/\//i.test(result.label_url)) throw new Error('Label unavailable.');
+  return new URL(result.label_url).href;
 }
 
 async function cancelShipment(shiprocketOrderId) {
@@ -316,7 +336,7 @@ function buildTrackingUpdate(order, p) {
 }
 
 module.exports = {
-  isConfigured, autoShipEnabled, createShipment, cancelShipment, trackAwb,
+  isConfigured, autoShipEnabled, bookingOptions, verifyConnection: login, createShipment, generateLabel, cancelShipment, trackAwb,
   SR_STATUS, buildOrderPayload, orderWeightKg, lineWeightKg, cleanPhone, splitName, mapStatus, parseStamp, buildTrackingUpdate, trackingUrlFor,
   _setFetch,
 };

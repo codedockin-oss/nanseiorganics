@@ -134,7 +134,9 @@
     var limit = Number(host.getAttribute('data-limit') || 0);
     var more = host.getAttribute('data-more');
     var wide = VIDEOS.filter(function (v) { return !v.tall; }), tall = VIDEOS.filter(function (v) { return v.tall; });
-    var f = wide[0], side = wide.slice(1);
+    var selected = window.NANSEI_SETTINGS?.homepage?.featuredVideo;
+    var f = VIDEOS.find(v => v.id === selected) || wide[0], side = wide.filter(v => v !== f);
+    tall = tall.filter(v => v !== f);
     var reels = limit ? tall.slice(0, limit) : tall;
     host.innerHTML = '<section class="nv" aria-labelledby="nvTitle-' + (host.id || 'v') + '"><div class="nv-in">' +
       '<div class="nv-head"><div><span class="nv-eyebrow">Watch</span><h2 class="nv-title" id="nvTitle-' + (host.id || 'v') + '">Videos from <span>our farm</span></h2><p class="nv-sub">Television features, the wooden hand mill at work and short clips from the fields.</p></div>' +
@@ -144,10 +146,11 @@
       (reels.length ? '<div class="nv-cards">' + reels.map(function (v) { return '<button type="button" class="nv-card" data-v="' + esc(v.id) + '" aria-label="Play: ' + esc(v.title) + '"><span class="nv-th"><img src="' + esc(thumb(v, 480)) + '" alt="" loading="lazy"/><i>' + playIcon(16) + '</i><span class="nv-kind">Reel</span></span><b>' + esc(v.title) + '</b><small>' + esc(v.tag) + '</small></button>'; }).join('') + '</div>' : '') +
       (more ? '<div class="nv-more"><a class="nv-all" href="' + esc(more) + '">Watch more &rarr;</a></div>' : '') +
       '</div></section>';
-    host.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) play(b.getAttribute('data-v')); });
+    host.onclick = function (e) { var b = e.target.closest('[data-v]'); if (b) play(b.getAttribute('data-v')); };
   }
   function init() { [].forEach.call(document.querySelectorAll('[data-videos]'), mount); }
 
   window.NanseiVideos = { list: VIDEOS, thumb: thumb, play: play, mount: mount };
+  document.addEventListener('nansei:settings', init);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

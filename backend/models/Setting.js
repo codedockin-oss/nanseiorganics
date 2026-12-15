@@ -14,6 +14,13 @@ const settingSchema = new mongoose.Schema({
   key: { type: String, default: 'store', unique: true },
 
   storeName: { type: String, trim: true, maxlength: 80 },
+  website: {
+    seoTitle: String, seoDescription: String, shareImage: String, accent: String, logo: String,
+    privacy: String, refunds: String, terms: String,
+    menu: { type: [{ _id: false, label: String, href: String }], default: undefined },
+    faq: { type: [{ _id: false, question: String, answer: String }], default: undefined },
+    testimonials: { type: [{ _id: false, name: String, quote: String }], default: undefined }
+  },
   contact: {
     phone: { type: String, trim: true, maxlength: 20 },
     whatsapp: { type: String, trim: true, maxlength: 20 },
@@ -30,6 +37,8 @@ const settingSchema = new mongoose.Schema({
     grievancePhone: { type: String, trim: true, maxlength: 20 },
   },
   shipping: {
+    bookingMode: { type: String, enum: ['inherit','manual','automatic'] },
+    pickupLocation: { type: String, maxlength: 80 },
     freeShippingAbove: { type: Number, min: 0 },
     shippingFee: { type: Number, min: 0 },
     codEnabled: { type: Boolean },
@@ -55,6 +64,13 @@ const settingSchema = new mongoose.Schema({
     showBlog: { type: Boolean },
     showFaq: { type: Boolean },
     showReels: { type: Boolean },
+    showVideos: Boolean, showGallery: Boolean, showMill: Boolean, showPromise: Boolean,
+    showPress: Boolean, showNewsFeature: Boolean,
+    featuredStory: { type: String, maxlength: 120 },
+    featuredVideo: String,
+    productRows: { type: [String], default: undefined },
+    promotionCopy: { type: Map, of: String },
+    promoSlides: { type: [{ _id: false, title: String, eyebrow: String, description: String, button: String, href: String, mediaType: String, media: String }], default: undefined },
     // "Moments from our farm" photos and the reels that slide in on the home page
     gallery: { type: [{ _id: false, image: { type: String, trim: true, maxlength: 600 }, caption: { type: String, trim: true, maxlength: 120 }, tag: { type: String, trim: true, maxlength: 40 } }], default: undefined },
     reels: { type: [{ _id: false, video: { type: String, trim: true, maxlength: 600 }, title: { type: String, trim: true, maxlength: 120 }, tag: { type: String, trim: true, maxlength: 40 }, productId: { type: String, trim: true, maxlength: 40 } }], default: undefined },

@@ -11,9 +11,11 @@ let cachedAt = 0;
 function defaults() {
   return {
     storeName: 'Nansei Organics',
+    website: { seoTitle:'', seoDescription:'', shareImage:'', accent:'', logo:'', privacy:'', refunds:'', terms:'', menu:[], faq:null, testimonials:[] },
     contact: { phone: '+91 63821 42578', whatsapp: '916382142578', email: 'athanyanis@gmail.com', address: 'Tamil Nadu, India' },
     legal: { businessName: '', gstin: '', fssai: '', grievanceName: '', grievanceEmail: '', grievancePhone: '' },
     shipping: {
+      bookingMode: 'inherit', pickupLocation: '',
       freeShippingAbove: Number(process.env.FREE_SHIPPING_ABOVE || 999),
       shippingFee: Number(process.env.SHIPPING_FEE || 0),
       codEnabled: true,
@@ -36,6 +38,8 @@ function defaults() {
       showBlog: true,
       showFaq: true,
       showReels: true,
+      showVideos: true, showGallery: true, showMill: true, showPromise: true, showPress: true, showNewsFeature: true,
+      featuredStory: '', featuredVideo: '', productRows: null, promotionCopy: {}, promoSlides: null,
       gallery: [],        // empty = the photos built into the page
       reels: [],          // empty = the reels built into the page
     },
@@ -100,11 +104,13 @@ function pricingFrom(s) {
 function publicSettings(s) {
   return {
     storeName: s.storeName,
+    website: s.website,
     contact: s.contact,
     legal: { businessName: s.legal.businessName, gstin: s.legal.gstin, fssai: s.legal.fssai,
       grievanceName: s.legal.grievanceName, grievanceEmail: s.legal.grievanceEmail, grievancePhone: s.legal.grievancePhone },
     shipping: { ...pricingFrom(s), dispatchNote: s.shipping.dispatchNote },
     announcement: s.announcement.enabled ? s.announcement.items : [],
+    announcementEnabled: s.announcement.enabled,
     homepage: s.homepage,
     social: s.social,
     footer: s.footer,

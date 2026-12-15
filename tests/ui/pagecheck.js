@@ -3,7 +3,7 @@
 //   node pagecheck.js
 const { launch } = require('./lib');
 
-const PAGES = ['index', 'product.html?id=2', 'blog', 'news', 'wishlist', 'account', 'checkoutmyorderpage',
+const PAGES = ['index', 'product.html?id=2', 'collection', 'enquiry', 'news', 'wishlist', 'account', 'checkoutmyorderpage',
   'checkoutmyorderpage.html?page=orders', 'login', 'reset-password', 'privacy-policy', 'refund-policy', 'terms-and-conditions'];
 
 (async () => {
@@ -22,7 +22,7 @@ const PAGES = ['index', 'product.html?id=2', 'blog', 'news', 'wishlist', 'accoun
       const info = await page.evaluate(() => ({
         header: !!document.getElementById('siteHeader'),
         footer: !!document.getElementById('site-footer'),
-        headers: document.querySelectorAll('.nsh-nav').length,
+        headers: document.querySelectorAll('header#siteHeader').length,
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
         rawIcons: (document.body.innerText.match(/\[\[icon:[a-z0-9-]+\]\]/g) || []).length,
         qmarkPrices: (document.body.innerText.match(/\?\d{2,}/g) || []).length,

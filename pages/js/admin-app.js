@@ -36,7 +36,7 @@
   async function saveSettings(patch) {
     const e = clone(SETTINGS.effective);
     (function merge(t, s) { Object.keys(s).forEach(k => { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; merge(t[k], s[k]); } else t[k] = s[k]; }); })(e, patch);
-    const body = { storeName: e.storeName, contact: e.contact, legal: e.legal, shipping: e.shipping, announcement: e.announcement, homepage: e.homepage, social: e.social, footer: e.footer };
+    const body = { storeName: e.storeName, website: e.website, contact: e.contact, legal: e.legal, shipping: e.shipping, announcement: e.announcement, homepage: e.homepage, social: e.social, footer: e.footer };
     const r = await A.api('PUT', '/settings', body);
     SETTINGS = { effective: r.effective || e, saved: r.data || {} };
     return SETTINGS;
@@ -93,10 +93,10 @@
     const requestedRoute = location.hash;
     const p = PERIODS.some(x => x[0] === A.query().get('p')) ? A.query().get('p') : '30';
     const r = periodRange(p);
-    const [orders, prods, revs, st, custs, news, conn, queues] = await Promise.allSettled([
+    const [orders, prods, revs, st, custs, news, conn, queues, attention] = await Promise.allSettled([
       A.api('GET', '/orders?limit=2000'), A.load('products', true), A.load('reviews', true),
       loadSettings(true), A.load('customers', true), A.api('GET', '/news/admin/all'),
-      A.api('GET', '/settings/status'), A.api('GET', '/orders/admin/fulfillment')
+      A.api('GET', '/settings/status'), A.api('GET', '/orders/admin/fulfillment'), A.api('GET','/desk/attention')
     ]);
     if (location.hash !== requestedRoute) return;
     const ok = x => x.status === 'fulfilled';
@@ -105,7 +105,8 @@
     const O = orders.value.data || [], totalOrders = orders.value.total ?? O.length;
     const PR = prods.value, RV = revs.value, CU = custs.value;
     const inR = (x, a, b) => { const t = new Date(x).getTime(); return t >= a.getTime() && t < b.getTime() + 1; };
-    const counted = o => !['Cancelled', 'Refunded'].includes(o.orderStatus);
+    const activeOrder = o => !['Cancelled', 'Refunded'].includes(o.orderStatus);
+    const counted = o => activeOrder(o) && (o.isPaid || o.paymentMethod === 'COD');
     const cur = O.filter(o => inR(o.createdAt, r.start, r.end)), prev = O.filter(o => inR(o.createdAt, r.prevStart, r.prevEnd) && new Date(o.createdAt) < r.start);
     const sum = l => l.filter(counted).reduce((n, o) => n + (o.totalPrice || 0), 0);
     const cnt = l => l.filter(counted).length;
@@ -115,7 +116,7 @@
 
     // to do (not tied to the period)
     const stages = ok(queues) && Array.isArray(queues.value.data) ? queues.value.data : null;
-    const awaitingPay = O.filter(o => !o.isPaid && o.paymentMethod !== 'COD' && counted(o)).length;
+    const awaitingPay = O.filter(o => !o.isPaid && o.paymentMethod !== 'COD' && activeOrder(o)).length;
     const shipErr = O.filter(o => o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)).length;
     const watch = [];
     PR.filter(isLive).forEach(pp => (pp.sizes || []).forEach(z => { if (z.active === false || z.stock == null) return; if (z.stock <= lowAt(pp)) watch.push([pp, z]); }));
@@ -123,7 +124,11 @@
     const noReply = RV.filter(x => !(x.reply && x.reply.text) && x.isApproved !== false).length;
     const legal = (ok(st) && st.value.effective.legal) || {};
     setCounts(stages && stages.reduce((sum, stage) => sum + stage.count, 0), watch.length, noReply);
+    const pending = ok(attention) ? attention.value.data || {} : {};
     const todo = [
+      [pending.refunds, 'Refunds to send', 'Cancelled orders with a recorded payment', '#/orders?tab=refunds', 't-red', 'card'],
+      [pending.cancellations, 'Courier cancellations failed', 'Retry the cancellation in the order', '#/orders?tab=courier', 't-red', 'truck'],
+      [pending.enquiries, 'New enquiries', 'Open the inbox and reply', '#/enquiries?tab=New', 't-blue', 'msg'],
       [shipErr, 'Shipment bookings failed', 'Open them to retry or ship by hand', '#/orders?tab=problem', 't-red', 'alert'],
       [awaitingPay, 'Online payments not received', 'Prepaid orders without a confirmed payment', '#/orders?tab=unpaid', 't-red', 'card'],
       [outN, 'Sizes sold out', 'Customers cannot buy these until you add stock', '#/inventory?tab=out', 't-red', 'stock'],
@@ -132,7 +137,7 @@
     ].filter(t => t[0] > 0);
     if (ok(st) && !legal.fssai) todo.push(['', 'Add your FSSAI licence number', 'Food sellers in India show it on the site and on packs', '#/settings?s=legal', 't-gold', 'gear']);
     const cs = ok(conn) ? conn.value.data || {} : null;
-    if (cs && !(cs.payments || {}).razorpay) todo.unshift(['', 'Online payments are not set up', 'Customers can only pay cash on delivery until Razorpay is connected', '#/settings?s=connections', 't-red', 'card']);
+    if (cs && !(cs.payments || {}).razorpay) todo.unshift(['', 'Online payments are not set up', 'Connect Razorpay to accept payments at checkout', '#/settings?s=connections', 't-red', 'card']);
     else if (cs && (cs.payments || {}).mode === 'test') todo.unshift(['', 'Razorpay is in test mode', 'Payments are not real until you switch to live keys', '#/settings?s=connections', 't-amber', 'card']);
     if (cs && !(cs.email || {}).configured) todo.push(['', 'Order emails are not set up', 'Customers get no confirmation email yet', '#/settings?s=connections', 't-amber', 'msg']);
 
@@ -176,9 +181,12 @@
           esc(next.number || 'oldest order') + '</span>' + icon('right', 14) + '</a><small>Placed ' + esc(A.ago(next.createdAt)) + '</small>'
           : '<small>' + (stages ? 'No orders waiting' : 'Queue unavailable') + '</small>') + '</div>';
     }).join('');
+    const periods = ok(queues) && queues.value.sales;
+    const salesCards = periods ? '<div class="period-cards">' + [[1,'Today'],[7,'Last 7 days'],[30,'Last 30 days']].map(([days,label]) =>
+      '<div class="card card-b"><span class="muted">' + label + '</span><h2>' + rupee(periods['sales'+days]) + '</h2><small>' + A.plural(periods['orders'+days] || 0,'order') + '</small></div>').join('') + '</div>' : '';
     v.innerHTML = '<header class="overview-head"><div><p>' + esc(r.end.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })) +
       '</p><h1>Store overview</h1></div><div class="overview-actions"><a class="btn" href="#/inventory/reorder">' + icon('stock') +
-      'Plan restock</a><button class="btn" id="overviewRefresh" type="button">Refresh</button></div></header>' +
+      'Plan restock</a><a class="btn pri" href="#/products/new">+ Add product</a><button class="btn" id="overviewRefresh" type="button">Refresh</button></div></header>' + salesCards +
       '<section class="queue-panel" aria-labelledby="queueTitle"><div class="queue-intro"><h2 id="queueTitle">Order fulfillment</h2><p>Oldest order first in each stage.</p><a href="#/orders">All orders ' + icon('right', 14) + '</a></div>' + queueCards + '</section>' +
       '<h2 class="overview-section">Sales performance</h2>' +
       '<div class="period"><div class="seg" role="tablist" aria-label="Period">' + PERIODS.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (k === p) + '" class="' + (k === p ? 'on' : '') + '" data-p="' + k + '">' + l + '</button>').join('') + '</div><span class="muted">' + (p === 'today' ? 'Today so far, compared with yesterday' : shortDate(r.start) + ' – ' + shortDate(r.end) + ', compared with the ' + (p === '365' ? '12 months' : p + ' days') + ' before') + '</span>' + (totalOrders > O.length ? '<span class="muted">· based on the latest ' + O.length + ' orders</span>' : '') + '</div>' +
@@ -226,17 +234,20 @@
   A.route('orders', async (v, parts) => {
     if (parts[0]) return orderPage(v, parts[0]);
     const q = A.query();
-    v.innerHTML = A.head('Orders', 'Newest first. Click an order to confirm, pack, ship or print it.', '<button class="btn" type="button" id="oCsv">' + icon('dl') + 'Export</button>') + '<div id="oTable"></div>';
+    v.innerHTML = A.head('Orders', 'Newest first. Click an order to confirm, pack, ship or print it.', '<a class="btn pri" href="#/new-order">+ New order</a><button class="btn" type="button" id="oCsv">' + icon('dl') + 'Export</button>') + '<div id="oTable"></div>';
     const res = await A.api('GET', '/orders?limit=500');
     ORDERS = res.data || [];
     const total = res.total || ORDERS.length;
+    let loadedPage = 1;
     const T = A.table({
       el: $('#oTable'), rows: () => filterOrders(ORDERS), key: o => o._id, placeholder: 'Order number, customer, phone or city', perPage: 40, q: q.get('q') || '', tab: q.get('tab') || 'all',
       tools: '<select class="sel" id="oWhen" aria-label="Order date"><option value="">Any date</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option><option value="custom">Choose dates…</option></select>' +
         '<span id="oRange" hidden><input class="in" type="date" id="oFrom" aria-label="From"/> <span class="muted small">to</span> <input class="in" type="date" id="oTo" aria-label="To"/></span>' +
         '<select class="sel" id="oPay" aria-label="Payment"><option value="">Any payment</option><option value="online">Paid online</option><option value="cod">Cash on delivery</option></select><span class="small muted" id="oSum" style="margin-left:auto"></span>',
-      onDraw: list => { const el = $('#oSum'); if (!el) return; const live = list.filter(o => !['Cancelled', 'Refunded'].includes(o.orderStatus)); el.textContent = A.plural(list.length, 'order') + ' · ' + rupee(live.reduce((n, o) => n + (o.totalPrice || 0), 0)) + ' not counting cancelled'; },
-      tabs: [['all', 'All'], ['Pending', 'Placed', o => o.orderStatus === 'Pending'], ['Processing', 'Confirmed', o => o.orderStatus === 'Processing'], ['Packed', 'Packed', o => o.orderStatus === 'Packed'], ['Shipped', 'Shipped', o => o.orderStatus === 'Shipped'], ['Delivered', 'Delivered', o => o.orderStatus === 'Delivered'], ['Cancelled', 'Cancelled', o => o.orderStatus === 'Cancelled' || o.orderStatus === 'Refunded'], ['unpaid', 'Payment pending', o => !o.isPaid && o.paymentMethod !== 'COD' && !['Cancelled', 'Refunded'].includes(o.orderStatus)], ['problem', 'Shipping problem', o => !!o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)]],
+      onDraw: list => { const el = $('#oSum'); if (!el) return; const live = list.filter(o => !['Cancelled', 'Refunded'].includes(o.orderStatus) && (o.isPaid || o.paymentMethod === 'COD')); el.textContent = A.plural(list.length, 'order') + ' · ' + rupee(live.reduce((n, o) => n + (o.totalPrice || 0), 0)) + ' in active paid and COD orders'; },
+      tabs: [['all', 'All'], ['Pending', 'Placed', o => o.orderStatus === 'Pending'], ['Processing', 'Confirmed', o => o.orderStatus === 'Processing'], ['Packed', 'Packed', o => o.orderStatus === 'Packed'], ['Shipped', 'Shipped', o => o.orderStatus === 'Shipped'], ['Delivered', 'Delivered', o => o.orderStatus === 'Delivered'], ['Cancelled', 'Cancelled', o => o.orderStatus === 'Cancelled' || o.orderStatus === 'Refunded'], ['unpaid', 'Payment pending', o => !o.isPaid && o.paymentMethod !== 'COD' && !['Cancelled', 'Refunded'].includes(o.orderStatus)], ['refunds', 'Refund due', o => o.orderStatus === 'Cancelled' && o.isPaid],
+        ['courier', 'Courier cancellation', o => ['Cancelled','Refunded'].includes(o.orderStatus) && !!o.courierCancelError],
+        ['problem', 'Shipping problem', o => !!o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)]],
       search: (o, s) => [o.orderNumber, custName(o), o.user && o.user.email, o.shippingAddress && o.shippingAddress.phone, o.shippingAddress && o.shippingAddress.city, o.trackingNumber].some(x => String(x || '').toLowerCase().includes(s)),
       onOpen: o => A.go('#/orders/' + o._id), onState: s => A.setQuery({ tab: s.tab, q: s.q }),
       cols: [
@@ -256,7 +267,24 @@
       ],
       empty: '<div class="empty"><b>No orders yet</b>When customers order, they appear here.</div>',
     });
-    if (total > ORDERS.length) $('.ph-t p', v).textContent = 'Showing the latest ' + ORDERS.length + ' of ' + total + ' orders.';
+    if (total > ORDERS.length) {
+      const summary = $('.ph-t p',v);
+      const more = document.createElement('button');
+      more.className = 'btn'; more.type = 'button'; more.textContent = 'Load older orders';
+      $('.ph-acts',v).append(more);
+      const update = () => { summary.textContent = 'Search and export cover ' + ORDERS.length + ' of ' + total + ' orders.'; };
+      update();
+      more.onclick = async () => {
+        more.disabled = true;
+        try {
+          const response = await A.api('GET','/orders?limit=500&page=' + (loadedPage + 1));
+          if (!v.contains(more)) return;
+          const known = new Set(ORDERS.map(o => o._id));
+          ORDERS.push(...response.data.filter(o => !known.has(o._id))); loadedPage++;
+          T.draw(); update(); more.hidden = response.data.length < 500 || ORDERS.length >= total;
+        } catch (err) { A.toast(err.message,true); } finally { more.disabled = false; }
+      };
+    }
     const refilter = () => { $('#oRange').hidden = $('#oWhen').value !== 'custom'; T.state.page = 1; T.state.sel.clear(); T.draw(); };
     ['#oWhen', '#oPay', '#oFrom', '#oTo'].forEach(id => $(id).addEventListener('change', refilter));
     $('#oCsv').onclick = () => exportOrders(T.filtered());
@@ -264,7 +292,7 @@
       const ok = list.filter(o => from.includes(o.orderStatus));
       if (!ok.length) { A.toast('None of the selected orders can move to ' + ST[status][0].toLowerCase(), true); return false; }
       if (!await A.confirm(ST[status][0] + ' ' + A.plural(ok.length, 'order') + '?', ok.length < list.length ? (list.length - ok.length) + ' selected order(s) are at another step and will be left as they are.' : 'The customers can see the new status on their order page.', ST[status][0] + ' ' + A.plural(ok.length, 'order'))) return false;
-      await A.each(ok, async o => { await A.api('PUT', '/orders/' + o._id + '/status', { status }); o.orderStatus = status; }, ST[status][0]);
+      await A.each(ok, async o => { await A.api('PUT', '/orders/' + o._id + '/status', { status }); o.orderStatus = status; }, ST[status][0], 'order');
       T.draw();
     }
   }, 'Orders');
@@ -298,7 +326,7 @@
     const at = { Pending: o.createdAt, Delivered: o.deliveredAt };
     const idx = flow.indexOf(s);
     const steps = s === 'Cancelled' || s === 'Refunded'
-      ? '<div class="note-box">This order was ' + (s === 'Refunded' ? 'refunded' : 'cancelled') + (o.cancelledAt ? ' on ' + A.dateTime(o.cancelledAt) : '') + '.' + (o.cancellationReason ? ' Reason: ' + esc(o.cancellationReason) : '') + ' Stock was put back.</div>'
+      ? '<div class="note-box">This order was ' + (s === 'Refunded' ? 'marked refunded' : 'cancelled') + (o.cancelledAt ? ' on ' + A.dateTime(o.cancelledAt) : '') + '.' + (o.cancellationReason ? ' Reason: ' + esc(o.cancellationReason) : '') + (o.cancelledAt || s === 'Cancelled' ? ' Stock was put back.' : '') + '</div>'
       : '<div class="steps">' + flow.map((f, i) => '<div class="step' + (i <= idx ? ' done' : '') + (i === idx ? ' now' : '') + '">' + ST[f][0] + (at[f] && i <= idx ? '<small>' + A.date(at[f]) + '</small>' : '') + '</div>').join('') + '</div>';
     const rows = [['Items', n(o.itemsPrice)], ['Delivery', n(o.shippingPrice)]];
     if (n(o.taxPrice)) rows.push(['GST', n(o.taxPrice)]);
@@ -312,12 +340,16 @@
       ['#/orders', 'Orders']) +
       '<div class="split"><div>' +
       '<div class="card"><div class="card-b">' + steps + '</div></div>' +
-      (o.shippingError && open ? '<div class="card"><div class="card-b"><div class="note-box"><b>Shiprocket could not book this shipment.</b> ' + esc(o.shippingError) + '</div></div></div>' : '') +
+      (o.shippingError && open ? '<div class="card"><div class="card-b note-box"><b>' + (o.trackingNumber ? 'Courier assigned. Check pickup.' : 'Courier booking needs attention.') + '</b> ' + esc(o.shippingError) + '</div></div>' : '') +
+      (o.shiprocketOrderId && ['Cancelled','Refunded'].includes(s) ? '<div class="card card-b"><h2>Courier cancellation</h2>' + (o.courierCancelledAt ? 'Cancelled ' + A.dateTime(o.courierCancelledAt) : '<p>' + esc(o.courierCancelError || 'Awaiting confirmation from Shiprocket.') + '</p><button class="btn" id="retryCourierCancel">Retry courier cancellation</button>') + '</div>' : '') +
       '<div class="card"><div class="card-h"><h2>Items</h2><span class="sp"></span><small>' + A.plural(itemCount(o), 'item') + '</small></div><div class="card-b tight">' +
       (o.items || []).map(it => { const pid = it.product && (it.product._id || it.product); return '<div class="line-item"><img class="thumb lg" src="' + esc(A.thumb((it.product && it.product.images && it.product.images[0] && it.product.images[0].url) || it.image, 112)) + '" alt=""/><div style="flex:1;min-width:0">' + (pid ? '<a href="#/products/' + esc(pid) + '"><b>' + esc(it.name) + '</b></a>' : '<b>' + esc(it.name) + '</b>') + '<div class="q">' + esc(it.selectedQuantity || '') + (it.sku ? ' · ' + esc(it.sku) : '') + ' · ' + rupee(it.price) + ' × ' + esc(it.quantity) + '</div></div><b class="tab-nums">' + rupee(n(it.price) * n(it.quantity)) + '</b></div>'; }).join('') +
       '<div style="padding:10px 0 4px">' + rows.map(([k, x]) => '<div class="tot"><span class="muted">' + esc(k) + '</span><span class="tab-nums">' + (x < 0 ? '− ' + rupee(-x) : rupee(x)) + '</span></div>').join('') + '<div class="tot big"><span>Total</span><span class="tab-nums">' + rupee(o.totalPrice) + '</span></div></div></div>' +
       '<div class="card-f">' + payBadge(o) + '<span class="small muted">' + esc(o.paymentInfo && o.paymentInfo.id ? 'Payment ID ' + o.paymentInfo.id : '') + '</span><span style="flex:1"></span>' + (!o.isPaid && s !== 'Cancelled' ? '<button class="btn sm" type="button" id="oPaid">Mark payment received</button>' : '') + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Shipping</h2></div><div class="card-b">' + (o.trackingNumber ? '<dl class="kv"><dt>Courier</dt><dd>' + esc(o.courierService || '—') + '</dd><dt>AWB</dt><dd>' + esc(o.trackingNumber) + ' <button class="linkbtn small" type="button" data-copy="' + esc(o.trackingNumber) + '">Copy</button></dd>' + (/^https:\/\//.test(o.trackingUrl || '') ? '<dt>Tracking</dt><dd><a href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">Open tracking page</a></dd>' : '') + (o.shipmentStatus ? '<dt>Courier says</dt><dd>' + esc(o.shipmentStatus) + '</dd>' : '') + (o.estimatedDelivery ? '<dt>Expected</dt><dd>' + A.date(o.estimatedDelivery) + '</dd>' : '') + '</dl>' : '<p class="muted">' + (open ? 'Not shipped yet. Use Ship to book Shiprocket or enter the courier details yourself.' : 'No shipment details recorded.') + '</p>') +
+      '<div class="card"><div class="card-h"><h2>Shipping</h2>' +
+      (o.shiprocketShipmentId && o.trackingNumber && !['Cancelled','Refunded'].includes(s) ? '<button class="btn sm" id="getLabel" type="button">Get label</button>' : '') +
+      (o.trackingNumber && (open || s === 'Shipped') ? '<button class="btn sm" type="button" id="refreshScans">Refresh tracking</button>' : '') +
+      '</div><div class="card-b">' + (o.trackingNumber ? '<dl class="kv"><dt>Courier</dt><dd>' + esc(o.courierService || '—') + '</dd><dt>AWB</dt><dd>' + esc(o.trackingNumber) + ' <button class="linkbtn small" type="button" data-copy="' + esc(o.trackingNumber) + '">Copy</button></dd>' + (/^https:\/\//.test(o.trackingUrl || '') ? '<dt>Tracking</dt><dd><a href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">Open tracking page</a></dd>' : '') + (o.shipmentStatus ? '<dt>Courier says</dt><dd>' + esc(o.shipmentStatus) + '</dd>' : '') + (o.estimatedDelivery ? '<dt>Expected</dt><dd>' + A.date(o.estimatedDelivery) + '</dd>' : '') + '</dl>' : '<p class="muted">' + (open ? 'Not shipped yet. Use Ship to book Shiprocket or enter the courier details yourself.' : 'No shipment details recorded.') + '</p>') +
       (events.length ? '<div class="feed" style="margin-top:14px">' + events.slice(0, 12).map(e => '<div><b>' + esc(e.activity || e.status || '') + '</b><small>' + esc([e.location, A.dateTime(e.at)].filter(Boolean).join(' · ')) + '</small></div>').join('') + '</div>' : '') + '</div></div>' +
       '</div><aside>' +
       '<div class="card"><div class="card-h"><h2>Customer</h2></div><div class="card-b"><b>' + esc(u.name || a.fullName || 'Guest') + '</b><div class="small muted" style="line-height:1.7">' + esc(u.email || a.email || '') + '<br>' + esc(u.phone || a.phone || '') + '</div>' +
@@ -327,7 +359,7 @@
       '<div class="card"><div class="card-b" style="display:flex;flex-direction:column;gap:8px">' +
       (open || s === 'Shipped' ? '<button class="btn red" type="button" id="oCancel">Cancel order</button>' : '') +
       ((s === 'Cancelled' || s === 'Delivered') && o.isPaid ? '<button class="btn" type="button" id="oRefund">Mark refunded</button>' : '') +
-      '<p class="hint">Cancelling puts the stock back and releases a Shiprocket booking. Mark refunded after the money has reached the customer.</p></div></div>' +
+      '<p class="hint">Cancelling returns stock and requests courier cancellation. Mark refunded after the money has reached the customer.</p></div></div>' +
       '</aside></div>';
     const setS = async (status, extra, msg) => { await A.api('PUT', '/orders/' + o._id + '/status', Object.assign({ status }, extra || {})); A.toast(msg || 'Order updated'); A.refresh(); };
     v.onclick = e => { const c = e.target.closest('[data-copy]'); if (c) navigator.clipboard.writeText(c.dataset.copy).then(() => A.toast('Copied')); };
@@ -336,8 +368,34 @@
     if ($('#oNext')) $('#oNext').onclick = async e => { e.target.classList.add('busy'); try { await setS(next[0], null, 'Order ' + ST[next[0]][0].toLowerCase()); } catch (er) { A.toast(er.message, true); e.target.classList.remove('busy'); } };
     if ($('#oPaid')) $('#oPaid').onclick = async () => { if (await A.confirm('Mark payment received?', 'Do this when the money for ' + esc(o.orderNumber) + ' has reached your account.', 'Mark paid')) setS(s, { isPaid: true }, 'Payment recorded').catch(er => A.toast(er.message, true)); };
     $('#oNoteSave').onclick = () => A.api('PUT', '/orders/' + o._id + '/status', { status: s, notes: $('#oNote').value }).then(() => A.toast('Note saved'), er => A.toast(er.message, true));
-    if ($('#oCancel')) $('#oCancel').onclick = async () => { if (await A.confirm('Cancel ' + esc(o.orderNumber) + '?', 'Stock goes back on the shelf and any courier booking is released. If the customer paid online, refund them in Razorpay and then mark the order refunded.', 'Cancel order', true)) setS('Cancelled', null, 'Order cancelled').catch(er => A.toast(er.message, true)); };
+    if ($('#oCancel')) $('#oCancel').onclick = async () => { if (await A.confirm('Cancel ' + esc(o.orderNumber) + '?', 'Stock returns to the shelf and a courier cancellation is requested. Return any payment through its original payment method before marking the order refunded.', 'Cancel order', true)) setS('Cancelled', null, 'Order cancelled').catch(er => A.toast(er.message, true)); };
     if ($('#oRefund')) $('#oRefund').onclick = async () => { if (await A.confirm('Mark as refunded?', 'Only after the money has gone back to the customer.', 'Mark refunded')) setS('Refunded', null, 'Marked refunded').catch(er => A.toast(er.message, true)); };
+    if ($('#getLabel')) $('#getLabel').onclick = async ev => {
+      const button = ev.currentTarget;
+      button.disabled = true; button.textContent = 'Getting label…';
+      try {
+        const data = await A.api('POST', '/shipping/' + o._id + '/label', null, { timeout:45000 });
+        if (!/^https:\/\//i.test(data.url)) throw new Error('Check the booking and try again.');
+        const link = document.createElement('a');
+        link.href = data.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.className = 'btn sm pri'; link.textContent = 'Open label';
+        button.replaceWith(link);
+      } catch (err) {
+        button.disabled = false; button.textContent = 'Retry label'; A.toast(err.message,true);
+      }
+    };
+    if ($('#refreshScans')) $('#refreshScans').onclick = async ev => {
+      const button = ev.currentTarget; button.disabled = true;
+      try {
+        await A.api('POST', '/shipping/' + o._id + '/refresh', null, { timeout:45000 });
+        A.refresh(); A.toast('Courier tracking updated.');
+      } catch (err) { A.toast(err.message,true); } finally { button.disabled = false; }
+    };
+    if ($('#retryCourierCancel')) $('#retryCourierCancel').onclick = async ev => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { await A.api('POST','/shipping/' + o._id + '/cancel'); A.refresh(); }
+      catch (err) { A.toast(err.message,true); } finally { b.disabled = false; }
+    };
     if ($('#oShip')) $('#oShip').onclick = () => shipDrawer(o, setS);
   }
 
@@ -349,12 +407,12 @@
       '<div class="field full"><label for="sU">Tracking link</label><input class="in" id="sU" placeholder="https://…" value="' + esc(o.trackingUrl || '') + '"/></div>' +
       '<div class="field"><label for="sE">Expected delivery</label><input class="in" type="date" id="sE"/></div></div></div></div></div>',
       '<button class="btn" type="button" data-close>Close</button><button class="btn pri" type="button" id="sGo">Mark shipped</button>');
-    $('#srBtn').onclick = async e => { const b = e.target.closest('button'); b.classList.add('busy'); try { await A.api('POST', '/shipping/' + o._id + '/ship', null, { timeout: 45000 }); A.toast('Shipment booked'); A.closeDrawer(); A.refresh(); } catch (er) { A.toast(er.message, true); b.classList.remove('busy'); } };
+    $('#srBtn').onclick = async e => { const b = e.target.closest('button'); b.classList.add('busy'); if (b.disabled) return; b.disabled = true; try { const result = await A.api('POST', '/shipping/' + o._id + '/ship', null, { timeout: 45000 }); A.toast(result.message || ('Shipment booked' + (result.data?.awb ? ' · AWB ' + result.data.awb : ''))); A.closeDrawer(); A.refresh(); } catch (er) { A.toast(er.message, true); b.classList.remove('busy'); b.disabled = false; } };
     $('#sGo').onclick = async () => {
       const awb = $('#sA').value.trim(), courier = $('#sC').value.trim(), url = $('#sU').value.trim();
       if (!awb || !courier) { A.toast('Enter the courier and the AWB number from the courier receipt', true); return; }
       if (url && !/^https:\/\//i.test(url)) { A.toast('The tracking link must start with https://', true); return; }
-      try { A.closeDrawer(); await setS('Shipped', { trackingNumber: awb, courierService: courier, trackingUrl: url, estimatedDelivery: $('#sE').value || undefined }, 'Marked shipped'); } catch (er) { A.toast(er.message, true); }
+      const eta = $('#sE').value || undefined; try { A.closeDrawer(); await setS('Shipped', { trackingNumber: awb, courierService: courier, trackingUrl: url, estimatedDelivery: eta }, 'Marked shipped'); } catch (er) { A.toast(er.message, true); }
     };
   }
 
@@ -396,6 +454,7 @@
         { k: 'cat', label: 'Category', cls: 'hide-sm', sort: p => catName(p.category), html: p => '<span class="small">' + esc(catName(p.category)) + '</span>' },
         { k: 'price', label: 'Price', sort: p => p.price || 0, html: p => '<span class="small tab-nums">' + priceRange(p) + '</span><div class="muted small">' + A.plural((p.sizes || []).filter(z => z.active !== false).length, 'size') + '</div>' },
         { k: 'stock', label: 'Stock', num: true, sort: p => totalStock(p) == null ? 1e9 : totalStock(p), html: p => { const t = totalStock(p); return soldOut(p) ? '<span class="badge b-red">Sold out</span>' : t == null ? '<span class="muted small">Not counted</span>' : (isLow(p) ? '<span class="badge b-amber">' + t + ' left</span>' : '<b>' + t + '</b>'); } },
+        { k:'actions', label:'Actions', html:p => '<button class="btn sm" type="button" data-copy-product="' + esc(p._id) + '">Copy</button> <a class="btn sm" href="#/products/' + esc(p._id) + '">Edit</a>' },
       ],
       bulk: [
         ['Show on shop', list => bulkPut(list, { isActive: true }, 'Shown')],
@@ -405,8 +464,12 @@
       ],
       empty: '<div class="empty"><b>No products yet</b>Add your first product with photos, sizes and prices.<br><a class="btn pri" href="#/products/new">Add product</a></div>',
     });
+    $('#pTable').addEventListener('click', e => {
+      const copy = e.target.closest('[data-copy-product]');
+      if (copy) copyProduct(PR.find(p => p._id === copy.dataset.copyProduct));
+    });
     $('#pCat').onchange = () => { T.state.page = 1; T.state.sel.clear(); T.draw(); };
-    async function bulkPut(list, body, verb) { await A.each(list, async p => { await A.api('PUT', '/products/' + p._id, body); Object.assign(p, body); }, verb); A.forget('products'); T.draw(); }
+    async function bulkPut(list, body, verb) { await A.each(list, async p => { await A.api('PUT', '/products/' + p._id, body); Object.assign(p, body); }, verb, 'product'); A.forget('products'); T.draw(); }
     $('#pCsv').onclick = () => A.csv('products', ['Shop no.', 'Name', 'Category', 'On shop', 'Featured', 'Size', 'Code', 'Price', 'MRP', 'Stock', 'Size on'], PR.flatMap(p => (p.sizes && p.sizes.length ? p.sizes : [{}]).map(z => [p.legacyId || '', p.name, catName(p.category), isLive(p) ? 'yes' : 'no', p.isFeatured ? 'yes' : 'no', z.label || '', z.sku || '', z.price != null ? z.price : p.price, z.mrp || '', z.stock == null ? '' : z.stock, z.active === false ? 'no' : 'yes'])));
   }, 'Products');
 
@@ -523,11 +586,12 @@
       } catch (er) { A.toast(er.message, true); }
     }
     if ($('#pDel')) $('#pDel').onclick = async () => { if (!await A.confirm('Delete ' + esc(P.name) + '?', 'It disappears from the shop for good. Past orders keep their details.', 'Delete product', true)) return; try { await A.api('DELETE', '/products/' + id); A.forget('products'); A.setDirty(null); A.toast('Product deleted'); A.go('#/products'); } catch (er) { A.toast(er.message, true); } };
-    if ($('#pDup')) $('#pDup').onclick = () => {
-      const c = clone(orig); ['_id', 'legacyId', 'slug', 'sku', 'rating', 'numReviews', 'reviews', 'createdAt', 'updatedAt', '__v'].forEach(k => delete c[k]);
-      c.name = orig.name + ' (copy)'; c.isActive = false; c.sizes = (c.sizes || []).map(z => ({ label: z.label, price: z.price, mrp: z.mrp, stock: z.stock, active: z.active }));
-      A._draft = c; A.go('#/products/new'); A.toast('This copy stays hidden until you switch on “Show on the shop”.');
-    };
+    if ($('#pDup')) $('#pDup').onclick = () => copyProduct(orig);
+  }
+  function copyProduct(orig) {
+    const c = clone(orig); ['_id', 'legacyId', 'slug', 'sku', 'rating', 'numReviews', 'reviews', 'createdAt', 'updatedAt', '__v'].forEach(k => delete c[k]);
+    c.name = orig.name + ' (copy)'; c.isActive = false; c.sizes = (c.sizes || []).map(z => ({ label: z.label, price: z.price, mrp: z.mrp, stock: z.stock, active: z.active }));
+    A._draft = c; A.go('#/products/new'); A.toast('This copy stays hidden until you switch on “Show on the shop”.');
   }
 
   /* ═════════════════════ STOCK ═════════════════════ */
@@ -590,11 +654,17 @@
   A.route('inventory', async (v, parts) => {
     if (parts[0] === 'reorder') return reorderPlanner(v);
     const q = A.query();
-    v.innerHTML = A.head('Stock', 'Edit a shelf count, or select pack sizes to receive a delivery.', '<a class="btn pri" href="#/inventory/reorder">' + icon('stock') + 'Plan restock</a><button class="btn" type="button" id="iCsv">' + icon('dl') + 'Export</button>') + '<div id="iTable"></div><p class="hint" style="margin-top:12px">Orders deduct packs and cancellations return them. Leave a count empty to stop tracking that size.</p>';
+    v.innerHTML = A.head('Stock', 'Edit a shelf count, or select pack sizes to receive a delivery.', '<a class="btn pri" href="#/inventory/reorder">' + icon('stock') + 'Plan restock</a><button class="btn" type="button" id="iCsv">' + icon('dl') + 'Export</button>') + '<div class="period-cards" id="stockTotals" aria-live="polite"></div><div id="iTable"></div><p class="hint" style="margin-top:12px">Orders deduct packs and cancellations return them. Leave a count empty to stop tracking that size.</p>';
     const PR = await A.load('products', true);
     const R = []; PR.forEach(p => (p.sizes || []).forEach(z => R.push({ p, z, k: p._id + '|' + (z.sku || z.label) })));
     const state = r => r.z.stock == null ? 'none' : r.z.stock <= 0 ? 'out' : r.z.stock <= lowAt(r.p) ? 'low' : 'ok';
     const T = A.table({
+      onDraw: () => {
+        const live = R.filter(r => isLive(r.p) && r.z.active !== false);
+        const packs = live.reduce((sum,r) => sum + Math.max(0,Number(r.z.stock) || 0), 0);
+        $('#stockTotals',v).innerHTML = [['Packs ready to sell',packs],['Pack sizes running low',live.filter(r => state(r) === 'low').length],['Pack sizes sold out',live.filter(r => state(r) === 'out').length]]
+          .map(([label,value]) => '<div class="card card-b"><span class="muted">' + label + '</span><h2>' + value.toLocaleString('en-IN') + '</h2></div>').join('');
+      },
       el: $('#iTable'), rows: () => R, key: r => r.k, placeholder: 'Search product or size code', perPage: 60, tab: q.get('tab') || 'all',
       tabs: [['all', 'All sizes'], ['low', 'Running low', r => state(r) === 'low'], ['out', 'Sold out', r => state(r) === 'out'], ['none', 'Not counted', r => state(r) === 'none'], ['hidden', 'Hidden products', r => !isLive(r.p)]],
       search: (r, s) => String(r.p.name).toLowerCase().includes(s) || String(r.z.sku || '').toLowerCase().includes(s) || String(r.z.label).toLowerCase().includes(s),
@@ -608,8 +678,8 @@
       ],
       bulk: [
         ['Receive delivery', receiveDelivery],
-        ['Set stock', async list => { const n = await A.ask('Set stock for ' + A.plural(list.length, 'size'), 'How many are on the shelf for each selected size?', '', 'Set stock'); if (n === null) return false; if (!/^\d+$/.test(n.trim())) { A.toast('Enter a whole number, 0 or more', true); return false; } await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: Number(n) }), 'Stock set'); T.draw(); }],
-        ['Stop counting', async list => { await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: null }), 'No longer counted'); T.draw(); }],
+        ['Set stock', async list => { const n = await A.ask('Set stock for ' + A.plural(list.length, 'size'), 'How many are on the shelf for each selected size?', '', 'Set stock'); if (n === null) return false; if (!/^\d+$/.test(n.trim())) { A.toast('Enter a whole number, 0 or more', true); return false; } await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: Number(n) }), 'updated', 'size'); T.draw(); }],
+        ['Stop counting', async list => { await A.each(list.filter(r => r.z.sku), r => setStock(r, { stock: null }), 'no longer counted', 'size'); T.draw(); }],
       ],
       empty: '<div class="empty"><b>No sizes yet</b>Add sizes to your products first.</div>',
     });
@@ -830,11 +900,58 @@
   }, 'Reviews');
 
   /* ═════════════════════ HOME PAGE CONTENT ═════════════════════ */
+  const websiteTabs = [['home','Homepage'],['faq','FAQs'],['testimonials','Testimonials'],['pages','Page text'],['menu','Menus'],['seo','SEO & sharing'],['brand','Brand look']];
+  function websiteNav(tab) {
+    return '<nav class="website-tabs" aria-label="Website settings">' + websiteTabs.map(([k,label]) =>
+      '<a class="' + (k === tab ? 'on' : '') + '" href="#/homepage' + (k === 'home' ? '' : '?tab=' + k) + '">' + label + '</a>').join('') +
+      '<a href="#/settings">Contact</a><a href="#/settings?s=delivery">Shipping &amp; payment</a><a href="#/settings?s=legal">Business &amp; legal</a><a href="#/settings?s=social">Footer</a></nav>';
+  }
+  async function websiteEditor(v, tab) {
+    const settings = await loadSettings(true), web = settings.effective.website || {};
+    const lists = { menu:['label','Link label','href','Destination',12], faq:['question','Question','answer','Answer',30], testimonials:['name','Customer name','quote','Testimonial',16] };
+    const spec = lists[tab];
+    let form = '';
+    if (spec) form = '<div id="webRows"></div><button id="webAdd" class="btn sm" type="button">Add row</button>' +
+      (tab === 'faq' ? '<p class="hint">An empty list uses the original farm FAQs. Hide the FAQ section under Homepage to remove it.</p>' : '');
+    if (tab === 'brand') form = field('website.logo','Store logo URL',{full:true,max:600}) + field('website.accent','Store accent colour',{ph:'#24583b',max:7});
+    if (tab === 'seo') form = field('website.seoTitle','Homepage title',{max:100}) + field('website.seoDescription','Homepage description',{area:true,full:true,max:300}) + field('website.shareImage','Sharing image URL',{full:true,max:600});
+    if (tab === 'pages') form = [['privacy','Privacy policy'],['refunds','Refund policy'],['terms','Terms and conditions']].map(([k,l]) =>
+      field('website.' + k,l,{full:true,area:true,rows:6,max:30000,hint:'Enter paragraphs separated by blank lines. Leave empty to use the original page.'})).join('');
+    v.innerHTML = A.head('Website','','<a class="btn" target="_blank" rel="noopener" href="index.html">View website ↗</a>') + websiteNav(tab) +
+      '<div class="card"><div class="card-h"><h2>' + websiteTabs.find(t=>t[0]===tab)[1] + '</h2></div><div class="card-b ' + (spec?'stack':'form') + '" id="siteFields">' + form + '</div>' +
+      '<div class="card-f"><button class="btn" id="siteDiscard">Discard edits</button><button class="btn pri" id="sitePublish">Save &amp; publish</button></div></div>';
+    const root = $('#siteFields',v);
+    const actions = { save, discard:()=>{ A.setDirty(null); A.refresh(); } };
+    fill(root,settings.effective); watch(root,actions);
+    if (spec) {
+      const rows = $('#webRows',root);
+      function add(value = {}) {
+        const row = document.createElement('div'); row.className='hrow promo-slide';
+        row.innerHTML = '<div class="form"><label class="field">' + spec[1] + '<input class="in" data-key="' + spec[0] + '" maxlength="160"/></label><label class="field">' + spec[3] +
+          '<textarea class="in" data-key="' + spec[2] + '" maxlength="' + (tab==='menu'?300:tab==='faq'?1000:600) + '"></textarea></label></div><button class="btn sm" type="button">Remove</button>';
+        $$('[data-key]',row).forEach(el=>el.value=value[el.dataset.key] || '');
+        $('button',row).onclick=()=>{row.remove(); A.setDirty(actions);}; rows.append(row);
+      }
+      (web[tab] || []).forEach(add);
+      $('#webAdd',root).onclick=()=>{if(rows.children.length>=spec[4])return A.toast('This list holds up to '+spec[4]+' rows.',true);add();A.setDirty(actions);};
+    }
+    async function save() {
+      const patch=collect(root);
+      if(spec) patch.website={ [tab]: $$('.hrow',root).map(el=>Object.fromEntries($$('[data-key]',el).map(input=>[input.dataset.key,input.value.trim()]))) };
+      if(tab==='faq' && !patch.website.faq.length)patch.website.faq=null;
+      try { await saveSettings(patch); A.setDirty(null); A.toast(websiteTabs.find(t=>t[0]===tab)[1]+' saved.'); } catch(err){A.toast(err.message,true);}
+    }
+    $('#sitePublish',v).onclick=save; $('#siteDiscard',v).onclick=actions.discard;
+  }
   A.route('homepage', async v => {
-    const [S, PR] = await Promise.all([loadSettings(true), A.load('products').catch(() => [])]);
+    const tab = A.query().get('tab');
+    if (tab && tab !== 'home' && websiteTabs.some(t => t[0] === tab)) return websiteEditor(v,tab);
+    const [S, PR, feed] = await Promise.all([loadSettings(true), A.load('products').catch(() => []), NanseiPromotions.news()]);
     const e = S.effective, hp = e.homepage || {};
+    const storyOptions = [['', 'Automatic · pinned or latest published story'], ...feed.stories.map(s => [s.id, s.title])];
+    if (hp.featuredStory && !feed.stories.some(s => s.id === hp.featuredStory)) storyOptions.push([hp.featuredStory, 'Previously selected story (currently unavailable)']);
     v.classList.add('narrow');
-    v.innerHTML = A.head('Home page', 'What visitors see first. Changes reach the shop within a minute of saving.', '<a class="btn" href="index.html" target="_blank" rel="noopener">' + icon('ext') + 'Preview home page</a>') +
+    v.innerHTML = A.head('Website', '', '<a class="btn" href="index.html" target="_blank" rel="noopener">' + icon('ext') + 'View this page</a>') + websiteNav('home') +
       '<div id="hf">' +
       '<div class="card"><div class="card-h"><h2>Hero</h2><span class="sp"></span>' + sw('homepage.showHero', 'Show') + '</div><div class="card-b form">' +
       field('homepage.heroEyebrow', 'Small line above the title', { max: 80 }) + field('homepage.heroCtaText', 'Button text', { max: 50 }) +
@@ -844,12 +961,28 @@
       field('homepage.heroMediaType', 'Background', { options: [['video', 'Video'], ['image', 'Photo']] }) +
       '<div class="field"><label for="f-homepage.heroMediaUrl">Background link</label><div style="display:flex;gap:6px"><input class="in" data-f="homepage.heroMediaUrl" id="f-homepage.heroMediaUrl" maxlength="500" style="flex:1" placeholder="https://…"/><button class="btn" type="button" id="heroPick">Choose photo</button></div><p class="hint">A photo from your library, or a direct https:// link to an .mp4 video.</p></div>' +
       '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Sections</h2></div><div class="card-b grid g2">' + sw('homepage.showCategories', 'Shop by category') + sw('homepage.showProducts', 'Product rows') + sw('homepage.showBlog', 'News from the farm') + sw('homepage.showFaq', 'Questions and answers') + sw('homepage.showReels', 'Farm reels that slide in') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Promotional slides after the hero</h2></div><div class="card-b"><div id="slideRows"></div><button class="btn sm" type="button" id="slideAdd">Add slide</button></div></div>' +
+      '<div class="card"><div class="card-h"><h2>Featured news</h2><span class="sp"></span><a href="#/news">Manage stories</a></div><div class="card-b form">' +
+      field('homepage.featuredStory', 'Lead story on Home and News', { options: storyOptions, full: true }) +
+      sw('homepage.showNewsFeature', 'Show the featured story on the News page') + sw('homepage.showPress', 'Show press coverage on Home and News') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Homepage sections</h2></div><div class="card-b stack">' +
+      NanseiPromotions.sections.map(([key, label, , flag, title, description]) => '<div>' + sw('homepage.' + flag, label) +
+        (title ? '<details><summary>Edit section text</summary><div class="form">' +
+        field('homepage.promotionCopy.' + key + 'Title', label + ' heading', { max: 120, ph: 'Use original heading' }) +
+        (description ? field('homepage.promotionCopy.' + key + 'Description', 'Introduction', { max: 300, ph: 'Use original introduction' }) : '') + '</div></details>' : '') + '</div>').join('') +
+      sw('homepage.showReels', 'Farm reels that slide in') +
+      field('homepage.featuredVideo', 'Featured video on Home and News', { options: [['', 'Default video'], ...NanseiVideos.list.map(v => [v.id, v.title])] }) + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Promoted product rows</h2><span class="sp"></span><a href="#/products">Manage products</a></div><div class="card-b"><div id="collectionRows"></div></div></div>' +
       '<div class="card"><div class="card-h"><h2>Announcement bar</h2><span class="sp"></span>' + sw('announcement.enabled', 'Show') + '</div><div class="card-b"><div id="annRows"></div><button class="btn sm" type="button" id="annAdd">' + icon('plus') + 'Add a line</button><p class="hint">Lines rotate every few seconds. While empty, the bar shows your free-delivery amount. Codes only work once you create them under Coupons.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Moments from our farm</h2><span class="sp"></span><button class="btn sm" type="button" id="galLib">' + icon('image') + 'Add photos</button></div><div class="card-b"><div id="galRows"></div><p class="hint">Shown in this order. While the list is empty the home page keeps its built-in farm photos.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Farm reels</h2><span class="sp"></span><button class="btn sm" type="button" id="reelAdd">' + icon('plus') + 'Add a reel</button></div><div class="card-b"><div id="reelRows"></div><p class="hint">Short upright videos. Paste a direct https:// link to an .mp4 file; under 15 MB plays smoothly on phones. While empty, the built-in reels are shown.</p></div></div>' +
       '</div>';
     const root = $('#hf');
+    $$('.card', root).forEach(card => {
+      const h = $('h2', card), details = document.createElement('details'), summary = document.createElement('summary');
+      summary.textContent=h.textContent; h.remove(); details.className='site-editor'; card.before(details); details.append(summary,card);
+    });
+    root.insertAdjacentHTML('afterend','<div class="card-f"><button id="siteDiscard" class="btn">Discard edits</button><button id="sitePublish" class="btn pri">Save &amp; publish</button></div>');
     fill(root, e);
     const acts = '<div class="hacts"><button class="btn xs icon ghost" type="button" data-mv="-1" aria-label="Move up">' + icon('up', 14) + '</button><button class="btn xs icon ghost" type="button" data-mv="1" aria-label="Move down">' + icon('down', 14) + '</button><button class="btn xs icon ghost" type="button" data-rm aria-label="Remove">' + icon('x', 14) + '</button></div>';
     const annRow = i => { i = i || {}; return '<div class="hrow" style="grid-template-columns:minmax(0,1fr) auto"><div class="hf"><input class="in" data-k="text" maxlength="140" placeholder="Free delivery on orders above ₹999" value="' + esc(i.text || '') + '" aria-label="Text"/><input class="in" data-k="code" maxlength="30" placeholder="Code (optional)" value="' + esc(i.code || '') + '" aria-label="Code"/><input class="in" data-k="link" maxlength="300" placeholder="Link (optional)" value="' + esc(i.link || '') + '" aria-label="Link"/></div>' + acts + '</div>'; };
@@ -861,6 +994,7 @@
     $('#reelRows').innerHTML = (hp.reels || []).map(reelRow).join('');
     const H = { save, discard: () => { A.setDirty(null); A.refresh(); } };
     watch(root, H);
+    $('#sitePublish',v).onclick=save; $('#siteDiscard',v).onclick=H.discard;
     root.addEventListener('click', async ev => {
       const row = ev.target.closest('.hrow');
       if (ev.target.closest('[data-rm]')) { row.remove(); A.setDirty(H); return; }
@@ -873,8 +1007,32 @@
     $('#reelAdd').onclick = () => { $('#reelRows').insertAdjacentHTML('beforeend', reelRow()); A.setDirty(H); };
     $('#heroPick').onclick = async () => { const us = await A.pickPhotos(false); if (!us.length) return; $('[data-f="homepage.heroMediaUrl"]').value = us[0]; $('[data-f="homepage.heroMediaType"]').value = 'image'; A.setDirty(H); };
     const rows = id => $$('#' + id + ' .hrow').map(r => { const o = {}; $$('[data-k]', r).forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; });
+    const slideRow = (s = {}) => {
+      const input = (k, label, max) => '<label class="field">' + label + '<input class="in" data-k="' + k + '" maxlength="' + max + '" value="' + esc(s[k] || '') + '"/></label>';
+      return '<div class="hrow promo-slide"><div class="form">' + input('title', 'Headline', 120) + input('eyebrow', 'Small heading', 80) +
+        input('description', 'Description', 300) + input('button', 'Button text', 50) + input('href', 'Button link', 300) +
+        '<label class="field">Background type<select class="sel" data-k="mediaType"><option value="image">Photo</option><option value="video"' +
+        (s.mediaType === 'video' ? ' selected' : '') + '>Video</option></select></label>' + input('media', 'Background URL', 600) + '</div>' + acts + '</div>';
+    };
+    $('#slideRows').innerHTML = (hp.promoSlides || NanseiPromotions.slides).map(slideRow).join('');
+    const collectionNames = new Map(NanseiPromotions.collections);
+    const enabledRows = hp.productRows || [...collectionNames.keys()];
+    $('#collectionRows').innerHTML = [...new Set([...enabledRows, ...collectionNames.keys()])].filter(k => collectionNames.has(k)).map(k =>
+      '<div class="hrow promo-slide" data-collection="' + esc(k) + '"><label class="check"><input type="checkbox"' +
+      (enabledRows.includes(k) ? ' checked' : '') + '/> ' + esc(collectionNames.get(k)) + '</label>' +
+      '<div class="hacts"><button type="button" class="btn xs" data-mv="-1" aria-label="Move up">↑</button><button type="button" class="btn xs" data-mv="1" aria-label="Move down">↓</button></div></div>').join('');
+    $('#slideAdd').onclick = () => {
+      if ($$('#slideRows .hrow').length >= 12) { A.toast('You can add up to 12 promotional slides.', true); return; }
+      $('#slideRows').insertAdjacentHTML('beforeend', slideRow());
+      $('#slideRows .hrow:last-child input').focus();
+      A.setDirty(H);
+    };
     async function save() {
       const x = collect(root);
+      x.homepage.promoSlides = rows('slideRows');
+      x.homepage.productRows = $$('#collectionRows [data-collection]').filter(el => $('input', el).checked).map(el => el.dataset.collection);
+      const incomplete = x.homepage.promoSlides.findIndex(s => !s.title || !!s.button !== !!s.href);
+      if (incomplete >= 0) { A.toast('Slide ' + (incomplete + 2) + ' needs a headline and a matching button label and link.', true); return; }
       x.announcement.items = rows('annRows').filter(i => i.text);
       x.homepage.gallery = rows('galRows').filter(g => g.image);
       x.homepage.reels = rows('reelRows').filter(r => r.video);
@@ -1022,12 +1180,12 @@
     rte.addEventListener('blur', () => { const s = window.getSelection(); if (s.rangeCount && rte.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); });
     $('#rteFile').onchange = async e => {
       const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
-      A.toast('Uploading photo…');
+      const photoButton = $('[data-c="image"]', f); photoButton.disabled = true;
       try {
         const m = await A.upload(fl);
         rte.focus(); if (savedRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
         exec('insertHTML', '<img src="' + esc(m.url) + '" alt="' + esc($('#f-title').value) + '"><p><br></p>');
-      } catch (er) { A.toast(er.message, true); }
+      } catch (er) { A.toast(er.message, true); } finally { photoButton.disabled = false; }
     };
     rte.addEventListener('paste', e => {
       const t = (e.clipboardData || window.clipboardData).getData('text/plain'); if (!t) return;
@@ -1104,7 +1262,7 @@
     v.innerHTML = A.head('Settings', S.saved && S.saved.updatedAt ? 'Last saved ' + A.dateTime(S.saved.updatedAt) : 'Not saved yet: the shop uses the values shown.', '<div class="seg">' + SECS.map(([k, l]) => '<button type="button" data-s="' + k + '" class="' + (k === sec ? 'on' : '') + '">' + l + '</button>').join('') + '</div>') +
       '<div id="sf">' +
       '<div class="card" data-sec="store"><div class="card-h"><h2>Store and contact</h2></div><div class="card-b form">' + field('storeName', 'Store name', { max: 80 }) + field('contact.email', 'Email', { type: 'email', max: 120 }) + field('contact.phone', 'Phone', { max: 20 }) + field('contact.whatsapp', 'WhatsApp number', { max: 20, ph: '91XXXXXXXXXX', hint: 'With the country code, digits only.' }) + field('contact.address', 'Address', { full: true, max: 300, hint: 'Shown in the footer and on invoices; the footer map uses it too.' }) + '</div></div>' +
-      '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
+      '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + '<label class="field">Shiprocket booking<select class="sel" data-f="shipping.bookingMode"><option value="inherit">Use server setting</option><option value="manual">Book each order manually</option><option value="automatic">Book automatically after checkout</option></select></label>' + field('shipping.pickupLocation','Shiprocket pickup location',{max:80,ph:'Use server pickup location',hint:'Use the pickup nickname registered in Shiprocket.'}) + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
       '<div class="card" data-sec="legal"><div class="card-h"><h2>Legal details</h2></div><div class="card-b form">' + field('legal.businessName', 'Registered business name', { max: 120 }) + field('legal.gstin', 'GSTIN', { max: 15 }) + field('legal.fssai', 'FSSAI licence number', { max: 20, hint: '14 digits. Shown in the footer.' }) + '<div></div>' + field('legal.grievanceName', 'Grievance officer', { max: 80 }) + field('legal.grievanceEmail', 'Grievance email', { type: 'email', max: 120 }) + field('legal.grievancePhone', 'Grievance phone', { max: 20 }) + '<div class="full"><p class="hint">India’s e-commerce rules ask online sellers to name a grievance officer and to acknowledge complaints within 48 hours.</p></div></div></div>' +
       '<div class="card" data-sec="social"><div class="card-h"><h2>Social links and footer</h2></div><div class="card-b form">' + field('social.instagram', 'Instagram', { max: 300, ph: 'https://instagram.com/…' }) + field('social.facebook', 'Facebook', { max: 300, ph: 'https://facebook.com/…' }) + field('social.youtube', 'YouTube', { max: 300, ph: 'https://youtube.com/…' }) + '<div></div>' + field('footer.about', 'Footer introduction', { full: true, area: true, rows: 3, max: 500 }) + '<div class="field full">' + sw('footer.showMap', 'Show the farm map in the footer') + '</div></div></div>' +
       '<div class="card" data-sec="connections"><div class="card-h"><h2>Connections</h2><span class="sp"></span><small>Read from the server</small></div><div class="card-b" id="connBody"><p class="muted">Checking…</p></div><div class="card-f"><span class="hint" style="margin:0">Keys are entered on the server (Render → Environment), never in this panel, so they do not pass through the browser.</span></div></div>' +
@@ -1118,7 +1276,7 @@
     const H = { save, discard: () => { A.setDirty(null); A.refresh(); } };
     watch(root, H);
     async function save() {
-      try { await saveSettings(collect(root)); A.setDirty(null); A.toast('Settings saved. The shop picks them up within a minute.'); }
+      try { await saveSettings(collect(root)); A.setDirty(null); A.toast('Store settings saved.'); A.api('GET','/settings/status').then(r => { if ($('#connBody',v)) drawConnections(r.data || {}); }).catch(() => {}); }
       catch (er) { A.toast(er.message, true); }
     }
   }, 'Settings');
@@ -1130,12 +1288,20 @@
     const hook = (set, path) => '<div class="small" style="margin-top:6px">Webhook ' + (set ? '<span class="badge b-green plain">secret set</span>' : '<span class="badge b-amber plain">secret not set</span>') + ' <code style="font-size:12px;background:var(--warm);padding:2px 6px;border-radius:5px;word-break:break-all">' + esc(base + path) + '</code> <button class="linkbtn small" type="button" data-copy="' + esc(base + path) + '">Copy</button></div>';
     const p = c.payments || {}, e = c.email || {}, s = c.shipping || {}, w = c.webhooks || {};
     $('#connBody').innerHTML = '<div class="stack">' +
-      '<div class="line-item"><i class="t-green" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('card', 18) + '</i><div style="flex:1;min-width:0"><b>Online payments · Razorpay</b><div class="q">' + (p.razorpay ? (p.mode === 'live' ? 'Live keys: real payments' : p.mode === 'test' ? 'Test keys: payments are not real' : 'Keys set') : 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server. Until then only cash on delivery works.') + '</div>' + (p.razorpay ? hook(p.webhook, w.razorpay) : '') + '</div>' + on(p.razorpay, p.razorpay && p.mode === 'test' ? 'Test mode' : null) + '</div>' +
+      '<div class="line-item"><i class="t-green" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('card', 18) + '</i><div style="flex:1;min-width:0"><b>Online payments · Razorpay</b><div class="q">' + (p.razorpay ? (p.mode === 'live' ? 'Live keys: real payments' : p.mode === 'test' ? 'Test keys: payments are not real' : 'Keys set') : 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server. Checkout needs these keys to accept payments.') + '</div>' + (p.razorpay ? hook(p.webhook, w.razorpay) : '') + '</div>' + on(p.razorpay, p.razorpay && p.mode === 'test' ? 'Test mode' : null) + '</div>' +
       '<div class="line-item"><i class="t-blue" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('msg', 18) + '</i><div style="flex:1;min-width:0"><b>Order emails · ' + esc(e.provider || 'Resend') + '</b><div class="q">' + (e.configured ? 'Sent from ' + esc(e.from || 'the default address') + (e.adminCopy ? ' · you get a copy of new orders' : '') : 'Set RESEND_API_KEY and EMAIL_FROM on the server. Customers get no confirmation email until then.') + '</div>' + (e.configured ? '<button class="btn sm" type="button" id="testMail" style="margin-top:8px">Send me a test email</button>' : '') + '</div>' + on(e.configured) + '</div>' +
-      '<div class="line-item"><i class="t-gold" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('truck', 18) + '</i><div style="flex:1;min-width:0"><b>Shipping · Shiprocket</b><div class="q">' + (s.shiprocket ? (s.autoShip ? 'Books a courier by itself for new orders' : 'Creates the shipment; you buy the label in Shiprocket') + ' · pickup “' + esc(s.pickup) + '”' : 'Set SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD on the server. You can still enter courier and AWB by hand on each order.') + '</div>' + (s.shiprocket ? hook(s.webhook, w.shiprocket) : '') + '</div>' + on(s.shiprocket) + '</div>' +
+      '<div class="line-item"><i class="t-gold" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('truck', 18) + '</i><div style="flex:1;min-width:0"><b>Shipping · Shiprocket</b><div class="q">' + (s.shiprocket ? (s.autoShip ? 'Books a courier by itself for new orders' : 'Book the courier from each paid order') + ' · pickup “' + esc(s.pickup) + '”' : 'Set SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD on the server. You can still enter courier and AWB by hand on each order.') + '</div>' + (s.shiprocket ? hook(s.webhook, w.shiprocket) + '<button class="btn sm" id="testShiprocket" type="button">Test Shiprocket connection</button><p id="shipConnectionResult" role="status"></p>' : '') + '</div>' + on(s.shiprocket, s.shiprocket ? 'Credentials set' : 'Not set up') + '</div>' +
       '<div class="line-item"><i class="t-amber" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('users', 18) + '</i><div style="flex:1;min-width:0"><b>Sign in with Google</b><div class="q">' + ((c.google || {}).signIn ? 'Customers can sign in with their Google account' : 'Optional. Set GOOGLE_CLIENT_ID on the server to offer it.') + '</div></div>' + on((c.google || {}).signIn, (c.google || {}).signIn ? 'On' : 'Off') + '</div></div>';
     $('#connBody').onclick = async ev => {
       const cp = ev.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => A.toast('Copied')); return; }
+      const shipTest = ev.target.closest('#testShiprocket');
+      if (shipTest) {
+        const output = $('#shipConnectionResult'); shipTest.disabled = true; output.textContent = 'Checking Shiprocket…';
+        try { const response = await A.api('POST', '/shipping/connection', null, { timeout: 25000 }); output.textContent = response.message; }
+        catch (err) { output.textContent = err.message; }
+        finally { shipTest.disabled = false; }
+        return;
+      }
       if (ev.target.closest('#testMail')) { const b = $('#testMail'); b.classList.add('busy'); try { const r = await A.api('POST', '/settings/test-email'); A.toast(r.message || 'Test email sent'); } catch (er) { A.toast(er.message, true); } b.classList.remove('busy'); }
     };
   }
@@ -1164,7 +1330,9 @@
         const fresh = list.filter(o => +new Date(o.createdAt) > last);
         if (!fresh.length) return;
         last = newest;
-        fresh.reverse().forEach(o => A.toast('New order ' + (o.orderNumber || '') + ' · ' + rupee(o.totalPrice) + ' · ' + custName(o), false, { label: 'Open', fn: () => A.go('#/orders/' + o._id), ms: 15000 }));
+        const one = fresh.length === 1;
+        const message = one ? 'New order ' + (fresh[0].orderNumber || '') + ' · ' + rupee(fresh[0].totalPrice) : fresh.length + ' new orders received.';
+        A.toast(message, false, { label: one ? 'View order' : 'View orders', background: true, fn: () => A.go(one ? '#/orders/' + fresh[0]._id : '#/orders'), ms: 15000 });
         if (document.hidden || !document.hasFocus()) { unseen += fresh.length; title(); }
         if (sound) chime();
         A.api('GET', '/orders/admin/fulfillment').then(r => setCounts(r.data.reduce((sum, stage) => sum + stage.count, 0), null, null)).catch(() => {});

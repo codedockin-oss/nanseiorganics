@@ -142,6 +142,9 @@ app.get('/api/health', (_req, res) => {
 });
 
 // ── API Routes ──
+const desk = require('./routes/storeDeskRoutes');
+app.use('/api', desk.recordAdminChange);
+app.use('/api/desk', writeLimiter, desk.router);
 app.use('/api/auth',      authLimiter,    authRoutes);
 app.use('/api/products',  publicLimiter,  productRoutes);
 app.use('/api/categories',publicLimiter,  categoryRoutes);

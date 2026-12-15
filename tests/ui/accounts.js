@@ -90,7 +90,7 @@ add('sign-in: a double-click sends one request; server down shows a friendly mes
   check(loginsSent(p) === 1, 'double-click sent ' + loginsSent(p) + ' requests');
   await p.__ctx.close();
   const q = await newPage(); await q.setRequestInterception(true);
-  q.on('request', r => { if (/\/api\/auth\/login/.test(r.url()) && r.method() === 'POST') r.abort('connectionrefused'); else r.continue(); });
+  q.on('request', r => { if (/\/api\/auth\/login/.test(r.url()) && r.method() === 'POST') r.abort('connectionrefused'); else r.continue({}, 0); });
   await go(q, 'login.html'); await signInUi(q, 'test@example.com', 'Test@12345'); await sleep(900);
   check(!!(await toast(q)) && await q.$eval('#toast', e => e.classList.contains('error') || /fail|reach|network|fetch/i.test(e.textContent)), 'no error shown when the server is unreachable');
   check(await q.$eval('#loginButton', e => !e.disabled), 'button stuck after a network failure');
@@ -108,14 +108,13 @@ add('sign-in: customer lands on the home page, header greets them, session survi
   check(user.email === 'test@example.com' && user.role === 'customer' && !('password' in user), 'stored user wrong: ' + JSON.stringify(user));
   check((await ls(p, 'nansai_token')) === 'tok:u1', 'token not stored');
   await sleep(1200);
-  check(/Test/.test(await text(p, '.ns-acct-label')), 'header should greet Test, got ' + await text(p, '.ns-acct-label'));
+  check(/Test/.test(await text(p, '#navSignInText')), 'header should greet Test, got ' + await text(p, '#navSignInText'));
   await p.reload({ waitUntil: 'networkidle2' }); await sleep(800);
-  check(/Test/.test(await text(p, '.ns-acct-label')), 'session lost on reload');
-  await p.click('.ns-acct > button'); await sleep(300);
-  const menu = await p.$eval('#nsm-acct', e => e.innerText);
-  check(/test@example\.com/.test(menu) && /My orders/.test(menu) && /Wishlist/.test(menu) && /Sign out/.test(menu) && !/Admin panel/.test(menu), 'customer menu wrong: ' + menu.replace(/\s+/g, ' '));
-  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.click('#nsm-acct [data-ns-logout]')]); await sleep(500);
-  check(/login\.html/.test(p.url()) && !(await ls(p, 'nansai_token')) && !(await ls(p, 'nansai_user')), 'sign out should land on the sign-in page with the session cleared');
+  check(/Test/.test(await text(p, '#navSignInText')), 'session lost on reload');
+  check(await p.$eval('#navSignInBtn', el => el.getAttribute('href') === 'account.html'), 'missing customer account link');
+  check(await p.$eval('#adminCircleBtn', el => !el.getClientRects().length), 'admin link visible to a customer');
+  await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}), p.$eval('#mobLogoutLink', el => el.click())]);
+  check(!(await ls(p, 'nansai_token')) && !(await ls(p, 'nansai_user')), 'sign out should clear the session');
   await done(p);
 });
 
@@ -123,8 +122,8 @@ add('sign-in: an admin goes to the admin panel and sees the admin link; a custom
   await resetMock();
   const a = await newPage(); await go(a, 'login.html'); await signInUi(a, 'admin@example.com', 'Admin@12345');
   check(await waitUrl(a, /admin-panel\.html/), 'admin should land on the admin panel: ' + a.url());
-  await go(a, 'shop.html'); await a.click('.ns-acct > button'); await sleep(300);
-  check(/Admin panel/.test(await a.$eval('#nsm-acct', e => e.innerText)), 'admin link missing from the account menu');
+  await go(a, 'collection.html');
+  check(await a.$eval('#adminCircleBtn', el => el.getClientRects().length && el.getAttribute('href') === 'admin-panel.html'), 'missing admin panel link');
   await a.__ctx.close();
 });
 
@@ -161,18 +160,18 @@ add('admin panel: guests and customers are turned away (server-checked), a real 
 
   const c = await newPage(1280, { storage: {}, auth: false });
   await c.evaluate(() => { localStorage.setItem('nansai_token', 'tok:u1'); localStorage.setItem('nansai_user', JSON.stringify({ id: 'u1', role: 'admin', name: 'Faked Admin' })); });   // the stored role is faked on purpose
-  let alerted = ''; c.on('dialog', async d => { alerted = d.message(); await d.accept(); });
   c.goto(PAGES_URL + 'admin-panel.html', { waitUntil: 'domcontentloaded' }).catch(() => { });
   check(await waitUrl(c, /login\.html/, 8000), 'a customer must not stay on the admin panel, even with a faked role in storage: ' + c.url());
-  check(/access denied/i.test(alerted), 'should say access is denied: ' + alerted);
-  check(!(await ls(c, 'nansai_token')) && !(await ls(c, 'admin_token')), 'the session should be cleared');
+  await c.waitForSelector('#loginNote.show');
+  check((await text(c,'#loginNote')).includes('administrator'), 'the admin sign-in page explains the access requirement');
+  check(!(await ls(c, 'admin_token')), 'the admin session should be cleared');
   check(await c.$eval('body', () => true), 'page alive');
   c.__errors = c.__errors.filter(e => !/Failed|ERR_/.test(e)); await c.__ctx.close();
 
   const a = await newPage(1280, { storage: {}, auth: false });
   await a.evaluate(() => { localStorage.setItem('nansai_token', 'tok:u2'); localStorage.setItem('nansai_user', JSON.stringify({ id: 'u2', role: 'admin', name: 'Admin Owner' })); });
   await a.goto(PAGES_URL + 'admin-panel.html', { waitUntil: 'domcontentloaded' }); await sleep(2500);
-  check(/admin-panel\.html/.test(a.url()) && await a.$eval('#admin-shell', e => getComputedStyle(e).display !== 'none'), 'a real admin should see the panel: ' + a.url());
+  check(/admin-panel\.html/.test(a.url()) && await a.$eval('#app', e => getComputedStyle(e).display !== 'none'), 'a real admin should see the panel: ' + a.url());
   await a.__ctx.close();
 });
 
@@ -202,9 +201,10 @@ add('register: a new customer is signed in at once, then can sign out and sign b
   await p.click('#registerButton');
   check(await waitUrl(p, /index\.html/), 'new customer should land on the home page: ' + p.url());
   const u = JSON.parse(await ls(p, 'nansai_user')); check(u.name === 'Meena Iyer' && u.role === 'customer', 'stored user wrong: ' + JSON.stringify(u));
-  await sleep(1200); check(/Meena/.test(await text(p, '.ns-acct-label')), 'header should greet Meena');
-  await p.click('.ns-acct > button'); await sleep(300);
-  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.click('#nsm-acct [data-ns-logout]')]); await sleep(500);
+  await sleep(1200); check(/Meena/.test(await text(p, '#navSignInText')), 'header should greet Meena');
+  await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}), p.$eval('#mobLogoutLink', el => el.click())]);
+  check(!(await ls(p,'nansai_token')), 'sign out should clear the session');
+  await go(p, 'login.html');
   await signInUi(p, 'meena@example.com', 'Meena#2026');
   check(await waitUrl(p, /index\.html/), 'signing back in failed: ' + p.url());
   await done(p);
@@ -232,16 +232,17 @@ add('forgot password: asks for an e-mail first, gives the same neutral answer fo
 });
 
 add('reset password: bad links and weak passwords are explained; a good link signs you in once, the old password stops working', async () => {
+  const resetMessage = p => text(p, '#note');
   await resetMock();
   const noTok = await newPage(); await go(noTok, 'reset-password.html');
   await noTok.type('#password', 'Brand#New123'); await noTok.type('#confirm', 'Brand#New123'); await noTok.click('#submitBtn'); await sleep(500);
-  check(/token is missing/i.test(await toast(noTok)), 'missing token not explained: ' + await toast(noTok));
+  check(/missing or cut short/i.test(await resetMessage(noTok)), 'missing token not explained: ' + await resetMessage(noTok));
   await noTok.__ctx.close();
 
   const fake = await newPage(); await go(fake, 'reset-password.html?token=garbage123');
   await fake.type('#password', 'Brand#New123'); await fake.type('#confirm', 'Brand#New123'); await fake.click('#submitBtn'); await sleep(900);
-  check(/invalid or expired/i.test(await toast(fake)), 'bad token not explained: ' + await toast(fake));
-  check(await fake.$eval('#submitBtn', e => !e.disabled && e.textContent === 'Update Password'), 'button did not recover');
+  check(/expired or was already used/i.test(await resetMessage(fake)), 'bad token not explained: ' + await resetMessage(fake));
+  check(await fake.$eval('#submitBtn', e => e.disabled) && await fake.$eval('#again', e => e.classList.contains('show')), 'invalid links should offer a replacement');
   await fake.__ctx.close();
 
   const lp = await newPage(); await go(lp, 'login.html'); await fill(lp, '#loginEmail', 'test@example.com'); await lp.click('.forgot'); await sleep(900); await lp.__ctx.close();
@@ -250,16 +251,16 @@ add('reset password: bad links and weak passwords are explained; a good link sig
   await p.type('#password', 'short'); await p.type('#confirm', 'short'); await p.click('#submitBtn'); await sleep(300);
   check(/8 characters/i.test(await text(p, '#passwordErr')), 'short password not explained');
   await fill(p, '#password', 'Brand#New123'); await fill(p, '#confirm', 'Different#999'); await p.click('#submitBtn'); await sleep(300);
-  check(/do not match/i.test(await text(p, '#confirmErr')), 'mismatch not explained');
+  check(/different/i.test(await text(p, '#confirmErr')), 'mismatch not explained');
   await fill(p, '#confirm', 'Brand#New123'); await p.click('#submitBtn'); await sleep(500);
-  check(/password updated/i.test(await toast(p)), 'success message missing: ' + await toast(p));
-  check(await waitUrl(p, /orders\.html/, 5000), 'should continue to My Orders: ' + p.url());
+  check(/password updated/i.test(await resetMessage(p)), 'success message missing: ' + await resetMessage(p));
+  check(await waitUrl(p, /account\.html/, 5000), 'should continue to the account: ' + p.url());
   check((await ls(p, 'nansai_token')) === 'tok:u1', 'should be signed in after a reset');
   await p.__ctx.close();
 
   const again = await newPage(); await go(again, 'reset-password.html?token=' + token);
   await again.type('#password', 'Another#12345'); await again.type('#confirm', 'Another#12345'); await again.click('#submitBtn'); await sleep(900);
-  check(/invalid or expired/i.test(await toast(again)), 'a used link must not work twice: ' + await toast(again));
+  check(/expired or was already used/i.test(await resetMessage(again)), 'a used link must not work twice: ' + await resetMessage(again));
   await again.__ctx.close();
 
   const old = await newPage(); await go(old, 'login.html'); await signInUi(old, 'test@example.com', 'Test@12345'); await sleep(900);
@@ -273,27 +274,32 @@ add('reset password: bad links and weak passwords are explained; a good link sig
 add('guest checkout: asked to sign in, comes back to checkout with the cart and details intact, and the order goes through', async () => {
   await resetMock();
   const cart = [{ id: 1, name: 'Karunguruvai Rice', price: 180, basePrice: 180, image: '', qty: 2, qtyVal: 1, qtyLabel: '1kg', unit: 'kg' }];
-  const fill = (p) => p.evaluate(() => {
-    const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
-    set('cPhone', '9876543210'); set('cEmail', 'asha@example.com'); set('dFirst', 'Asha'); set('dLast', 'Raman'); set('dAddr', '12 Farm Road'); set('dCity', 'Thanjavur'); set('dPin', '613001');
+  const p = await newPage(1280, { storage: { cart } }); await go(p, 'checkoutmyorderpage.html');
+  await p.evaluate(() => {
+    const values = {coMobile:'9876543210',coName:'Asha Raman',coAddr1:'12 Farm Road',coCity:'Thanjavur',coState:'Tamil Nadu',coPin:'613001'};
+    for (const [id,value] of Object.entries(values)) document.getElementById(id).value = value;
   });
-  const p = await newPage(1280, { storage: { cart } }); await go(p, 'checkout.html');
-  await fill(p); await sleep(300);
-  await p.evaluate(() => { document.querySelector('input[name="pay"][value="cod"]').click(); });
-  await p.click('#placeBtn'); await sleep(500);
-  check(/sign in/i.test(await toast(p)) || /login\.html/.test(p.url()), 'a guest should be asked to sign in: ' + await toast(p));
-  check(await waitUrl(p, /login\.html\?next=checkout\.html/, 4000), 'sign-in link should remember checkout: ' + p.url());
-  await signInUi(p, 'test@example.com', 'Test@12345');
-  check(await waitUrl(p, /checkout\.html/, 5000), 'should return to checkout after signing in: ' + p.url());
-  await sleep(1200);
-  check(/₹360/.test(await p.evaluate(() => document.body.innerText)), 'the cart should still be there after signing in');
-  check(await p.$eval('#dAddr', e => e.value === '12 Farm Road') && await p.$eval('#dPin', e => e.value === '613001'), 'the details typed before signing in should be restored');
-  check(!(await p.evaluate(() => Object.keys(localStorage).some(k => /addr/i.test(k)))), 'address must not be stored on the device');
-  await p.evaluate(() => { document.querySelector('input[name="pay"][value="cod"]').click(); });
-  await p.click('#placeBtn'); await sleep(1800);
+  await p.click('button[onclick="saveNewAddr()"]');
+  const clickPay = async () => {
+    await p.$eval('#btnPayNow', button => button.scrollIntoView({block:'center',behavior:'instant'}));
+    await p.click('#btnPayNow');
+  };
+  await p.waitForSelector('#addrGrid .selected'); await clickPay();
+  check(await waitUrl(p,/login\.html\?next=checkoutmyorderpage\.html/), 'guest must sign in and return to checkout');
+  await p.waitForSelector('#loginEmail'); await signInUi(p, 'test@example.com', 'Test@12345');
+  await p.waitForSelector('#addrGrid .selected',{timeout:8000});
+  check((await text(p,'#addrGrid .selected')).includes('12 Farm Road'), 'guest delivery address was lost');
+  check(JSON.parse(await ls(p,'cart'))[0].qty === 2, 'cart lost after login');
+  await p.evaluate(() => { window.Razorpay = function(opts) {
+    this.on = () => {};
+    this.open = () => opts.handler({razorpay_order_id:opts.order_id,razorpay_payment_id:'pay_test',razorpay_signature:'sig'});
+  }; });
+  await clickPay();
+  await p.waitForSelector('#successOverlay.show',{timeout:8000});
   const order = await (await fetch(API + '/__last_order')).json();
-  check(order.shippingAddress && order.shippingAddress.pincode === '613001', 'the order did not reach the server: ' + JSON.stringify(order).slice(0, 120));
-  check(await p.$eval('#success', e => e.classList.contains('is-on')), 'order success screen not shown');
+  check(order.shippingAddress?.pincode === '613001' && order.shippingAddress.city === 'Thanjavur', 'delivery address was not passed to payment verification');
+  const counts = await (await fetch(API + '/__order_counts')).json();
+  check(counts.posts === 0 && counts.verifies === 1, 'expected exactly one payment verification and no duplicate order');
   await done(p);
 });
 

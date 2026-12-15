@@ -11,7 +11,7 @@
 <script src="js/api.js?v=20261113"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-tailwind.config = {
+(window.tailwind ||= {}).config = {
   theme: {
     extend: {
       fontFamily: {
@@ -428,7 +428,7 @@ a .nansai-icon,
 <link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 
 <section class="nx-hero"><div class="nx-hero-in"><nav class="nx-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><i>&bull;</i><span>Wishlist</span></nav><h1>Your <span>wishlist</span></h1><p>Products you saved for later. Add them to your cart when you are ready.</p></div></section>
 <!-- TOAST -->
@@ -513,7 +513,7 @@ a .nansai-icon,
 </div>
 
 <!-- CART DRAWER -->
-<script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
 <div id="cartBackdrop" onclick="closeCart()"></div>
 <div id="cartDrawer">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.25rem;border-bottom:1px solid rgba(26,58,42,.1);">
@@ -922,7 +922,7 @@ document.querySelectorAll('.sr').forEach(el=>srObserver.observe(el));
 ══════════════════════════════════ */
 /* ════ AUTH NAV ════ */
 (function(){
-  if(typeof Auth !== 'undefined') Auth.requireAuth('login.html');
+  if(typeof Auth !== 'undefined') Auth.requireAuth('login.html?next=wishlist.html');
 })();
 
 (function(){

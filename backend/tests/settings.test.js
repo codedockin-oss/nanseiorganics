@@ -7,6 +7,7 @@ const { merge, defaults, pricingFrom, publicSettings } = require('../utils/setti
 const { cleanSettings } = require('../routes/settingsRoutes');
 
 const item = (o = {}) => ({ product: 'p1', name: 'Karunguruvai Rice', quantity: 1, price: 180, selectedQuantity: '1kg', ...o });
+const findProducts = async () => [{ _id:'p1', price:180, name:item().name }];
 const ADDRESS = { fullName: 'Priya S', phone: '9876543210', addressLine1: '12 Temple Street', city: 'Srivilliputhur', state: 'Tamil Nadu', pincode: '626125' };
 
 test('delivery fee below the threshold, free at or above it', () => {
@@ -22,12 +23,12 @@ test('COD fee is added only for cash on delivery', () => {
 });
 
 test('COD switched off by the admin is refused', async () => {
-  const ctx = { method: 'COD', getRules: async () => ({ codEnabled: false }) };
+  const ctx = { method: 'COD', findProducts, getRules: async () => ({ codEnabled: false }) };
   await assert.rejects(buildOrder({ items: [item()], shippingAddress: ADDRESS, totalPrice: 189 }, ctx), /Cash on delivery is not available/);
 });
 
 test('COD fee is part of the total the server accepts', async () => {
-  const ctx = { method: 'COD', getRules: async () => ({ codFee: 30 }) };
+  const ctx = { method: 'COD', findProducts, getRules: async () => ({ codFee: 30 }) };
   const o = await buildOrder({ items: [item()], shippingAddress: ADDRESS, totalPrice: 219 }, ctx);
   assert.equal(o.codFee, 30);
   assert.equal(o.totalPrice, 219);

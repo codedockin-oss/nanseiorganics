@@ -159,9 +159,10 @@ body{margin:0;background:#fff;color:#1a2416}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script src="js/promotions.js?v=20261210c"></script>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 
 <main id="main">
   <div class="nw">
@@ -210,8 +211,8 @@ body{margin:0;background:#fff;color:#1a2416}
   <p></p>
 </div>
 
-<script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
-<script src="js/videos.js?v=20261210c"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
+<script src="js/videos.js?v=20261210d"></script>
 <script>
 (function () {
   'use strict';
@@ -329,17 +330,17 @@ body{margin:0;background:#fff;color:#1a2416}
 
   /* ---------- data: the farm's stories + updates posted from the admin ---------- */
   function normalise(list) { list.forEach(s => { s.photos = (s.gallery || []).length; }); return list; }
-  Promise.all([
-    fetch('data/news.json?v=20261209').then(r => r.json()).catch(() => ({ stories: [], media: [] })),
-    fetch(window.API_BASE + '/news').then(r => r.json()).catch(() => ({ data: [] })),
-  ]).then(([local, api]) => {
-    const updates = ((api && api.data) || []).map(n => ({
-      id: 'u-' + n._id, kind: 'update', label: n.catLabel || 'Farm update', place: '', date: n.publishedAt || n.createdAt, pinned: !!n.pinned,
-      title: n.title, summary: n.excerpt || '', cover: media(n.image), gallery: n.image ? [{ src: media(n.image), alt: n.imageAlt || n.title }] : [], html: n.content || '',
-    }));
-    STORIES = normalise(updates.filter(u => u.pinned).concat(local.stories || [], updates.filter(u => !u.pinned)));
-    MEDIA = local.media || [];
-    drawAll();
+  NanseiPromotions.news().then(feed => {
+    const available = normalise(feed.stories);
+    function apply(home) {
+      STORIES = NanseiPromotions.featured(available, home.featuredStory);
+      MEDIA = home.showPress === false ? [] : feed.media;
+      $('#nwFeature').style.display = home.showNewsFeature === false ? 'none' : '';
+      $('#in-the-media').style.display = home.showPress === false ? 'none' : '';
+      drawAll();
+    }
+    apply(window.NANSEI_SETTINGS?.homepage || {});
+    document.addEventListener('nansei:settings', e => apply(e.detail?.homepage || {}));
     const id = new URLSearchParams(location.search).get('story'); if (id) openStory(id, false);
   });
 })();

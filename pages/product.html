@@ -124,6 +124,7 @@
     }
 
     body {
+      margin: 0;
       font-family: 'Inter', sans-serif;
       background: #f7f3ec;
     }
@@ -3882,9 +3883,9 @@ body{background:#fff!important}
   </div>
 
   <!-- ---- NAVBAR ---- -->
-  <script src="js/catalog.js?v=20261209b"></script>
+  <script src="js/catalog.js?v=20261214c"></script>
   <script src="js/product-copy.js?v=20261209"></script>
-<script src="js/site-shell.js?v=20261210b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
 
   <!-- ---- BREADCRUMB ---- -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-1.5 text-xs flex-wrap"
@@ -5039,7 +5040,7 @@ body{background:#fff!important}
   <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-  <script src="js/site-shell.js?v=20261210b" data-part="footer"></script>
+  <script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
 
 
   <!-- ---------------- JS ---------------- -->
@@ -6236,7 +6237,7 @@ body{background:#fff!important}
     async function loadProduct() {
       const id = new URLSearchParams(window.location.search).get('id') || '1';
       currentProduct = products.find(p => String(p.id) === String(id));
-      const isStaticFallback = /^\d+$/.test(String(id));
+      const isStaticFallback = /^\d{1,6}$/.test(String(id));
       // products added after this page was written (e.g. 17 and up) come from the shop catalogue
       if (!currentProduct && isStaticFallback && window.NanseiCatalog) {
         await Promise.race([NanseiCatalog.ready, new Promise(r => setTimeout(r, 5000))]);
@@ -6247,19 +6248,19 @@ body{background:#fff!important}
             image: cp.image || 'images/photo-coming-soon.svg', thumbs: (cp.images || []).slice(1), tagline: '', desc: cp.description || '', specs: {}, nutrition: {}, benefits: [], nutrients: [], howToUse: [], variants: [], sizes: (cp.sizes || []).filter(s => s.active !== false), reviewData: [] };
         }
       }
-      if (!currentProduct) { location.replace('collection.html'); return; }
       if (!isStaticFallback) {
         try {
-          const base = window.API_BASE || 'http://localhost:5000/api';
+          const base = window.API_BASE || '/api';
           const res = await fetch(base + '/products/' + encodeURIComponent(id));
           const data = await res.json();
           if (res.ok && data.success && data.product) currentProduct = mapApiProduct(data.product);
         } catch (error) {
           console.warn('API product load failed:', error.message);
         }
-      } else {
+      } else if (currentProduct) {
         currentProduct = { ...currentProduct, rating: 0, reviews: 0, reviewData: [] };
       }
+      if (!currentProduct) { location.replace('collection.html'); return; }
       if (packMode(currentProduct)) { const z = defaultPack(currentProduct); currentProduct.price = z.price; currentProduct.oldPrice = z.mrp || z.price; }
       if (window.NanseiCatalog) applyCatalog(NanseiCatalog);
       window.currentProduct = currentProduct;
@@ -6275,6 +6276,7 @@ body{background:#fff!important}
       if (window.NanseiCatalog && !loadProduct._hooked) {
         loadProduct._hooked = true;
         NanseiCatalog.onUpdate(C => {
+          if (C.source === 'live' && !C.get(id)) { location.replace('collection.html'); return; }
           const keep = selectedPack(), q = itemQty;
           if (!applyCatalog(C)) return;
           if (keep) currentProduct._keepSku = keep.sku;
@@ -6323,7 +6325,12 @@ body{background:#fff!important}
         const btn = document.createElement('button');
         btn.className = 'thumb-img shrink-0 rounded-lg overflow-hidden border-2 transition-all ' + (i === 0 ? 'active' : '');
         btn.style.cssText = `width:52px;height:52px;border-color:${i === 0 ? 'var(--forest)' : '#e5e7eb'}`;
-        btn.innerHTML = `<img src="${img}" class="w-full h-full object-cover" loading="lazy"/>`;
+        const thumb = document.createElement('img');
+        thumb.src = img;
+        thumb.alt = p.name + ' · photo ' + (i + 1);
+        thumb.className = 'w-full h-full object-cover';
+        thumb.loading = 'lazy';
+        btn.appendChild(thumb);
         btn.onclick = () => {
           document.getElementById('mainImg').src = img;
           document.getElementById('lightboxImg').src = img;

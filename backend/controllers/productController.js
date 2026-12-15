@@ -29,7 +29,7 @@ exports.getProducts = async (req, res, next) => {
       'rating':     { rating: -1 },
       'newest':     { createdAt: -1 },
     };
-    const sortBy = sortMap[sort] || { createdAt: -1 };
+    const sortBy = { ...(sortMap[sort] || { createdAt: -1 }), _id: -1 };
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
@@ -44,8 +44,12 @@ exports.getProducts = async (req, res, next) => {
       Product.countDocuments(query),
     ]);
 
+    // A migrated shop may have hidden every original product.
+    const catalogManaged = products.some(p => p.legacyId != null) ||
+      !!(await Product.exists({ legacyId: { $ne: null } }));
     res.status(200).json({
       success: true,
+      catalogManaged,
       count: products.length,
       total,
       page: parseInt(page),

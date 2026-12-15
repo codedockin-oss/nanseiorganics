@@ -2,6 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const service = require('../utils/shippingService');
+const shiprocket = require('../utils/shiprocket');
 
 /**
  * Shipping routes. `deps` can be injected (tests do); production uses the real models.
@@ -82,13 +83,70 @@ module.exports = function createShippingRouter(deps = {}) {
     }
   });
 
+  router.post('/connection', protect, authorize('admin'), async (_req, res) => {
+    if (!shiprocket.isConfigured()) return res.status(503).json({ success: false, message: 'Set the Shiprocket API email and password on the server first.' });
+    try {
+      await shiprocket.verifyConnection();
+      res.json({ success: true, message: 'Shiprocket accepted the API credentials.' });
+    } catch (err) {
+      const denied = [401, 403].includes(err.status);
+      res.status(502).json({ success: false, message: denied ? 'Shiprocket declined the API credentials.' : 'Could not verify the Shiprocket connection. Check the API account and try again.' });
+    }
+  });
+
+  router.post('/:id/refresh', protect, authorize('admin'), async (req, res) => {
+    try {
+      const order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success:false, message:'Order not found.' });
+      if (!shiprocket.isConfigured() || !order.trackingNumber || ['Delivered','Cancelled','Refunded'].includes(order.orderStatus)) {
+        return res.status(409).json({ success:false, message:'Tracking requires an active shipment with an AWB and a Shiprocket connection.' });
+      }
+      const current = await service.refreshTracking({ Order, order, notify, force:true });
+      res.json({success:true,data:service.publicTracking(current)});
+    } catch (_) {
+      res.status(502).json({ success:false, message:'Unable to refresh the courier scans. Try again shortly.' });
+    }
+  });
+
+  router.post('/:id/cancel', protect, authorize('admin'), async (req, res, next) => {
+    try {
+      const order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+      if (!['Cancelled','Refunded'].includes(order.orderStatus)) return res.status(409).json({ success: false, message: 'Cancel the store order first.' });
+      const result = await service.cancelForOrder(order, Order);
+      if (!result.ok) return res.status(result.skipped ? 409 : 502).json({ success:false, message: result.error || 'No configured Shiprocket booking was found.' });
+      res.json({ success:true, message:'Courier booking cancelled.' });
+    } catch (err) { next(err); }
+  });
+
+  router.post('/:id/label', protect, authorize('admin'), async (req, res, next) => {
+    try {
+      const order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success:false, message:'Order not found.' });
+      if (!order.shiprocketShipmentId || !order.trackingNumber || ['Cancelled','Refunded'].includes(order.orderStatus)) {
+        return res.status(409).json({ success:false, message:'A current Shiprocket booking with an AWB is required.' });
+      }
+      res.set('Cache-Control','no-store');
+      try {
+        const url = await shiprocket.generateLabel(order.shiprocketShipmentId);
+        res.json({ success:true, url });
+      } catch {
+        res.status(502).json({ success:false, message:'Shiprocket did not return a label. Check the booking and try again.' });
+      }
+    } catch (err) { next(err); }
+  });
+
   router.post('/:id/ship', protect, authorize('admin'), async (req, res) => {
     try {
       const order = await findOrder(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-      const out = await service.autoShip({ Order, User, orderId: order._id, force: true });
+      const out = await service.autoShip({ Order, User, orderId: order._id, force: true, getSettings: deps.getSettings || require('../utils/settings').getStoreSettings });
       if (out.error) return res.status(502).json({ success: false, message: out.error });
-      res.json({ success: true, data: out });
+      if (out.skipped) {
+        if (out.skipped === 'already shipped') return res.json({ success: true, message: 'This order already has a courier booking.' });
+        return res.status(409).json({ success: false, message: 'Shipment was not booked (' + out.skipped + ').' });
+      }
+      res.json({ success: true, data: out, message: out.pickupError ? 'AWB ' + out.awb + ' assigned. Pickup needs attention in Shiprocket.' : 'Shipment booked · AWB ' + out.awb });
     } catch (err) {
       console.error('[Shipping] ship error:', err.message);
       res.status(500).json({ success: false, message: 'Server error' });
