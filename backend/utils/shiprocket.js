@@ -25,7 +25,8 @@ const TOKEN_TTL_MS = 8 * 24 * 60 * 60 * 1000;      // tokens live 10 days; refre
 function _setFetch(fn) { fetchImpl = fn; token = null; tokenAt = 0; }
 
 const isConfigured = () => !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
-const autoShipEnabled = () => isConfigured() && String(process.env.SHIPROCKET_AUTO_SHIP || 'true').toLowerCase() !== 'false';
+// Paid orders always go to Shiprocket on their own; this only decides whether the courier is booked too.
+const autoShipEnabled = () => isConfigured() && String(process.env.SHIPROCKET_AUTO_SHIP || 'false').toLowerCase() === 'true';
 function bookingOptions(settings = {}) {
   return {
     automatic: settings.bookingMode === 'automatic' || (settings.bookingMode !== 'manual' && autoShipEnabled()),
@@ -202,6 +203,41 @@ async function generateLabel(shipmentId) {
   return new URL(result.label_url).href;
 }
 
+/** Shiprocket's own tax invoice for one order (PDF link). */
+async function generateInvoice(shiprocketOrderId) {
+  const id = Number(shiprocketOrderId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid Shiprocket order number.');
+  const result = await http('POST', '/orders/print/invoice', { ids: [String(id)] });
+  if (!result.invoice_url || !/^https:\/\//i.test(result.invoice_url)) throw new Error('Invoice unavailable.');
+  return new URL(result.invoice_url).href;
+}
+
+/** The order's own page in the Shiprocket panel, where the courier is chosen ("Ship Now").
+    Set SHIPROCKET_PANEL_URL if Shiprocket ever moves it; {id} is their order number. */
+function panelUrl(shiprocketOrderId) {
+  const id = Number(shiprocketOrderId);
+  const tpl = process.env.SHIPROCKET_PANEL_URL || 'https://app.shiprocket.in/seller/orders/details/{id}';
+  if (!Number.isSafeInteger(id) || id < 1) return panelListUrl();
+  const url = tpl.replace('{id}', String(id));
+  return /^https:\/\//i.test(url) ? url : panelListUrl();
+}
+/** Shiprocket's list of orders still waiting for a courier. */
+function panelListUrl() {
+  const url = process.env.SHIPROCKET_PANEL_NEW_URL || 'https://app.shiprocket.in/seller/orders/new';
+  return /^https:\/\//i.test(url) ? url : 'https://app.shiprocket.in/seller/orders/new';
+}
+
+/** One Shiprocket order, to see whether a courier was booked for it in the Shiprocket dashboard. */
+async function orderDetails(shiprocketOrderId) {
+  const id = Number(shiprocketOrderId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid Shiprocket order number.');
+  const res = await http('GET', '/orders/show/' + id);
+  const d = res.data || res || {};
+  const sh = Array.isArray(d.shipments) ? d.shipments[0] || {} : d.shipments || {};
+  const awb = String(sh.awb || (d.awb_data && d.awb_data.awb) || d.awb_code || '').trim();
+  return { awb, courier: String(sh.courier || d.courier_name || '').trim(), shipmentId: String(sh.id || d.shipment_id || ''), status: String(d.status || '') };
+}
+
 async function cancelShipment(shiprocketOrderId) {
   return http('POST', '/orders/cancel', { ids: [Number(shiprocketOrderId)] });
 }
@@ -336,7 +372,7 @@ function buildTrackingUpdate(order, p) {
 }
 
 module.exports = {
-  isConfigured, autoShipEnabled, bookingOptions, verifyConnection: login, createShipment, generateLabel, cancelShipment, trackAwb,
+  isConfigured, autoShipEnabled, bookingOptions, verifyConnection: login, createShipment, generateLabel, generateInvoice, orderDetails, panelUrl, panelListUrl, cancelShipment, trackAwb,
   SR_STATUS, buildOrderPayload, orderWeightKg, lineWeightKg, cleanPhone, splitName, mapStatus, parseStamp, buildTrackingUpdate, trackingUrlFor,
   _setFetch,
 };

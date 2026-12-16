@@ -317,7 +317,8 @@ router.get('/admin/fulfillment', protect, authorize('admin'), async (_req, res, 
       totals['orders' + days] = { $sum: { $cond: [inPeriod, 1, 0] } };
     }
     const [stages, revenue] = await Promise.all([Order.aggregate([
-      { $match: { orderStatus: { $in: ['Pending', 'Processing', 'Packed'] } } },
+      // paid orders still waiting for a courier booking (what the Orders badge counts)
+      { $match: { orderStatus: { $in: ['Pending', 'Processing', 'Packed'] }, isPaid: true, $or: [{ trackingNumber: null }, { trackingNumber: '' }] } },
       { $sort: { createdAt: 1, _id: 1 } },
       { $group: {
         _id: '$orderStatus', count: { $sum: 1 },

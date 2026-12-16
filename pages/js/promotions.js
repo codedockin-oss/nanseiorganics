@@ -20,11 +20,14 @@
   async function news() {
     const json = async url => { const r = await fetch(url); if (!r.ok) throw new Error('News unavailable'); return r.json(); };
     const [local, live] = await Promise.all([json('data/news.json?v=20261209').catch(() => ({})), json((window.API_BASE || '/api') + '/news').catch(() => ({}))]);
-    const updates = (live.data || []).map(n => ({
-      id: 'u-' + n._id, kind: 'update', label: n.catLabel || 'Farm update', place: '', date: n.publishedAt || n.createdAt,
-      pinned: !!n.pinned, title: n.title, summary: n.excerpt || '', cover: asset(n.image),
-      gallery: n.image ? [{ src: asset(n.image), alt: n.imageAlt || n.title }] : [], html: n.content || ''
-    }));
+    const updates = (live.data || []).map(n => {
+      const photos = (n.gallery && n.gallery.length ? n.gallery : n.image ? [{ url: n.image, alt: n.imageAlt }] : []).slice(0, 3).map(g => ({ src: asset(g.url), alt: g.alt || n.title }));
+      return {
+        id: 'u-' + n._id, kind: n.category === 'visit' ? 'visit' : 'update', label: n.catLabel || 'Farm update', place: n.place || '', date: n.publishedAt || n.createdAt,
+        pinned: !!n.pinned, title: n.title, summary: n.excerpt || '', cover: photos.length ? photos[0].src : '',
+        gallery: photos, photos: photos.length > 1 ? photos.length : 0, html: n.content || ''
+      };
+    });
     return { stories: updates.filter(n => n.pinned).concat(updates.filter(n => !n.pinned), local.stories || []), media: local.media || [] };
   }
   function featured(stories, id) {

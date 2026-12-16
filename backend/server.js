@@ -210,7 +210,27 @@ const server = app.listen(PORT, () => {
   console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   // Tell PM2 this worker is ready AFTER the port is actually bound
   if (process.send) process.send('ready');
+  startShippingSync();
 });
+
+/** Every 30 minutes: send missed orders to Shiprocket, pick up couriers booked there, fetch tracking.
+    Runs on one worker only when PM2 starts several. */
+function startShippingSync() {
+  if (process.env.NODE_ENV === 'test' || process.env.SHIPPING_SYNC === 'off') return;
+  if (process.env.NODE_APP_INSTANCE && process.env.NODE_APP_INSTANCE !== '0') return;
+  const every = Math.max(1, Number(process.env.SHIPPING_SYNC_MINUTES) || 30) * 60 * 1000;
+  const run = () => {
+    const User = require('./models/User');
+    const notifyCustomer = require('./utils/shippingEmails').notifyCustomer;
+    require('./utils/shippingService').syncOpenOrders({
+      Order: require('./models/Order'), User, getSettings: require('./utils/settings').getStoreSettings,
+      notify: (order, kind) => notifyCustomer(order, kind, User), staleMs: Math.round(every * 0.8),
+    }).then(r => { if (r.sent || r.booked || r.tracked || r.errors) console.log('[Shipping] sync', JSON.stringify(r)); })
+      .catch(err => console.warn('[Shipping] sync failed:', err.message));
+  };
+  setTimeout(run, 60 * 1000).unref();
+  setInterval(run, every).unref();
+}
 
 // Keep-alive timeout slightly above load balancer's (Render uses 75s)
 server.keepAliveTimeout = 90000;

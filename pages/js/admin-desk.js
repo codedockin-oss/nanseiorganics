@@ -40,8 +40,8 @@
     };
   }, 'New order');
   A.route('pictures', async v => {
-    v.innerHTML = A.head('Pictures', '', '<button class="btn pri" id="picAdd">+ Upload pictures</button>') +
-      '<input hidden type="file" accept="image/*" multiple id="picFile"/><div class="drop" id="picDrop"><b>Drop pictures here to upload</b><p id="picStats" class="muted"></p></div>' +
+    v.innerHTML = A.head('Pictures', 'Every photo uploaded for products, news and the website. Copy a link to reuse one.', '<button class="btn pri" id="picAdd">' + A.icon('upload') + 'Upload pictures</button>') +
+      '<input hidden type="file" accept="image/*" multiple id="picFile"/><div class="drop" id="picDrop" role="button" tabindex="0">' + A.icon('upload', 22) + '<b>Drop pictures here, or click to choose</b><p id="picStats" class="muted"></p></div>' +
       '<label class="field pic-search">Search pictures<input class="in" id="picQuery" type="search" placeholder="Picture name"/></label><div class="library-grid" id="pictureList"></div>';
     const grid = $('#pictureList', v), query = $('#picQuery', v), file = $('#picFile', v), stats = $('#picStats', v);
     let pictures = [];
@@ -57,6 +57,8 @@
     $('#picAdd', v).onclick = () => file.click();
     file.onchange = () => { const files = [...file.files]; file.value = ''; upload(files); };
     A.dropTarget($('#picDrop', v), upload);
+    $('#picDrop', v).onclick = () => file.click();
+    $('#picDrop', v).onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
     query.oninput = draw;
     grid.onclick = async e => { const b = e.target.closest('[data-copy]'); if (b) try { await navigator.clipboard.writeText(A.absLink(b.dataset.copy)); A.toast('Picture link copied.'); } catch (_) { A.toast('Your browser could not copy the picture link.', true); } };
     await load();
@@ -86,8 +88,10 @@
   A.route('activity', async v => {
     const page = Math.max(1, parseInt(A.query().get('page'), 10) || 1);
     const log = await A.api('GET','/desk/activity?page=' + page);
-    v.innerHTML = A.head('Activity log', '') + '<div class="card tbl"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead><tbody>' +
-      (log.data.map(r => '<tr><td>' + A.dateTime(r.at) + '</td><td>' + esc(r.actor) + '</td><td>' + esc(r.action) + '</td><td>' + esc(r.item) + '</td></tr>').join('') ||
+    // record ids and route paths mean nothing to a shop owner; show them only when they read as words
+    const item = t => { t = String(t || ''); if (/^razorpay\b/i.test(t)) return 'Online payment'; if (/^[a-f0-9]{24}\b/i.test(t)) return ''; return t.replace(/\s*\/\s*[a-z-]+$/i, ''); };
+    v.innerHTML = A.head('Activity log', 'Changes made in the admin panel and orders placed on the shop, newest first.') + '<div class="card tbl"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead><tbody>' +
+      (log.data.map(r => '<tr><td class="small">' + A.dateTime(r.at) + '</td><td>' + esc(r.actor) + '</td><td>' + esc(r.action) + '</td><td class="muted small">' + esc(item(r.item)) + '</td></tr>').join('') ||
       '<tr><td colspan="4" class="empty">Admin changes will appear here as they happen.</td></tr>') + '</tbody></table></div><div class="pager">' +
       (page > 1 ? '<a class="btn" href="#/activity?page=' + (page-1) + '">Previous</a>' : '') + (log.more ? '<a class="btn" href="#/activity?page=' + (page+1) + '">Next</a>' : '') + '</div>';
   }, 'Activity log');

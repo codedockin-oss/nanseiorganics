@@ -47,3 +47,12 @@ test('the public list hides drafts and posts scheduled for later', () => {
   assert.equal(f.isActive, true);
   assert.ok(f.$or.some(c => c.publishedAt && c.publishedAt.$lte instanceof Date));
 });
+
+test('news photos: up to 3 uploaded photos, the first becomes the cover, and a place', () => {
+  const g = [{ url: '/api/media/' + 'a'.repeat(24), alt: 'Visit' }, { url: 'images/news/x.jpg', alt: '' }];
+  const p = cleanPost({ title: 'Visit', content: '<p>Hi</p>', gallery: g, place: '  Virudhunagar  ' }, 'news', true);
+  assert.equal(p.gallery.length, 2); assert.equal(p.image, g[0].url); assert.equal(p.imageAlt, 'Visit'); assert.equal(p.place, 'Virudhunagar');
+  assert.throws(() => cleanPost({ title: 'V', content: '<p>Hi</p>', gallery: [g[0], g[0], g[0], g[0]] }, 'news', true), /up to 3/);
+  assert.throws(() => cleanPost({ title: 'V', content: '<p>Hi</p>', gallery: [{ url: 'javascript:alert(1)' }] }, 'news', true), /uploaded/);
+  assert.equal(cleanPost({ title: 'V', content: '<p>Hi</p>', gallery: g }, 'blog', true).gallery, undefined);
+});

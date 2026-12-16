@@ -5,6 +5,18 @@
 
   const CATS = [['rice', 'Rice'], ['flowers', 'Dried flowers'], ['beverages', 'Drinks'], ['flour', 'Flour and mixes'], ['other', 'Other']];
   const catName = k => (CATS.find(c => c[0] === k) || [0, k || '—'])[1];
+  const OPEN = ['Pending', 'Processing', 'Packed'];
+  /** where an order stands with the courier: [label, badge class] */
+  const stage = o => {
+    const s = o.orderStatus;
+    if (s === 'Cancelled' || s === 'Refunded' || s === 'Delivered') return [ST[s][0], ST[s][1]];
+    if (s === 'Shipped') return ['On the way', 'b-green'];
+    if (!o.isPaid) return ['Payment pending', 'b-amber'];
+    return o.trackingNumber ? ['Awaiting pickup', 'b-gold'] : ['To ship', 'b-blue'];
+  };
+  const netErr = e => /fetch failed|ECONN|ETIMEDOUT|ENOTFOUND|socket|network|timed? ?out/i.test(String(e || ''));
+  const shipErr = e => netErr(e) ? 'Shiprocket could not be reached. Try again in a few minutes.' : String(e || '');
+  const stageBadge = o => { const [l, c] = stage(o); return '<span class="badge ' + c + '">' + esc(l) + '</span>'; };
   const ST = {
     Pending: ['Placed', 'b-amber'], Processing: ['Confirmed', 'b-blue'], Packed: ['Packed', 'b-gold'],
     Shipped: ['Shipped', 'b-green'], Delivered: ['Delivered', 'b-forest'], Cancelled: ['Cancelled', 'b-red'], Refunded: ['Refunded', 'b-grey'],
@@ -26,7 +38,7 @@
   const clone = o => JSON.parse(JSON.stringify(o == null ? null : o));
   /** read every [data-f] field inside root into an object (checkboxes become true/false) */
   function collect(root) { const out = {}; $$('[data-f]', root).forEach(el => set(out, el.dataset.f, el.type === 'checkbox' ? el.checked : el.value.trim())); return out; }
-  function fill(root, obj) { $$('[data-f]', root).forEach(el => { const v = get(obj, el.dataset.f); if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v; }); }
+  function fill(root, obj) { $$('[data-f]', root).forEach(el => { const v = get(obj, el.dataset.f); if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v; if (el.tagName === 'SELECT' && el.selectedIndex < 0 && el.options.length) el.selectedIndex = 0; }); }
   /** mark the page as changed when any field inside root changes */
   function watch(root, handlers) { const on = () => A.setDirty(handlers); root.addEventListener('input', on); root.addEventListener('change', on); }
 
@@ -115,7 +127,6 @@
     const prevLabel = p === 'today' ? 'yesterday' : shortDate(r.prevStart) + ' – ' + shortDate(new Date(r.prevEnd.getTime() - 1));
 
     // to do (not tied to the period)
-    const stages = ok(queues) && Array.isArray(queues.value.data) ? queues.value.data : null;
     const awaitingPay = O.filter(o => !o.isPaid && o.paymentMethod !== 'COD' && activeOrder(o)).length;
     const shipErr = O.filter(o => o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)).length;
     const watch = [];
@@ -123,7 +134,7 @@
     const outN = watch.filter(w => w[1].stock <= 0).length, lowN = watch.length - outN;
     const noReply = RV.filter(x => !(x.reply && x.reply.text) && x.isApproved !== false).length;
     const legal = (ok(st) && st.value.effective.legal) || {};
-    setCounts(stages && stages.reduce((sum, stage) => sum + stage.count, 0), watch.length, noReply);
+    setCounts(O.filter(o => OPEN.includes(o.orderStatus) && o.isPaid && !o.trackingNumber).length, watch.length, noReply);
     const pending = ok(attention) ? attention.value.data || {} : {};
     const todo = [
       [pending.refunds, 'Refunds to send', 'Cancelled orders with a recorded payment', '#/orders?tab=refunds', 't-red', 'card'],
@@ -158,7 +169,6 @@
 
     // breakdowns for the period
     const byStatus = Object.keys(ST).map(k => [k, cur.filter(o => o.orderStatus === k).length]).filter(x => x[1]);
-    const cod = cur.filter(o => counted(o) && o.paymentMethod === 'COD'), online = cur.filter(o => counted(o) && o.paymentMethod !== 'COD');
     const sold = {};
     cur.filter(counted).forEach(o => (o.items || []).forEach(i => { const k = i.name; sold[k] = sold[k] || { name: k, qty: 0, rev: 0, image: i.image }; sold[k].qty += Number(i.quantity) || 0; sold[k].rev += (Number(i.price) || 0) * (Number(i.quantity) || 0); }));
     const best = Object.values(sold).sort((a, b) => b.rev - a.rev).slice(0, 5), topRev = best.length ? best[0].rev : 1;
@@ -172,22 +182,19 @@
       return '<' + tag + (href ? ' href="' + href + '"' : '') + ' class="card kpi"><small>' + label + '</small><b>' +
         val + delta(curN, prevN) + '</b><span class="prev">' + prevTxt + ' · ' + prevLabel + '</span></' + tag + '>';
     };
-    const queueCards = [['Pending', 'To confirm', 'bag'], ['Processing', 'To pack', 'box'], ['Packed', 'To ship', 'truck']].map(([status, label, glyph]) => {
-      const stage = stages && stages.find(item => item._id === status);
-      const next = stage && stage.oldest;
+    // shipping queue, built from the orders themselves so it follows the Shiprocket steps
+    const openO = O.filter(o => OPEN.includes(o.orderStatus) && o.isPaid);
+    const oldest = l => l.slice().sort((x, y) => new Date(x.createdAt) - new Date(y.createdAt))[0];
+    const queueCards = [['To ship', 'toship', openO.filter(o => !o.trackingNumber), 'box', 'Paid, waiting for you to book the courier'], ['Awaiting pickup', 'booked', openO.filter(o => o.trackingNumber), 'bag', 'Booked, the courier has not collected yet'], ['On the way', 'Shipped', O.filter(o => o.orderStatus === 'Shipped'), 'truck', 'With the courier']].map(([label, tab, list, glyph, none]) => {
+      const next = oldest(list);
       return '<div class="queue-stage"><div class="queue-label">' + icon(glyph, 17) + label + '</div>' +
-        '<b class="queue-number">' + (stages ? (stage?.count || 0) : '—') + '</b>' +
-        (next ? '<a class="queue-next" href="#/orders/' + encodeURIComponent(next.id) + '"><span>Open ' +
-          esc(next.number || 'oldest order') + '</span>' + icon('right', 14) + '</a><small>Placed ' + esc(A.ago(next.createdAt)) + '</small>'
-          : '<small>' + (stages ? 'No orders waiting' : 'Queue unavailable') + '</small>') + '</div>';
+        '<a class="queue-number" href="#/orders?tab=' + tab + '" style="color:inherit;text-decoration:none">' + list.length + '</a>' +
+        (next ? '<a class="queue-next" href="#/orders/' + encodeURIComponent(next._id) + '"><span>Open ' + esc(next.orderNumber || 'oldest order') + '</span>' + icon('right', 14) + '</a><small>Placed ' + esc(A.ago(next.createdAt)) + '</small>' : '<small>' + none + '</small>') + '</div>';
     }).join('');
-    const periods = ok(queues) && queues.value.sales;
-    const salesCards = periods ? '<div class="period-cards">' + [[1,'Today'],[7,'Last 7 days'],[30,'Last 30 days']].map(([days,label]) =>
-      '<div class="card card-b"><span class="muted">' + label + '</span><h2>' + rupee(periods['sales'+days]) + '</h2><small>' + A.plural(periods['orders'+days] || 0,'order') + '</small></div>').join('') + '</div>' : '';
     v.innerHTML = '<header class="overview-head"><div><p>' + esc(r.end.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })) +
       '</p><h1>Store overview</h1></div><div class="overview-actions"><a class="btn" href="#/inventory/reorder">' + icon('stock') +
-      'Plan restock</a><a class="btn pri" href="#/products/new">+ Add product</a><button class="btn" id="overviewRefresh" type="button">Refresh</button></div></header>' + salesCards +
-      '<section class="queue-panel" aria-labelledby="queueTitle"><div class="queue-intro"><h2 id="queueTitle">Order fulfillment</h2><p>Oldest order first in each stage.</p><a href="#/orders">All orders ' + icon('right', 14) + '</a></div>' + queueCards + '</section>' +
+      'Plan restock</a><a class="btn pri" href="#/products/new">' + icon('plus') + 'Add product</a><button class="btn" id="overviewRefresh" type="button">' + icon('refresh') + 'Refresh</button></div></header>' +
+      '<section class="queue-panel" aria-labelledby="queueTitle"><div class="queue-intro"><h2 id="queueTitle">Shipping</h2><p>Book the courier for orders in To ship. Everything after that updates by itself.</p><a href="#/orders">All orders ' + icon('right', 14) + '</a></div>' + queueCards + '</section>' +
       '<h2 class="overview-section">Sales performance</h2>' +
       '<div class="period"><div class="seg" role="tablist" aria-label="Period">' + PERIODS.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (k === p) + '" class="' + (k === p ? 'on' : '') + '" data-p="' + k + '">' + l + '</button>').join('') + '</div><span class="muted">' + (p === 'today' ? 'Today so far, compared with yesterday' : shortDate(r.start) + ' – ' + shortDate(r.end) + ', compared with the ' + (p === '365' ? '12 months' : p + ' days') + ' before') + '</span>' + (totalOrders > O.length ? '<span class="muted">· based on the latest ' + O.length + ' orders</span>' : '') + '</div>' +
       '<div class="grid g4" style="margin-bottom:16px">' +
@@ -224,6 +231,10 @@
   }, 'Home');
 
 
+  /** sidebar Orders badge: paid orders still waiting for a courier */
+  function syncOrderBadge() {
+    A.api('GET', '/orders/admin/fulfillment').then(r => setCounts(r.data.reduce((sum, stage) => sum + stage.count, 0), null, null)).catch(() => {});
+  }
   function setCounts(toShip, stock, reviews) {
     const s = (id, n) => { const el = $(id); if (!el) return; el.textContent = n; el.hidden = !n; };
     if (toShip != null) s('#cOrders', toShip); if (stock != null) s('#cLow', stock); if (reviews != null) s('#cReviews', reviews);
@@ -234,9 +245,10 @@
   A.route('orders', async (v, parts) => {
     if (parts[0]) return orderPage(v, parts[0]);
     const q = A.query();
-    v.innerHTML = A.head('Orders', 'Newest first. Click an order to confirm, pack, ship or print it.', '<a class="btn pri" href="#/new-order">+ New order</a><button class="btn" type="button" id="oCsv">' + icon('dl') + 'Export</button>') + '<div id="oTable"></div>';
+    v.innerHTML = A.head('Orders', 'Paid orders go to Shiprocket on their own. Book the courier; tracking and delivery update by themselves.', '<button class="btn" type="button" id="oCsv">' + icon('dl') + 'Export</button><a class="btn pri" href="#/new-order">' + icon('plus') + 'New order</a>') + '<div id="oTable"></div>';
     const res = await A.api('GET', '/orders?limit=500');
     ORDERS = res.data || [];
+    setCounts(ORDERS.filter(o => OPEN.includes(o.orderStatus) && o.isPaid && !o.trackingNumber).length, null, null);
     const total = res.total || ORDERS.length;
     let loadedPage = 1;
     const T = A.table({
@@ -245,9 +257,12 @@
         '<span id="oRange" hidden><input class="in" type="date" id="oFrom" aria-label="From"/> <span class="muted small">to</span> <input class="in" type="date" id="oTo" aria-label="To"/></span>' +
         '<select class="sel" id="oPay" aria-label="Payment"><option value="">Any payment</option><option value="online">Paid</option><option value="unpaid">Payment pending</option></select><span class="small muted" id="oSum" style="margin-left:auto"></span>',
       onDraw: list => { const el = $('#oSum'); if (!el) return; const live = list.filter(o => !['Cancelled', 'Refunded'].includes(o.orderStatus) && (o.isPaid || o.paymentMethod === 'COD')); el.textContent = A.plural(list.length, 'order') + ' · ' + rupee(live.reduce((n, o) => n + (o.totalPrice || 0), 0)) + ' paid (cancelled orders not counted)'; },
-      tabs: [['all', 'All'], ['Pending', 'Placed', o => o.orderStatus === 'Pending'], ['Processing', 'Confirmed', o => o.orderStatus === 'Processing'], ['Packed', 'Packed', o => o.orderStatus === 'Packed'], ['Shipped', 'Shipped', o => o.orderStatus === 'Shipped'], ['Delivered', 'Delivered', o => o.orderStatus === 'Delivered'], ['Cancelled', 'Cancelled', o => o.orderStatus === 'Cancelled' || o.orderStatus === 'Refunded'], ['unpaid', 'Payment pending', o => !o.isPaid && o.paymentMethod !== 'COD' && !['Cancelled', 'Refunded'].includes(o.orderStatus)], ['refunds', 'Refund due', o => o.orderStatus === 'Cancelled' && o.isPaid],
-        ['courier', 'Courier cancellation', o => ['Cancelled','Refunded'].includes(o.orderStatus) && !!o.courierCancelError],
-        ['problem', 'Shipping problem', o => !!o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus)]],
+      tabs: [['all', 'All'], ['toship', 'To ship', o => OPEN.includes(o.orderStatus) && o.isPaid && !o.trackingNumber], ['booked', 'Awaiting pickup', o => OPEN.includes(o.orderStatus) && !!o.trackingNumber],
+        ['Shipped', 'On the way', o => o.orderStatus === 'Shipped'], ['Delivered', 'Delivered', o => o.orderStatus === 'Delivered'], ['Cancelled', 'Cancelled', o => o.orderStatus === 'Cancelled' || o.orderStatus === 'Refunded'],
+        ['problem', 'Booking failed', o => !!o.shippingError && OPEN.includes(o.orderStatus) && !o.trackingNumber, true],
+        ['unpaid', 'Payment pending', o => !o.isPaid && o.paymentMethod !== 'COD' && !['Cancelled', 'Refunded'].includes(o.orderStatus), true],
+        ['refunds', 'Refund due', o => o.orderStatus === 'Cancelled' && o.isPaid, true],
+        ['courier', 'Courier cancel failed', o => ['Cancelled', 'Refunded'].includes(o.orderStatus) && !!o.courierCancelError, true]],
       search: (o, s) => [o.orderNumber, custName(o), o.user && o.user.email, o.shippingAddress && o.shippingAddress.phone, o.shippingAddress && o.shippingAddress.city, o.trackingNumber].some(x => String(x || '').toLowerCase().includes(s)),
       onOpen: o => A.go('#/orders/' + o._id), onState: s => A.setQuery({ tab: s.tab, q: s.q }),
       cols: [
@@ -256,13 +271,12 @@
         { k: 'cust', label: 'Customer', sort: o => custName(o).toLowerCase(), html: o => esc(custName(o)) + '<div class="muted small">' + esc((o.shippingAddress || {}).city || '') + '</div>' },
         { k: 'items', label: 'Items', cls: 'hide-sm', sort: itemCount, html: o => '<span class="small">' + A.plural(itemCount(o), 'item') + '</span>' },
         { k: 'pay', label: 'Payment', cls: 'hide-sm', html: payBadge },
-        { k: 'st', label: 'Status', sort: o => Object.keys(ST).indexOf(o.orderStatus), html: o => statusBadge(o.orderStatus) + (o.shippingError && ['Pending', 'Processing', 'Packed'].includes(o.orderStatus) ? ' <span class="badge b-red plain" title="' + esc(o.shippingError) + '">!</span>' : '') },
+        { k: 'st', label: 'Status', sort: o => stage(o)[0], html: o => stageBadge(o) + (o.shippingError && OPEN.includes(o.orderStatus) && !o.trackingNumber ? ' <span class="badge b-red plain" title="' + esc(shipErr(o.shippingError)) + '">Booking failed</span>' : '') },
+        { k: 'awb', label: 'Courier', cls: 'hide-sm', html: o => o.trackingNumber ? '<span class="small">' + esc(o.courierService || 'Courier') + '</span><div class="muted small mono">' + esc(o.trackingNumber) + '</div>' : '<span class="muted small">—</span>' },
         { k: 'tot', label: 'Total', num: true, sort: o => o.totalPrice || 0, html: o => '<b>' + rupee(o.totalPrice) + '</b>' },
       ],
       bulk: [
-        ['Confirm orders', list => bulkStatus(list, 'Processing', ['Pending'])],
-        ['Mark packed', list => bulkStatus(list, 'Packed', ['Processing'])],
-        ['Print packing slips', list => { printSlips(list); return false; }],
+        ['Book in Shiprocket', list => bulkShip(list)],
         ['Export selected', list => { exportOrders(list); return false; }],
       ],
       empty: '<div class="empty"><b>No orders yet</b>When customers order, they appear here.</div>',
@@ -288,12 +302,17 @@
     const refilter = () => { $('#oRange').hidden = $('#oWhen').value !== 'custom'; T.state.page = 1; T.state.sel.clear(); T.draw(); };
     ['#oWhen', '#oPay', '#oFrom', '#oTo'].forEach(id => $(id).addEventListener('change', refilter));
     $('#oCsv').onclick = () => exportOrders(T.filtered());
-    async function bulkStatus(list, status, from) {
-      const ok = list.filter(o => from.includes(o.orderStatus));
-      if (!ok.length) { A.toast('None of the selected orders can move to ' + ST[status][0].toLowerCase(), true); return false; }
-      if (!await A.confirm(ST[status][0] + ' ' + A.plural(ok.length, 'order') + '?', ok.length < list.length ? (list.length - ok.length) + ' selected order(s) are at another step and will be left as they are.' : 'The customers can see the new status on their order page.', ST[status][0] + ' ' + A.plural(ok.length, 'order'))) return false;
-      await A.each(ok, async o => { await A.api('PUT', '/orders/' + o._id + '/status', { status }); o.orderStatus = status; }, ST[status][0], 'order');
-      T.draw();
+    async function bulkShip(list) {
+      const ok = list.filter(o => OPEN.includes(o.orderStatus) && o.isPaid && !o.trackingNumber);
+      if (!ok.length) { A.toast('None of the selected orders are paid and waiting for a courier', true); return false; }
+      const w = window.open('', '_blank');
+      try {
+        const d = await A.api('POST', '/shipping/shiprocket-page', { ids: ok.map(o => o._id) }, { timeout: 120000 });
+        if (!/^https:\/\//i.test(d.url || '')) throw new Error('Shiprocket did not return a page. Try again.');
+        if (w) { w.opener = null; w.location.href = d.url; } else location.href = d.url;
+        A.toast(d.failed ? A.plural(d.failed, 'order') + ' could not be sent to Shiprocket. Open them to see why.' : 'Book the couriers in Shiprocket (New orders, Ship Now). AWBs come back here on their own.', !!d.failed);
+      } catch (er) { if (w) w.close(); A.toast(er.message || 'Could not open Shiprocket', true); }
+      A.refresh();
     }
   }, 'Orders');
 
@@ -309,105 +328,118 @@
     return list.filter(o => { const t = new Date(o.createdAt); if (from && t < from) return false; if (to && t > to) return false; if (pay === 'online' && !o.isPaid) return false; if (pay === 'unpaid' && o.isPaid) return false; return true; });
   }
   function exportOrders(list) {
-    A.csv('orders', ['Order', 'Date', 'Customer', 'Email', 'Phone', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Delivery', 'GST', 'COD fee', 'Discount', 'Total', 'Payment', 'Paid', 'Status', 'Courier', 'AWB'],
-      list.map(o => { const a = o.shippingAddress || {}; return [o.orderNumber, A.dateTime(o.createdAt), custName(o), (o.user && o.user.email) || a.email || '', a.phone, a.city, a.state, a.pincode, (o.items || []).map(i => i.name + ' ' + (i.selectedQuantity || '') + ' x' + i.quantity).join('; '), o.itemsPrice, o.shippingPrice, o.taxPrice, o.codFee, o.discount, o.totalPrice, o.paymentMethod, o.isPaid ? 'yes' : 'no', (ST[o.orderStatus] || [o.orderStatus])[0], o.courierService, o.trackingNumber]; }));
+    A.csv('orders', ['Order', 'Date', 'Customer', 'Email', 'Phone', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Delivery', 'GST', 'Discount', 'Total', 'Payment', 'Paid', 'Status', 'Courier', 'AWB'],
+      list.map(o => { const a = o.shippingAddress || {}; return [o.orderNumber, A.dateTime(o.createdAt), custName(o), (o.user && o.user.email) || a.email || '', a.phone, a.city, a.state, a.pincode, (o.items || []).map(i => i.name + ' ' + (i.selectedQuantity || '') + ' x' + i.quantity).join('; '), o.itemsPrice, o.shippingPrice, o.taxPrice, o.discount, o.totalPrice, o.paymentMethod, o.isPaid ? 'yes' : 'no', (ST[o.orderStatus] || [o.orderStatus])[0], o.courierService, o.trackingNumber]; }));
   }
 
   async function orderPage(v, id) {
     v.classList.add('narrow');
     const o = (await A.api('GET', '/orders/' + encodeURIComponent(id))).data;
     if (!o || !o._id) throw new Error('Order not found');
-    const st = await loadSettings().catch(() => null);
     const a = o.shippingAddress || {}, u = o.user || {}, s = o.orderStatus, n = x => Number(x) || 0;
     const phone = String(a.phone || u.phone || '').replace(/\D/g, '');
     const wa = phone ? 'https://wa.me/' + (phone.length === 10 ? '91' + phone : phone) + '?text=' + encodeURIComponent('Hello ' + (a.fullName || '') + ', this is Nansei Organics about your order ' + (o.orderNumber || '') + '.') : '';
-    const open = ['Pending', 'Processing', 'Packed'].includes(s);
-    const flow = ['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered'];
-    const at = { Pending: o.createdAt, Delivered: o.deliveredAt };
-    const idx = flow.indexOf(s);
-    const steps = s === 'Cancelled' || s === 'Refunded'
-      ? '<div class="note-box">This order was ' + (s === 'Refunded' ? 'marked refunded' : 'cancelled') + (o.cancelledAt ? ' on ' + A.dateTime(o.cancelledAt) : '') + '.' + (o.cancellationReason ? ' Reason: ' + esc(o.cancellationReason) : '') + (o.cancelledAt || s === 'Cancelled' ? ' Stock was put back.' : '') + '</div>'
-      : '<div class="steps">' + flow.map((f, i) => '<div class="step' + (i <= idx ? ' done' : '') + (i === idx ? ' now' : '') + '">' + ST[f][0] + (at[f] && i <= idx ? '<small>' + A.date(at[f]) + '</small>' : '') + '</div>').join('') + '</div>';
+    const open = OPEN.includes(s), booked = !!o.trackingNumber, viaSR = !!o.shiprocketOrderId, closed = s === 'Cancelled' || s === 'Refunded';
+    const flow = [['Paid', o.isPaid, o.paidAt || (o.isPaid && o.createdAt)], ['Courier booked', booked || s === 'Shipped' || s === 'Delivered', null], ['On the way', s === 'Shipped' || s === 'Delivered', null], ['Delivered', s === 'Delivered', o.deliveredAt]];
+    const steps = closed
+      ? '<div class="note-box">This order was ' + (s === 'Refunded' ? 'marked refunded' : 'cancelled') + (o.cancelledAt ? ' on ' + A.dateTime(o.cancelledAt) : '') + '.' + (o.cancellationReason ? ' Reason: ' + esc(o.cancellationReason) : '') + ' Stock was put back.</div>'
+      : '<div class="steps">' + flow.map(([l, done, when], i) => '<div class="step' + (done ? ' done' : '') + (done && !(flow[i + 1] || [])[1] ? ' now' : '') + '">' + l + (when && done ? '<small>' + A.date(when) + '</small>' : '') + '</div>').join('') + '</div>';
     const rows = [['Items', n(o.itemsPrice)], ['Delivery', n(o.shippingPrice)]];
     if (n(o.taxPrice)) rows.push(['GST', n(o.taxPrice)]);
-    if (n(o.codFee)) rows.push(['Cash on delivery fee', n(o.codFee)]);
     if (n(o.discount)) rows.push(['Discount' + (o.couponCode ? ' (' + o.couponCode + ')' : ''), -n(o.discount)]);
-    const next = { Pending: ['Processing', 'Confirm order'], Processing: ['Packed', 'Mark packed'], Shipped: ['Delivered', 'Mark delivered'] }[s];
     const events = (o.trackingEvents || []).slice().sort((x, y) => new Date(y.at) - new Date(x.at));
-    v.innerHTML = A.head(esc(o.orderNumber || 'Order') + ' ' + statusBadge(s) + ' ' + payBadge(o), 'Placed ' + A.dateTime(o.createdAt) + ' · ' + esc(o.paymentMethod === 'COD' ? 'Cash on delivery' : (o.paymentMethod || '')),
-      '<button class="btn" type="button" id="oPrint">' + icon('print') + 'Packing slip</button><button class="btn" type="button" id="oInv">' + icon('print') + 'Invoice</button>' +
-      (next ? '<button class="btn pri" type="button" id="oNext">' + next[1] + '</button>' : '') + (open ? '<button class="btn ' + (s === 'Packed' ? 'pri' : '') + '" type="button" id="oShip">' + icon('truck') + 'Ship</button>' : ''),
-      ['#/orders', 'Orders']) +
+    const canBook = open && !booked && o.isPaid;
+    const acts = (canBook ? '<button class="btn pri" type="button" id="oSR">' + icon('ext') + 'Book in Shiprocket</button>' : '') +
+      (booked && viaSR && !closed ? '<button class="btn" type="button" id="getLabel">' + icon('print') + 'Label</button><button class="btn" type="button" id="getInv">' + icon('dl') + 'Invoice</button>' : '') +
+      (booked && /^https:\/\//.test(o.trackingUrl || '') && !closed ? '<a class="btn" href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">' + icon('ext') + 'Track</a>' : '') +
+      (s === 'Shipped' && !viaSR ? '<button class="btn pri" type="button" id="oDelivered">Mark delivered</button>' : '');
+    const live = booked ? (o.shipmentStatus || (s === 'Shipped' ? 'In transit' : 'Waiting for pickup')) : '';
+    v.innerHTML = A.head(esc(o.orderNumber || 'Order') + ' ' + stageBadge(o), 'Placed ' + A.dateTime(o.createdAt) + ' · ' + (o.isPaid ? 'Paid online' : 'Payment not received') + (o.paymentInfo && o.paymentInfo.id ? ' · ' + esc(o.paymentInfo.id) : ''), acts, ['#/orders', 'Orders']) +
       '<div class="split"><div>' +
       '<div class="card"><div class="card-b">' + steps + '</div></div>' +
-      (o.shippingError && open ? '<div class="card"><div class="card-b note-box"><b>' + (o.trackingNumber ? 'Courier assigned. Check pickup.' : 'Courier booking needs attention.') + '</b> ' + esc(o.shippingError) + '</div></div>' : '') +
-      (o.shiprocketOrderId && ['Cancelled','Refunded'].includes(s) ? '<div class="card card-b"><h2>Courier cancellation</h2>' + (o.courierCancelledAt ? 'Cancelled ' + A.dateTime(o.courierCancelledAt) : '<p>' + esc(o.courierCancelError || 'Awaiting confirmation from Shiprocket.') + '</p><button class="btn" id="retryCourierCancel">Retry courier cancellation</button>') + '</div>' : '') +
+      (o.shippingError && open && !booked ? '<div class="card"><div class="card-b note-box red"><b>Shiprocket booking failed.</b> ' + esc(shipErr(o.shippingError)) + (netErr(o.shippingError) ? '' : ' Fix the address or weight if needed, then book again.') + '</div></div>' : '') +
+      (o.shippingError && open && booked ? '<div class="card"><div class="card-b note-box"><b>AWB assigned, pickup not scheduled.</b> ' + esc(shipErr(o.shippingError)) + ' Schedule the pickup in Shiprocket.</div></div>' : '') +
+      (viaSR && closed ? '<div class="card"><div class="card-b"><h2>Courier cancellation</h2>' + (o.courierCancelledAt ? '<p class="small muted">Cancelled with Shiprocket ' + A.dateTime(o.courierCancelledAt) + '.</p>' : '<p class="small">' + esc(o.courierCancelError || 'Waiting for Shiprocket to confirm.') + '</p><button class="btn sm" type="button" id="retryCourierCancel">Try again</button>') + '</div></div>' : '') +
+      '<div class="card"><div class="card-h"><h2>Shipping</h2><span class="sp"></span>' + (viaSR && booked && (open || s === 'Shipped') ? '<button class="btn xs ghost" type="button" id="refreshScans" title="Ask Shiprocket for the latest scans">' + icon('refresh', 13) + 'Update</button>' : '') + '</div><div class="card-b">' +
+      (booked ? '<div class="ship-head"><div><small>Courier</small><b>' + esc(o.courierService || '—') + '</b></div><div><small>AWB</small><b class="mono">' + esc(o.trackingNumber) + '</b> <button class="linkbtn small" type="button" data-copy="' + esc(o.trackingNumber) + '">Copy</button></div><div><small>Status</small><b>' + esc(live) + '</b></div>' + (s === 'Delivered' ? '<div><small>Delivered</small><b>' + A.date(o.deliveredAt || o.updatedAt) + '</b></div>' : o.estimatedDelivery ? '<div><small>Expected</small><b>' + A.date(o.estimatedDelivery) + '</b></div>' : '') + '</div>' +
+        (events.length ? '<div class="feed" style="margin-top:16px">' + events.slice(0, 12).map(e => '<div><b>' + esc(e.activity || e.status || '') + '</b><small>' + esc([e.location, A.dateTime(e.at)].filter(Boolean).join(' · ')) + '</small></div>').join('') + '</div>' : '<p class="small muted" style="margin-top:12px">Scans appear here as the courier moves the parcel. They update on their own; the order moves to On the way and Delivered by itself, and the customer gets an email each time.</p>')
+        : closed ? '<p class="small muted">Not shipped.</p>'
+        : !o.isPaid ? '<p class="small muted">Booking opens once the payment is received.</p>'
+        : '<p class="small">' + (viaSR ? 'This order is in Shiprocket and waiting for a courier.' : 'Paid, waiting for a courier.') + '</p>' +
+          '<p class="small muted" style="margin-top:4px">Press <b>Book in Shiprocket</b>. The order opens in Shiprocket in a new tab: choose the courier and press Ship Now. When you come back to this tab, the AWB, label and tracking appear here.</p>' +
+          '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:10px">' + (o.isPaid ? '<button class="linkbtn small" type="button" id="oBook">Or book the recommended courier from here</button>' : '') +
+          '<button class="linkbtn small" type="button" id="oManual">Sent it another way? Enter the courier and AWB</button></div>') +
+      '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Items</h2><span class="sp"></span><small>' + A.plural(itemCount(o), 'item') + '</small></div><div class="card-b tight">' +
-      (o.items || []).map(it => { const pid = it.product && (it.product._id || it.product); return '<div class="line-item"><img class="thumb lg" src="' + esc(A.thumb((it.product && it.product.images && it.product.images[0] && it.product.images[0].url) || it.image, 112)) + '" alt=""/><div style="flex:1;min-width:0">' + (pid ? '<a href="#/products/' + esc(pid) + '"><b>' + esc(it.name) + '</b></a>' : '<b>' + esc(it.name) + '</b>') + '<div class="q">' + esc(it.selectedQuantity || '') + (it.sku ? ' · ' + esc(it.sku) : '') + ' · ' + rupee(it.price) + ' × ' + esc(it.quantity) + '</div></div><b class="tab-nums">' + rupee(n(it.price) * n(it.quantity)) + '</b></div>'; }).join('') +
+      (o.items || []).map(it => { const pid = it.product && (it.product._id || it.product); return '<div class="line-item"><img class="thumb lg" src="' + esc(A.thumb((it.product && it.product.images && it.product.images[0] && it.product.images[0].url) || it.image, 112)) + '" alt=""/><div style="flex:1;min-width:0">' + (pid ? '<a href="#/products/' + esc(pid) + '"><b>' + esc(it.name) + '</b></a>' : '<b>' + esc(it.name) + '</b>') + '<div class="q">' + esc([it.selectedQuantity, rupee(it.price) + ' × ' + it.quantity].filter(Boolean).join(' · ')) + '</div></div><b class="tab-nums">' + rupee(n(it.price) * n(it.quantity)) + '</b></div>'; }).join('') +
       '<div style="padding:10px 0 4px">' + rows.map(([k, x]) => '<div class="tot"><span class="muted">' + esc(k) + '</span><span class="tab-nums">' + (x < 0 ? '− ' + rupee(-x) : rupee(x)) + '</span></div>').join('') + '<div class="tot big"><span>Total</span><span class="tab-nums">' + rupee(o.totalPrice) + '</span></div></div></div>' +
-      '<div class="card-f">' + payBadge(o) + '<span class="small muted">' + esc(o.paymentInfo && o.paymentInfo.id ? 'Payment ID ' + o.paymentInfo.id : '') + '</span><span style="flex:1"></span>' + (!o.isPaid && s !== 'Cancelled' ? '<button class="btn sm" type="button" id="oPaid">Mark payment received</button>' : '') + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Shipping</h2>' +
-      (o.shiprocketShipmentId && o.trackingNumber && !['Cancelled','Refunded'].includes(s) ? '<button class="btn sm" id="getLabel" type="button">Get label</button>' : '') +
-      (o.trackingNumber && (open || s === 'Shipped') ? '<button class="btn sm" type="button" id="refreshScans">Refresh tracking</button>' : '') +
-      '</div><div class="card-b">' + (o.trackingNumber ? '<dl class="kv"><dt>Courier</dt><dd>' + esc(o.courierService || '—') + '</dd><dt>AWB</dt><dd>' + esc(o.trackingNumber) + ' <button class="linkbtn small" type="button" data-copy="' + esc(o.trackingNumber) + '">Copy</button></dd>' + (/^https:\/\//.test(o.trackingUrl || '') ? '<dt>Tracking</dt><dd><a href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">Open tracking page</a></dd>' : '') + (o.shipmentStatus ? '<dt>Courier says</dt><dd>' + esc(o.shipmentStatus) + '</dd>' : '') + (o.estimatedDelivery ? '<dt>Expected</dt><dd>' + A.date(o.estimatedDelivery) + '</dd>' : '') + '</dl>' : '<p class="muted">' + (open ? 'Not shipped yet. Use Ship to book Shiprocket or enter the courier details yourself.' : 'No shipment details recorded.') + '</p>') +
-      (events.length ? '<div class="feed" style="margin-top:14px">' + events.slice(0, 12).map(e => '<div><b>' + esc(e.activity || e.status || '') + '</b><small>' + esc([e.location, A.dateTime(e.at)].filter(Boolean).join(' · ')) + '</small></div>').join('') + '</div>' : '') + '</div></div>' +
+      (!o.isPaid && !closed ? '<div class="card-f"><span class="small muted">No payment recorded for this order.</span><span style="flex:1"></span><button class="btn sm" type="button" id="oPaid">Mark payment received</button></div>' : '') + '</div>' +
       '</div><aside>' +
       '<div class="card"><div class="card-h"><h2>Customer</h2></div><div class="card-b"><b>' + esc(u.name || a.fullName || 'Guest') + '</b><div class="small muted" style="line-height:1.7">' + esc(u.email || a.email || '') + '<br>' + esc(u.phone || a.phone || '') + '</div>' +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' + (wa ? '<a class="btn sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + icon('msg') + 'WhatsApp</a>' : '') + (phone ? '<a class="btn sm" href="tel:' + esc(phone) + '">Call</a>' : '') + (u._id ? '<a class="btn sm" href="#/customers/' + esc(u._id) + '">Profile</a>' : '') + '</div></div></div>' +
       '<div class="card"><div class="card-h"><h2>Ship to</h2><span class="sp"></span><button class="btn xs" type="button" data-copy="' + esc([a.fullName, a.addressLine1, a.addressLine2, [a.city, a.state].filter(Boolean).join(', ') + ' ' + (a.pincode || ''), a.phone].filter(Boolean).join('\n')) + '">' + icon('copy', 13) + 'Copy</button></div><div class="card-b addr">' + [a.fullName, a.addressLine1, a.addressLine2, [a.city, a.state].filter(Boolean).join(', ') + (a.pincode ? ' – ' + a.pincode : ''), a.phone].filter(Boolean).map(esc).join('<br>') + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Private note</h2></div><div class="card-b"><textarea class="in" id="oNote" rows="3" maxlength="1000" placeholder="Only admins see this">' + esc(o.notes || '') + '</textarea><button class="btn sm" type="button" id="oNoteSave" style="margin-top:8px">Save note</button></div></div>' +
-      '<div class="card"><div class="card-b" style="display:flex;flex-direction:column;gap:8px">' +
-      (open || s === 'Shipped' ? '<button class="btn red" type="button" id="oCancel">Cancel order</button>' : '') +
-      ((s === 'Cancelled' || s === 'Delivered') && o.isPaid ? '<button class="btn" type="button" id="oRefund">Mark refunded</button>' : '') +
-      '<p class="hint">Cancelling returns stock and requests courier cancellation. Mark refunded after the money has reached the customer.</p></div></div>' +
+      (open || s === 'Shipped' || (s === 'Cancelled' && o.isPaid) ? '<div class="card"><div class="card-b stack">' +
+      (open || s === 'Shipped' ? '<button class="btn red ghost" type="button" id="oCancel">Cancel order</button><p class="hint">Puts the stock back and cancels the Shiprocket booking.</p>' : '') +
+      (s === 'Cancelled' && o.isPaid ? '<button class="btn" type="button" id="oRefund">Mark refunded</button><p class="hint">Refund the payment from your Razorpay dashboard first, then mark it here.</p>' : '') +
+      '</div></div>' : '') +
       '</aside></div>';
     const setS = async (status, extra, msg) => { await A.api('PUT', '/orders/' + o._id + '/status', Object.assign({ status }, extra || {})); A.toast(msg || 'Order updated'); A.refresh(); };
     v.onclick = e => { const c = e.target.closest('[data-copy]'); if (c) navigator.clipboard.writeText(c.dataset.copy).then(() => A.toast('Copied')); };
-    $('#oPrint').onclick = () => printSlips([o]);
-    $('#oInv').onclick = () => printInvoice(o, st && st.effective);
-    if ($('#oNext')) $('#oNext').onclick = async e => { e.target.classList.add('busy'); try { await setS(next[0], null, 'Order ' + ST[next[0]][0].toLowerCase()); } catch (er) { A.toast(er.message, true); e.target.classList.remove('busy'); } };
+    const busy = async (b, label, fn) => { const t = b.innerHTML; b.disabled = true; b.textContent = label; try { await fn(); } catch (er) { A.toast(er.message, true); } finally { if (b.isConnected) { b.disabled = false; b.innerHTML = t; } } };
+    const openDoc = (b, path, what) => busy(b, 'Getting ' + what + '…', async () => {
+      const w = window.open('', '_blank');
+      try {
+        const d = await A.api('POST', '/shipping/' + o._id + path, null, { timeout: 45000 });
+        if (!/^https:\/\//i.test(d.url || '')) throw new Error('Shiprocket did not return a ' + what + '. Try again.');
+        if (w) w.location.href = d.url; else location.href = d.url;
+      } catch (er) { if (w) w.close(); throw er; }
+    });
+    if ($('#oSR')) $('#oSR').onclick = e => busy(e.currentTarget, 'Opening Shiprocket…', async () => {
+      const w = window.open('', '_blank');
+      try {
+        const d = await A.api('POST', '/shipping/' + o._id + '/shiprocket-page', null, { timeout: 45000 });
+        if (!/^https:\/\//i.test(d.url || '')) throw new Error('Shiprocket did not return a page for this order. Try again.');
+        if (w) { w.opener = null; w.location.href = d.url; } else location.href = d.url;
+        A.toast('Book the courier in Shiprocket, then come back to this tab.');
+      } catch (er) { if (w) w.close(); throw er; }
+    });
+    if (canBook) {
+      // back from Shiprocket: pick up the courier at once instead of waiting for the half-hourly check
+      let last = 0;
+      const back = async () => {
+        if (!location.hash.includes(o._id)) { window.removeEventListener('focus', back); return; }
+        if (Date.now() - last < 8000) return;
+        last = Date.now();
+        try {
+          const r = await A.api('POST', '/shipping/' + o._id + '/check-courier', null, { timeout: 30000 });
+          if (r.booked) { window.removeEventListener('focus', back); A.toast('Courier booked in Shiprocket' + (r.courier ? ' with ' + r.courier : '') + ' · AWB ' + r.awb); syncOrderBadge(); A.refresh(); }
+        } catch (er) { /* Shiprocket busy: the half-hourly check will catch it */ }
+      };
+      window.addEventListener('focus', back);
+      if (o.shiprocketOrderId) back();          // booked in Shiprocket before this page was opened
+    }
+    if ($('#oBook')) $('#oBook').onclick = e => busy(e.currentTarget, 'Booking…', async () => { const r = await A.api('POST', '/shipping/' + o._id + '/ship', null, { timeout: 45000 }); A.toast(r.message || 'Courier booked'); syncOrderBadge(); A.refresh(); });
+    if ($('#getLabel')) $('#getLabel').onclick = e => openDoc(e.currentTarget, '/label', 'label');
+    if ($('#getInv')) $('#getInv').onclick = e => openDoc(e.currentTarget, '/invoice', 'invoice');
+    if ($('#refreshScans')) $('#refreshScans').onclick = e => busy(e.currentTarget, 'Updating…', async () => { await A.api('POST', '/shipping/' + o._id + '/refresh', null, { timeout: 45000 }); A.toast('Tracking updated'); A.refresh(); });
+    if ($('#retryCourierCancel')) $('#retryCourierCancel').onclick = e => busy(e.currentTarget, 'Trying…', async () => { await A.api('POST', '/shipping/' + o._id + '/cancel'); A.refresh(); });
+    if ($('#oDelivered')) $('#oDelivered').onclick = async () => { if (await A.confirm('Mark delivered?', 'Do this once the courier confirms delivery.', 'Mark delivered')) setS('Delivered', null, 'Marked delivered').catch(er => A.toast(er.message, true)); };
     if ($('#oPaid')) $('#oPaid').onclick = async () => { if (await A.confirm('Mark payment received?', 'Do this when the money for ' + esc(o.orderNumber) + ' has reached your account.', 'Mark paid')) setS(s, { isPaid: true }, 'Payment recorded').catch(er => A.toast(er.message, true)); };
     $('#oNoteSave').onclick = () => A.api('PUT', '/orders/' + o._id + '/status', { status: s, notes: $('#oNote').value }).then(() => A.toast('Note saved'), er => A.toast(er.message, true));
-    if ($('#oCancel')) $('#oCancel').onclick = async () => { if (await A.confirm('Cancel ' + esc(o.orderNumber) + '?', 'Stock returns to the shelf and a courier cancellation is requested. Return any payment through its original payment method before marking the order refunded.', 'Cancel order', true)) setS('Cancelled', null, 'Order cancelled').catch(er => A.toast(er.message, true)); };
+    if ($('#oCancel')) $('#oCancel').onclick = async () => { if (await A.confirm('Cancel ' + esc(o.orderNumber) + '?', 'The stock goes back on the shelf and the Shiprocket booking is cancelled. Refund the payment from Razorpay, then mark the order refunded.', 'Cancel order', true)) setS('Cancelled', null, 'Order cancelled').catch(er => A.toast(er.message, true)); };
     if ($('#oRefund')) $('#oRefund').onclick = async () => { if (await A.confirm('Mark as refunded?', 'Only after the money has gone back to the customer.', 'Mark refunded')) setS('Refunded', null, 'Marked refunded').catch(er => A.toast(er.message, true)); };
-    if ($('#getLabel')) $('#getLabel').onclick = async ev => {
-      const button = ev.currentTarget;
-      button.disabled = true; button.textContent = 'Getting label…';
-      try {
-        const data = await A.api('POST', '/shipping/' + o._id + '/label', null, { timeout:45000 });
-        if (!/^https:\/\//i.test(data.url)) throw new Error('Check the booking and try again.');
-        const link = document.createElement('a');
-        link.href = data.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-        link.className = 'btn sm pri'; link.textContent = 'Open label';
-        button.replaceWith(link);
-      } catch (err) {
-        button.disabled = false; button.textContent = 'Retry label'; A.toast(err.message,true);
-      }
-    };
-    if ($('#refreshScans')) $('#refreshScans').onclick = async ev => {
-      const button = ev.currentTarget; button.disabled = true;
-      try {
-        await A.api('POST', '/shipping/' + o._id + '/refresh', null, { timeout:45000 });
-        A.refresh(); A.toast('Courier tracking updated.');
-      } catch (err) { A.toast(err.message,true); } finally { button.disabled = false; }
-    };
-    if ($('#retryCourierCancel')) $('#retryCourierCancel').onclick = async ev => {
-      const b = ev.currentTarget; b.disabled = true;
-      try { await A.api('POST','/shipping/' + o._id + '/cancel'); A.refresh(); }
-      catch (err) { A.toast(err.message,true); } finally { b.disabled = false; }
-    };
-    if ($('#oShip')) $('#oShip').onclick = () => shipDrawer(o, setS);
+    if ($('#oManual')) $('#oManual').onclick = () => manualShip(o, setS);
   }
 
-  function shipDrawer(o, setS) {
-    A.drawer('Ship ' + (o.orderNumber || ''), '<div class="stack"><div class="card"><div class="card-b"><h2 style="font-size:15px;color:var(--forest);margin-bottom:6px">Book with Shiprocket</h2><p class="small muted" style="margin-bottom:12px">Creates the shipment, picks a courier and fills in the AWB and tracking link. Needs the Shiprocket login on the server.</p><button class="btn gold" type="button" id="srBtn">' + icon('truck') + 'Book shipment</button></div></div>' +
-      '<div class="card"><div class="card-b"><h2 style="font-size:15px;color:var(--forest);margin-bottom:12px">Or enter it yourself</h2><div class="form">' +
-      '<div class="field"><label for="sC">Courier</label><input class="in" id="sC" placeholder="DTDC, India Post…" value="' + esc(o.courierService || '') + '"/></div>' +
-      '<div class="field"><label for="sA">AWB / tracking number</label><input class="in" id="sA" value="' + esc(o.trackingNumber || '') + '"/></div>' +
-      '<div class="field full"><label for="sU">Tracking link</label><input class="in" id="sU" placeholder="https://…" value="' + esc(o.trackingUrl || '') + '"/></div>' +
-      '<div class="field"><label for="sE">Expected delivery</label><input class="in" type="date" id="sE"/></div></div></div></div></div>',
+  /** for a parcel sent without Shiprocket */
+  function manualShip(o, setS) {
+    A.drawer('Shipped another way', '<div class="form">' +
+      '<div class="field"><label for="sC">Courier</label><input class="in" id="sC" placeholder="India Post, DTDC…"/></div>' +
+      '<div class="field"><label for="sA">AWB / tracking number</label><input class="in" id="sA"/></div>' +
+      '<div class="field full"><label for="sU">Tracking link</label><input class="in" id="sU" placeholder="https://…"/></div>' +
+      '<div class="field"><label for="sE">Expected delivery</label><input class="in" type="date" id="sE"/></div></div>',
       '<button class="btn" type="button" data-close>Close</button><button class="btn pri" type="button" id="sGo">Mark shipped</button>');
-    $('#srBtn').onclick = async e => { const b = e.target.closest('button'); b.classList.add('busy'); if (b.disabled) return; b.disabled = true; try { const result = await A.api('POST', '/shipping/' + o._id + '/ship', null, { timeout: 45000 }); A.toast(result.message || ('Shipment booked' + (result.data?.awb ? ' · AWB ' + result.data.awb : ''))); A.closeDrawer(); A.refresh(); } catch (er) { A.toast(er.message, true); b.classList.remove('busy'); b.disabled = false; } };
     $('#sGo').onclick = async () => {
       const awb = $('#sA').value.trim(), courier = $('#sC').value.trim(), url = $('#sU').value.trim();
       if (!awb || !courier) { A.toast('Enter the courier and the AWB number from the courier receipt', true); return; }
@@ -416,25 +448,7 @@
     };
   }
 
-  function printWin(title, body) {
-    const w = window.open('', '_blank', 'width=760,height=900'); if (!w) { A.toast('Allow pop-ups for this site to print', true); return; }
-    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#17241b;font-size:13px}h1{font-size:22px;margin:0;color:#0f2218}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border-bottom:1px solid #ddd;padding:7px 6px;text-align:left}th{font-size:11px;text-transform:uppercase;color:#666}.r{text-align:right}.to{border:2px solid #0f2218;padding:14px;font-size:15px;line-height:1.6;margin-top:14px}.slip{page-break-after:always}.slip:last-child{page-break-after:auto}.muted{color:#666}.hd{display:flex;justify-content:space-between;gap:20px}</style></head><body>' + body + '</' + 'body></' + 'html>');
-    w.document.close(); w.focus(); setTimeout(() => w.print(), 250);
-  }
-  function printSlips(list) {
-    printWin('Packing slips', list.map(o => { const a = o.shippingAddress || {}; return '<div class="slip"><div class="hd"><div><h1>Nansei Organics</h1><p class="muted">Packing slip</p></div><div class="r"><b>' + esc(o.orderNumber) + '</b><br>' + A.date(o.createdAt) + '<br>' + (o.paymentMethod === 'COD' && !o.isPaid ? '<b>COLLECT ' + rupee(o.totalPrice) + ' (COD)</b>' : 'Prepaid') + '</div></div>' +
-      '<div class="to"><b>Ship to</b><br>' + [a.fullName, a.addressLine1, a.addressLine2, [a.city, a.state].filter(Boolean).join(', ') + ' – ' + (a.pincode || ''), 'Phone ' + (a.phone || '')].filter(Boolean).map(esc).join('<br>') + '</div>' +
-      '<table><tr><th>Item</th><th>Size</th><th>Code</th><th class="r">Qty</th><th>Packed</th></tr>' + (o.items || []).map(i => '<tr><td>' + esc(i.name) + '</td><td>' + esc(i.selectedQuantity || '') + '</td><td>' + esc(i.sku || '') + '</td><td class="r">' + esc(i.quantity) + '</td><td>☐</td></tr>').join('') + '</table></div>'; }).join(''));
-  }
-  function printInvoice(o, st) {
-    st = st || {}; const lg = st.legal || {}, c = st.contact || {}, a = o.shippingAddress || {}, n = x => Number(x) || 0;
-    printWin('Invoice ' + o.orderNumber, '<div class="hd"><div><h1>' + esc(lg.businessName || st.storeName || 'Nansei Organics') + '</h1><p class="muted">' + esc(c.address || '') + '<br>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + (lg.gstin ? '<br>GSTIN ' + esc(lg.gstin) : '') + (lg.fssai ? '<br>FSSAI Lic. No. ' + esc(lg.fssai) : '') + '</p></div><div class="r"><h1>Invoice</h1><p>No. <b>' + esc(o.orderNumber) + '</b><br>Date ' + A.date(o.createdAt) + '<br>' + (o.isPaid ? 'Paid' : o.paymentMethod === 'COD' ? 'Cash on delivery' : 'Payment pending') + '</p></div></div>' +
-      '<p style="margin-top:18px"><b>Bill to</b><br>' + [a.fullName, a.addressLine1, a.addressLine2, [a.city, a.state].filter(Boolean).join(', ') + ' – ' + (a.pincode || ''), a.phone].filter(Boolean).map(esc).join('<br>') + '</p>' +
-      '<table><tr><th>Item</th><th>Size</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>' + (o.items || []).map(i => '<tr><td>' + esc(i.name) + '</td><td>' + esc(i.selectedQuantity || '') + '</td><td class="r">' + esc(i.quantity) + '</td><td class="r">' + rupee(i.price) + '</td><td class="r">' + rupee(n(i.price) * n(i.quantity)) + '</td></tr>').join('') +
-      '<tr><td colspan="4" class="r">Items</td><td class="r">' + rupee(o.itemsPrice) + '</td></tr>' + (n(o.discount) ? '<tr><td colspan="4" class="r">Discount' + (o.couponCode ? ' (' + esc(o.couponCode) + ')' : '') + '</td><td class="r">− ' + rupee(o.discount) + '</td></tr>' : '') + (n(o.taxPrice) ? '<tr><td colspan="4" class="r">GST</td><td class="r">' + rupee(o.taxPrice) + '</td></tr>' : '') +
-      '<tr><td colspan="4" class="r">Delivery</td><td class="r">' + rupee(o.shippingPrice) + '</td></tr>' + (n(o.codFee) ? '<tr><td colspan="4" class="r">Cash on delivery fee</td><td class="r">' + rupee(o.codFee) + '</td></tr>' : '') +
-      '<tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>' + rupee(o.totalPrice) + '</b></td></tr></table><p class="muted">Thank you for buying from our farm.</p>');
-  }
+
 
   /* ═════════════════════ PRODUCTS ═════════════════════ */
   A.route('products', async (v, parts) => {
@@ -454,7 +468,6 @@
         { k: 'cat', label: 'Category', cls: 'hide-sm', sort: p => catName(p.category), html: p => '<span class="small">' + esc(catName(p.category)) + '</span>' },
         { k: 'price', label: 'Price', sort: p => p.price || 0, html: p => '<span class="small tab-nums">' + priceRange(p) + '</span><div class="muted small">' + A.plural((p.sizes || []).filter(z => z.active !== false).length, 'size') + '</div>' },
         { k: 'stock', label: 'Stock', num: true, sort: p => totalStock(p) == null ? 1e9 : totalStock(p), html: p => { const t = totalStock(p); return soldOut(p) ? '<span class="badge b-red">Sold out</span>' : t == null ? '<span class="muted small">Not counted</span>' : (isLow(p) ? '<span class="badge b-amber">' + t + ' left</span>' : '<b>' + t + '</b>'); } },
-        { k:'actions', label:'Actions', html:p => '<button class="btn sm" type="button" data-copy-product="' + esc(p._id) + '">Copy</button> <a class="btn sm" href="#/products/' + esc(p._id) + '">Edit</a>' },
       ],
       bulk: [
         ['Show on shop', list => bulkPut(list, { isActive: true }, 'Shown')],
@@ -839,7 +852,7 @@
 
   /* ═════════════════════ COUPONS ═════════════════════ */
   A.route('coupons', async v => {
-    v.innerHTML = A.head('Coupons', 'Codes customers type at checkout. The server checks dates, minimum order and how many times a code can be used.', '<button class="btn pri" type="button" id="kNew">' + icon('plus') + 'Create coupon</button>') + '<div id="kTable"></div>';
+    v.innerHTML = A.head('Promo codes', 'Codes customers type at checkout for a discount. Dates, minimum order and use limits are checked for you.', '<button class="btn pri" type="button" id="kNew">' + icon('plus') + 'New promo code</button>') + '<div id="kTable"></div>';
     let K = await A.load('coupons', true);
     const now = Date.now();
     const stOf = c => !c.isActive ? 'off' : c.validUntil && new Date(c.validUntil) < now ? 'expired' : c.validFrom && new Date(c.validFrom) > now ? 'scheduled' : c.usageLimit && c.usedCount >= c.usageLimit ? 'used' : 'active';
@@ -869,7 +882,7 @@
     function editCoupon(c) {
       const isNew = !c; c = c || { discountType: 'percentage', isActive: true, validFrom: new Date(), minOrderAmount: 0 };
       const di = d => d ? new Date(d).toISOString().slice(0, 10) : '';
-      A.drawer(isNew ? 'Create coupon' : 'Edit ' + c.code, '<div class="form" id="kf">' +
+      A.drawer(isNew ? 'New promo code' : 'Edit ' + c.code, '<div class="form" id="kf">' +
         '<div class="field full"><label for="kc">Code</label><div style="display:flex;gap:8px"><input class="in" id="kc" data-f="code" maxlength="30" style="flex:1;text-transform:uppercase;letter-spacing:.06em" placeholder="NANSEI10"/><button class="btn" type="button" id="kGen">Make one</button></div></div>' +
         field('description', 'Description', { full: true, max: 200, ph: 'First order offer' }) +
         field('discountType', 'Type', { options: [['percentage', 'Percentage off'], ['fixed', 'Amount off (₹)']] }) + field('discountValue', 'Discount', { type: 'number', min: 1 }) +
@@ -888,7 +901,7 @@
       };
       if ($('#kDel')) $('#kDel').onclick = async () => { if (!await A.confirm('Delete ' + esc(c.code) + '?', 'Customers will no longer be able to use it.', 'Delete coupon', true)) return; try { await A.api('DELETE', '/coupons/' + c._id); A.closeDrawer(); A.toast('Coupon deleted'); K = await A.load('coupons', true); T.draw(); } catch (er) { A.toast(er.message, true); } };
     }
-  }, 'Coupons');
+  }, 'Promo codes');
 
   /* ═════════════════════ REVIEWS ═════════════════════ */
   A.route('reviews', async v => {
@@ -1074,8 +1087,8 @@
       sub: 'Articles on the Blog page: rice varieties, recipes, traditions and life on the farm.', flag: ['featured', 'Feature on the blog page', 'Shown first and larger'],
       cats: [['rice', 'Rice varieties'], ['flowers', 'Dried flowers'], ['beverages', 'Drinks'], ['flour', 'Flour and mixes'], ['recipes', 'Recipes'], ['wellness', 'Traditions'], ['sustainability', 'On the farm']] },
     news: { kind: 'news', path: '/news', title: 'News', one: 'update', One: 'News update', newLabel: 'Add news', page: 'news.html', link: id => 'news.html?story=u-' + encodeURIComponent(id),
-      sub: 'Short updates on the News page: new products, farm milestones, events.', flag: ['pinned', 'Pin to the top', 'Stays above newer updates'],
-      cats: [['product', 'New product'], ['community', 'Community'], ['milestone', 'Milestone'], ['certification', 'Certification'], ['award', 'Award']] },
+      sub: 'Stories on the News page: official visits, harvests, new products and farm events.', flag: ['pinned', 'Pin to the top', 'Stays above newer stories'],
+      cats: [['update', 'Farm update'], ['visit', 'Official visit'], ['product', 'New product'], ['milestone', 'Milestone'], ['certification', 'Certification'], ['award', 'Award'], ['community', 'Community']] },
   };
   const postState = x => x.isActive === false ? 'draft' : (x.publishedAt && new Date(x.publishedAt) > new Date()) ? 'scheduled' : 'live';
   const postBadge = x => ({ draft: '<span class="badge b-grey">Draft</span>', scheduled: '<span class="badge b-blue" title="' + esc(A.dateTime(x.publishedAt)) + '">Scheduled · ' + esc(A.date(x.publishedAt)) + '</span>', live: '<span class="badge b-green">Published</span>' })[postState(x)];
@@ -1089,6 +1102,14 @@
     const K = POSTS[key];
     v.innerHTML = A.head(K.title, K.sub, '<a class="btn" href="' + K.page + '" target="_blank" rel="noopener">' + icon('ext') + 'View ' + K.title.toLowerCase() + ' page</a><a class="btn pri" href="#/' + key + '/new">' + icon('plus') + K.newLabel + '</a>') + '<div id="postTable"></div>';
     let L = (await A.api('GET', K.path + '/admin/all')).data || [];
+    if (K.kind === 'news') fetch('data/news.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(d => {
+      const fixed = (d.stories || []); if (!fixed.length || !v.isConnected) return;
+      const box = document.createElement('div'); box.className = 'card';
+      box.innerHTML = '<div class="card-h"><h2>Built into the site</h2><span class="sp"></span><small>' + A.plural(fixed.length, 'story') + '</small></div><div class="card-b tight">' +
+        fixed.map(x => '<div class="line-item"><img class="thumb lg" src="' + esc(x.cover || A.NOIMG) + '" alt="" style="width:72px;height:48px"/><div style="flex:1;min-width:0"><b>' + esc(x.title) + '</b><div class="q">' + esc([x.label, x.place, (x.gallery || []).length + ' photos'].filter(Boolean).join(' · ')) + '</div></div><a class="btn sm" href="news.html?story=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">' + icon('ext', 14) + 'View</a></div>').join('') +
+        '<p class="hint" style="padding:10px 0 4px">These stories have tables and larger galleries, so they are kept in the site files rather than here. They always show below the stories you add.</p></div>';
+      $('#postTable').after(box);
+    }).catch(() => {});
     const reload = async () => { L = (await A.api('GET', K.path + '/admin/all')).data || []; T.draw(); postCounts(); };
     const T = A.table({
       el: $('#postTable'), rows: () => L, key: x => x._id, placeholder: 'Search titles and tags', tab: A.query().get('tab') || 'all',
@@ -1135,10 +1156,9 @@
       '<div class="card"><div class="card-h"><h2>Publishing</h2></div><div class="card-b stack"><div class="seg" id="pubSeg" role="tablist" aria-label="Status"><button type="button" data-v="0">Draft</button><button type="button" data-v="1">Published</button></div>' +
       '<div class="field"><label for="f-pubAt">Publish date</label><input class="in" type="datetime-local" id="f-pubAt" style="width:100%"/><p class="hint" id="pubHint">Empty = the moment you publish. A future date keeps it hidden until then.</p></div>' +
       sw(K.flag[0], K.flag[1], K.flag[2]) + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Cover photo</h2></div><div class="card-b stack"><div class="cover" id="cover" tabindex="0" role="button" aria-label="Choose a cover photo"></div><input type="file" accept="image/*" hidden id="coverFile"/>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" id="coverUp">' + icon('upload', 14) + 'Upload</button><button class="btn sm" type="button" id="coverPick">Earlier uploads</button><button class="btn sm ghost" type="button" id="coverDel">Remove</button></div>' +
-      '<div class="field"><label for="f-imageAlt">Describe the photo</label><input class="in" data-f="imageAlt" id="f-imageAlt" maxlength="200" style="width:100%" placeholder="Hibiscus petals drying on a mat"/></div></div></div>' +
-      '<div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b stack">' + field('category', 'Category', { options: K.cats }) +
+      '<div class="card"><div class="card-h"><h2>Photos</h2><span class="sp"></span><small id="phC"></small></div><div class="card-b stack"><div class="nph-grid" id="phGrid"></div><input type="file" accept="image/*" multiple hidden id="coverFile"/>' +
+      '<p class="hint">Up to 3 photos. The first is the cover; the others show as a gallery in the story. Landscape photos look best.</p></div></div>' +
+      '<div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b stack">' + field('category', 'Category', { options: K.cats }) + (K.kind === 'news' ? field('place', 'Place', { max: 80, ph: 'Achankulam, Virudhunagar district', hint: 'Shown beside the date.' }) : '') +
       (K.kind === 'blog' ? field('author', 'Author', { max: 80 }) + '<div class="field"><label for="tagIn">Tags</label><div class="tagbox" id="tagbox"><input id="tagIn" placeholder="Type and press Enter" maxlength="30"/></div><p class="hint">Up to 8, used by the search on the blog page.</p></div>' : '') +
       field('readTime', 'Read time', { max: 20, ph: 'Worked out for you' }) + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>How it looks in the list</h2></div><div class="card-b"><div class="post-card" id="pcard"></div></div></div>' +
@@ -1149,7 +1169,7 @@
     const AKEY = 'adm_draft_' + key + '_' + (isNew ? 'new' : P._id);
     const forget = () => { try { localStorage.removeItem(AKEY); } catch (e) { /* */ } };
     $('#f-pubAt').value = localDT(P.publishedAt);
-    let pub = P.isActive !== false, cover = P.image || '', tags = (P.tags || []).slice();
+    let pub = P.isActive !== false, photos = (P.gallery && P.gallery.length ? P.gallery : P.image ? [{ url: P.image, alt: P.imageAlt || '' }] : []).slice(0, 3).map(g => ({ url: g.url, alt: g.alt || '' })), cover = photos.length ? photos[0].url : '', tags = (P.tags || []).slice();
     const H = { save, discard: () => { forget(); A.setDirty(null); A.refresh(); } };
     const dirty = () => A.setDirty(H);
     watch(f, H);
@@ -1161,16 +1181,32 @@
     $('#f-pubAt').addEventListener('input', drawPub);
     drawPub();
 
-    // cover photo
-    const drawCover = () => { const c = $('#cover'); c.classList.toggle('has', !!cover); c.innerHTML = cover ? '<img src="' + esc(A.media(cover) || A.NOIMG) + '" alt=""/>' : '<div>' + icon('upload', 22) + '<br>Drop a photo here or click to upload<br><span style="font-weight:500">16:9 landscape looks best</span></div>'; drawCard(); };
-    const upCover = async files => { const fl = [...files].find(x => /^image\//.test(x.type)); if (!fl) return; $('#cover').innerHTML = '<div>Uploading…</div>'; try { const m = await A.upload(fl); cover = m.url; if (!$('#f-imageAlt').value) $('#f-imageAlt').value = $('#f-title').value; dirty(); } catch (er) { A.toast(er.message, true); } drawCover(); };
-    $('#cover').onclick = () => $('#coverFile').click();
-    $('#cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#coverFile').click(); } };
-    $('#coverUp').onclick = () => $('#coverFile').click();
+    // photos: up to 3, the first is the cover
+    const drawCover = () => {
+      cover = photos.length ? photos[0].url : '';
+      $('#phC').textContent = photos.length + ' of 3';
+      $('#phGrid').innerHTML = photos.map((g, i) => '<div class="nph-tile' + (i === 0 ? ' first' : '') + '" data-i="' + i + '"><div class="nph-img"><img src="' + esc(A.media(g.url) || A.NOIMG) + '" alt=""/>' + (i === 0 ? '<span class="nph-flag">Cover</span>' : '') +
+        '<div class="nph-acts">' + (i > 0 ? '<button type="button" class="btn xs" data-a="first" title="Use as the cover">Make cover</button>' : '') + '<button type="button" class="btn xs" data-a="del" aria-label="Remove photo ' + (i + 1) + '">' + icon('x', 13) + '</button></div></div>' +
+        '<input class="in" data-cap="' + i + '" maxlength="200" placeholder="Caption: who or what is in the photo" value="' + esc(g.alt) + '" aria-label="Caption for photo ' + (i + 1) + '"/></div>').join('') +
+        (photos.length < 3 ? '<div class="nph-tile add"><button type="button" class="nph-add" id="coverUp">' + icon('upload', 20) + '<b>Add photo</b><span>Drop here or click</span></button><button type="button" class="linkbtn small" id="coverPick">Choose from earlier uploads</button></div>' : '');
+      if ($('#coverUp')) { $('#coverUp').onclick = () => $('#coverFile').click(); A.dropTarget($('#coverUp'), upCover); }
+      if ($('#coverPick')) $('#coverPick').onclick = async () => { const us = await A.pickPhotos(true); us.slice(0, 3 - photos.length).forEach(u => photos.push({ url: u, alt: '' })); dirty(); drawCover(); };
+      drawCard();
+    };
+    const upCover = async files => {
+      const list = [...files].filter(x => /^image\//.test(x.type)).slice(0, 3 - photos.length); if (!list.length) { if (photos.length >= 3) A.toast('Up to 3 photos. Remove one first.', true); return; }
+      const b = $('#coverUp'); if (b) b.innerHTML = '<b>Uploading…</b>';
+      for (const fl of list) { try { const m = await A.upload(fl); photos.push({ url: m.url, alt: photos.length ? '' : $('#f-title').value }); dirty(); } catch (er) { A.toast(er.message, true); } }
+      drawCover();
+    };
     $('#coverFile').onchange = e => { upCover(e.target.files); e.target.value = ''; };
-    A.dropTarget($('#cover'), upCover);
-    $('#coverPick').onclick = async () => { const us = await A.pickPhotos(false); if (us.length) { cover = us[0]; dirty(); drawCover(); } };
-    $('#coverDel').onclick = () => { cover = ''; dirty(); drawCover(); };
+    $('#phGrid').addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const i = Number(b.closest('[data-i]').dataset.i);
+      if (b.dataset.a === 'del') photos.splice(i, 1); else photos.unshift(photos.splice(i, 1)[0]);
+      dirty(); drawCover();
+    });
+    $('#phGrid').addEventListener('input', e => { const c = e.target.closest('[data-cap]'); if (c) { photos[Number(c.dataset.cap)].alt = c.value; dirty(); } });
 
     // tags (blog)
     const drawTags = () => { const box = $('#tagbox'); if (!box) return; $$('span', box).forEach(x => x.remove()); tags.forEach((t, i) => box.insertBefore(Object.assign(document.createElement('span'), { innerHTML: esc(t) + '<button type="button" aria-label="Remove tag ' + esc(t) + '" data-i="' + i + '">×</button>' }), $('#tagIn'))); };
@@ -1254,10 +1290,11 @@
       const when = $('#f-pubAt').value;
       const body = {
         title: x.title, content: html, excerpt: x.excerpt, category: x.category, catLabel: (K.cats.find(c => c[0] === x.category) || [0, x.category])[1],
-        image: cover, imageAlt: x.imageAlt, readTime: x.readTime, metaTitle: x.metaTitle, metaDescription: x.metaDescription,
+        image: cover, imageAlt: photos.length ? photos[0].alt : '', readTime: x.readTime, metaTitle: x.metaTitle, metaDescription: x.metaDescription,
         isActive: pub, publishedAt: when ? new Date(when).toISOString() : (pub && !P.publishedAt ? new Date().toISOString() : (P.publishedAt || null)),
       };
       body[K.flag[0]] = !!x[K.flag[0]];
+      if (K.kind === 'news') { body.gallery = photos; body.place = x.place || ''; }
       if (K.kind === 'blog') { body.author = x.author; body.tags = tags; }
       try {
         const r = await A.api(isNew ? 'POST' : 'PUT', K.path + (isNew ? '' : '/' + P._id), body);
@@ -1285,10 +1322,10 @@
     v.innerHTML = A.head('Settings', S.saved && S.saved.updatedAt ? 'Last saved ' + A.dateTime(S.saved.updatedAt) : 'Not saved yet: the shop uses the values shown.', '<div class="seg">' + SECS.map(([k, l]) => '<button type="button" data-s="' + k + '" class="' + (k === sec ? 'on' : '') + '">' + l + '</button>').join('') + '</div>') +
       '<div id="sf">' +
       '<div class="card" data-sec="store"><div class="card-h"><h2>Store and contact</h2></div><div class="card-b form">' + field('storeName', 'Store name', { max: 80 }) + field('contact.email', 'Email', { type: 'email', max: 120 }) + field('contact.phone', 'Phone', { max: 20 }) + field('contact.whatsapp', 'WhatsApp number', { max: 20, ph: '91XXXXXXXXXX', hint: 'With the country code, digits only.' }) + field('contact.address', 'Address', { full: true, max: 300, hint: 'Shown in the footer and on invoices; the footer map uses it too.' }) + '</div></div>' +
-      '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + '<label class="field">Shiprocket booking<select class="sel" data-f="shipping.bookingMode"><option value="inherit">Use server setting</option><option value="manual">Book each order manually</option><option value="automatic">Book automatically after checkout</option></select></label>' + field('shipping.pickupLocation','Shiprocket pickup location',{max:80,ph:'Use server pickup location',hint:'Use the pickup nickname registered in Shiprocket.'}) + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
+      '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + '<label class="field">Courier booking<select class="sel" data-f="shipping.bookingMode"><option value="manual">I book the courier for each order</option><option value="automatic">Book the courier automatically</option></select><span class="hint">Either way, paid orders are sent to Shiprocket on their own, and tracking, delivery and customer emails update by themselves.</span></label>' + field('shipping.pickupLocation','Shiprocket pickup location',{max:80,ph:'Use server pickup location',hint:'Use the pickup nickname registered in Shiprocket.'}) + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
       '<div class="card" data-sec="legal"><div class="card-h"><h2>Legal details</h2></div><div class="card-b form">' + field('legal.businessName', 'Registered business name', { max: 120 }) + field('legal.gstin', 'GSTIN', { max: 15 }) + field('legal.fssai', 'FSSAI licence number', { max: 20, hint: '14 digits. Shown in the footer.' }) + '<div></div>' + field('legal.grievanceName', 'Grievance officer', { max: 80 }) + field('legal.grievanceEmail', 'Grievance email', { type: 'email', max: 120 }) + field('legal.grievancePhone', 'Grievance phone', { max: 20 }) + '<div class="full"><p class="hint">India’s e-commerce rules ask online sellers to name a grievance officer and to acknowledge complaints within 48 hours.</p></div></div></div>' +
       '<div class="card" data-sec="social"><div class="card-h"><h2>Social links and footer</h2></div><div class="card-b form">' + field('social.instagram', 'Instagram', { max: 300, ph: 'https://instagram.com/…' }) + field('social.facebook', 'Facebook', { max: 300, ph: 'https://facebook.com/…' }) + field('social.youtube', 'YouTube', { max: 300, ph: 'https://youtube.com/…' }) + '<div></div>' + field('footer.about', 'Footer introduction', { full: true, area: true, rows: 3, max: 500 }) + '<div class="field full">' + sw('footer.showMap', 'Show the farm map in the footer') + '</div></div></div>' +
-      '<div class="card" data-sec="connections"><div class="card-h"><h2>Connections</h2><span class="sp"></span><small>Read from the server</small></div><div class="card-b" id="connBody"><p class="muted">Checking…</p></div><div class="card-f"><span class="hint" style="margin:0">Keys are entered on the server (Render → Environment), never in this panel, so they do not pass through the browser.</span></div></div>' +
+      '<div class="card" data-sec="connections"><div class="card-h"><h2>Connections</h2><span class="sp"></span><small>Read from the server</small></div><div class="card-b" id="connBody"><p class="muted">Checking…</p></div><div class="card-f"><span class="hint" style="margin:0">Keys are added as GitHub secrets and written to the server on each deploy. They are never typed into this panel.</span></div></div>' +
       '</div>';
     const root = $('#sf');
     A.api('GET', '/settings/status').then(r => drawConnections(r.data || {}), er => { $('#connBody').innerHTML = '<p class="muted">' + esc(er.message) + '</p>'; });
@@ -1313,7 +1350,7 @@
     $('#connBody').innerHTML = '<div class="stack">' +
       '<div class="line-item"><i class="t-green" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('card', 18) + '</i><div style="flex:1;min-width:0"><b>Online payments · Razorpay</b><div class="q">' + (p.razorpay ? (p.mode === 'live' ? 'Live keys: real payments' : p.mode === 'test' ? 'Test keys: payments are not real' : 'Keys set') : 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server. Checkout needs these keys to accept payments.') + '</div>' + (p.razorpay ? hook(p.webhook, w.razorpay) : '') + '</div>' + on(p.razorpay, p.razorpay && p.mode === 'test' ? 'Test mode' : null) + '</div>' +
       '<div class="line-item"><i class="t-blue" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('msg', 18) + '</i><div style="flex:1;min-width:0"><b>Order emails · ' + esc(e.provider || 'Resend') + '</b><div class="q">' + (e.configured ? 'Sent from ' + esc(e.from || 'the default address') + (e.adminCopy ? ' · you get a copy of new orders' : '') : 'Set RESEND_API_KEY and EMAIL_FROM on the server. Customers get no confirmation email until then.') + '</div>' + (e.configured ? '<button class="btn sm" type="button" id="testMail" style="margin-top:8px">Send me a test email</button>' : '') + '</div>' + on(e.configured) + '</div>' +
-      '<div class="line-item"><i class="t-gold" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('truck', 18) + '</i><div style="flex:1;min-width:0"><b>Shipping · Shiprocket</b><div class="q">' + (s.shiprocket ? (s.autoShip ? 'Books a courier by itself for new orders' : 'Book the courier from each paid order') + ' · pickup “' + esc(s.pickup) + '”' : 'Set SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD on the server. You can still enter courier and AWB by hand on each order.') + '</div>' + (s.shiprocket ? hook(s.webhook, w.shiprocket) + '<button class="btn sm" id="testShiprocket" type="button">Test Shiprocket connection</button><p id="shipConnectionResult" role="status"></p>' : '') + '</div>' + on(s.shiprocket, s.shiprocket ? 'Credentials set' : 'Not set up') + '</div>' +
+      '<div class="line-item"><i class="t-gold" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('truck', 18) + '</i><div style="flex:1;min-width:0"><b>Shipping · Shiprocket</b><div class="q">' + (s.shiprocket ? (s.autoShip ? 'Paid orders go to Shiprocket and a courier is booked automatically' : 'Paid orders go to Shiprocket automatically. You book the courier.') + ' · pickup “' + esc(s.pickup) + '”' : 'Set SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD on the server. You can still enter courier and AWB by hand on each order.') + '</div>' + (s.shiprocket ? hook(s.webhook, w.shiprocket) + '<button class="btn sm" id="testShiprocket" type="button">Test Shiprocket connection</button><p id="shipConnectionResult" role="status"></p>' : '') + '</div>' + on(s.shiprocket, s.shiprocket ? 'Credentials set' : 'Not set up') + '</div>' +
       '<div class="line-item"><i class="t-amber" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">' + icon('users', 18) + '</i><div style="flex:1;min-width:0"><b>Sign in with Google</b><div class="q">' + ((c.google || {}).signIn ? 'Customers can sign in with their Google account' : 'Optional. Set GOOGLE_CLIENT_ID on the server to offer it.') + '</div></div>' + on((c.google || {}).signIn, (c.google || {}).signIn ? 'On' : 'Off') + '</div></div>';
     $('#connBody').onclick = async ev => {
       const cp = ev.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => A.toast('Copied')); return; }
@@ -1358,7 +1395,7 @@
         A.toast(message, false, { label: one ? 'View order' : 'View orders', background: true, fn: () => A.go(one ? '#/orders/' + fresh[0]._id : '#/orders'), ms: 15000 });
         if (document.hidden || !document.hasFocus()) { unseen += fresh.length; title(); }
         if (sound) chime();
-        A.api('GET', '/orders/admin/fulfillment').then(r => setCounts(r.data.reduce((sum, stage) => sum + stage.count, 0), null, null)).catch(() => {});
+        syncOrderBadge();
       } catch (e) { /* offline for a moment: try again next time */ }
     }
     tick(); setInterval(tick, 45000);

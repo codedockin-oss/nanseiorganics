@@ -23,7 +23,7 @@
 
   /* ───────── icons (inline, stroke) ───────── */
   const P = {
-    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
     up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
     ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>', star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
@@ -321,7 +321,7 @@
     function drawTabs() {
       if (!tabsEl) return;
       const all = cfg.rows();
-      tabsEl.innerHTML = cfg.tabs.map(([k, l, f]) => '<button type="button" role="tab" data-k="' + k + '" class="' + (k === st.tab ? 'on' : '') + '" aria-selected="' + (k === st.tab) + '">' + esc(l) + '<i>' + (f ? all.filter(f).length : all.length) + '</i></button>').join('');
+      tabsEl.innerHTML = cfg.tabs.filter(([k, , f, opt]) => !opt || k === st.tab || all.filter(f).length).map(([k, l, f]) => '<button type="button" role="tab" data-k="' + k + '" class="' + (k === st.tab ? 'on' : '') + '" aria-selected="' + (k === st.tab) + '">' + esc(l) + '<i>' + (f ? all.filter(f).length : all.length) + '</i></button>').join('');
     }
     function draw() {
       drawTabs();

@@ -68,8 +68,17 @@ test('the saved booking mode and pickup nickname control new shipments', async (
   const calls = fakeShiprocket(), Order = fakeOrderModel([baseOrder()]);
   const getSettings = async () => ({ shipping:{ bookingMode:'manual',pickupLocation:'Harvest shed' } });
   const input = { Order, User: FakeUser, orderId:'o1', getSettings };
-  assert.equal((await service.autoShip(input)).skipped,'auto-ship disabled'); assert.equal(calls.length,0);
-  assert.equal((await service.autoShip({ ...input,force:true })).ok,true);
+  // manual: the order goes to Shiprocket, the courier waits for the admin
+  const sent = await service.autoShip(input);
+  assert.equal(sent.ok,true); assert.equal(sent.awb,'');
+  assert.deepEqual(calls.map(c => c.path),['/auth/login','/orders/create/adhoc']);
+  const o = Order.store.get('o1');
+  assert.equal(o.shiprocketOrderId,'555'); assert.equal(o.trackingNumber,null); assert.equal(o.orderStatus,'Processing');
+  assert.equal(o.trackingEvents.at(-1).activity,'Order confirmed, being packed');
+  assert.equal((await service.autoShip(input)).skipped,'already in Shiprocket');
+  // the admin's Book courier reuses that Shiprocket order
+  assert.equal((await service.autoShip({ ...input,force:true })).awb,'AWB123');
+  assert.equal(calls.filter(c => c.path === '/orders/create/adhoc').length,1);
   assert.equal(calls.find(c => c.path === '/orders/create/adhoc').body.pickup_location,'Harvest shed');
 });
 test('an admin can refresh stale courier scans immediately and a failed refresh reports an error', async () => {
@@ -110,6 +119,25 @@ test('labels require a booked AWB, use the stored shipment and reject an unsafe 
     assert.equal((await label()).status,502);
     order.orderStatus = 'Cancelled';
     assert.equal((await label()).status,409);
+  } finally { s.close(); }
+});
+
+test('invoices come from Shiprocket for a booked order and reject an unsafe URL', async () => {
+  const order = baseOrder({});
+  const Order = fakeOrderModel([order]);
+  const router = createShippingRouter({ Order, User: FakeUser, protect: (_q,_s,n) => n(), authorize: () => (_q,_s,n) => n() });
+  const { s, port } = await serve(router);
+  const invoice = () => call(port,'POST','/api/shipping/NO-1001/invoice');
+  let url = 'https://example.org/invoice.pdf';
+  const calls = fakeShiprocket({ '/orders/print/invoice': () => ({is_invoice_created:true, invoice_url:url}) });
+  try {
+    assert.equal((await invoice()).status,409);
+    assert.equal(calls.length,0);
+    order.shiprocketOrderId = '321';
+    assert.equal((await invoice()).body.url,url);
+    assert.deepEqual(calls.at(-1).body,{ids:['321']});
+    url = 'http://plain.example/inv.pdf';
+    assert.equal((await invoice()).status,502);
   } finally { s.close(); }
 });
 
@@ -205,6 +233,7 @@ test('createShipment: an expired token is refreshed once, a courier failure keep
 
 /* ------------------------------------------------------------- service */
 test('autoShip: ships COD at once, waits for payment on prepaid, never double-ships, records failures', async () => {
+  process.env.SHIPROCKET_AUTO_SHIP = 'true';
   fakeShiprocket();
   const Order = fakeOrderModel([baseOrder(), baseOrder({ _id: 'o2', paymentMethod: 'Razorpay', isPaid: false }), baseOrder({ _id: 'o3', paymentMethod: 'Razorpay', isPaid: true })]);
   const a = await service.autoShip({ Order, User: FakeUser, orderId: 'o1' });
@@ -314,4 +343,86 @@ test('guest lookup: needs the right mobile, never reveals whether an order exist
     let last; for (let i = 0; i < 14; i++) last = await call(port, 'POST', '/api/shipping/lookup', { body: { orderNumber: 'NO-1001', phone: '9000000000' } });
     assert.equal(last.status, 429);
   } finally { s.close(); }
+});
+
+/* ------------------------------------------------------ background sync */
+function queryModel(orders) {
+  const val = (o, k) => o[k] === undefined ? null : o[k];
+  const ok = (o, q) => Object.entries(q).every(([k, c]) => {
+    if (k === '$or') return c.some(x => ok(o, x));
+    const v = val(o, k);
+    if (c && typeof c === 'object' && !(c instanceof Date)) {
+      if (c.$in && !c.$in.includes(v)) return false;
+      if (c.$nin && c.$nin.includes(v)) return false;
+      if (c.$lt && !(v && new Date(v) < c.$lt)) return false;
+      return true;
+    }
+    return c === null ? v === null : String(v) === String(c);
+  });
+  const m = fakeOrderModel(orders);
+  m.find = q => { const list = [...m.store.values()].filter(o => ok(o, q)); return { sort: () => ({ limit: async () => list }) }; };
+  m.findOneAndUpdate = async (q, u) => { const o = m.store.get(q._id); if (!o || !ok(o, q)) return null; Object.assign(o, u.$set); return o; };
+  return m;
+}
+test('background sync: sends missed paid orders, picks up a courier booked in Shiprocket, and moves tracking on', async () => {
+  const old = new Date(Date.now() - 3600e3).toISOString();
+  const Order = queryModel([
+    baseOrder({ _id: 'a', paymentMethod: 'Razorpay', isPaid: true, createdAt: old, shippingError: 'fetch failed' }),          // never reached Shiprocket
+    baseOrder({ _id: 'b', paymentMethod: 'Razorpay', isPaid: true, createdAt: old, shippingError: 'Pincode not serviceable' }), // waits for the admin
+    baseOrder({ _id: 'c', orderNumber: 'NO-C', paymentMethod: 'Razorpay', isPaid: true, orderStatus: 'Processing', shiprocketOrderId: '901', shiprocketShipmentId: '902' }),
+    baseOrder({ _id: 'd', orderNumber: 'NO-D', paymentMethod: 'Razorpay', isPaid: true, orderStatus: 'Processing', shiprocketOrderId: '903', shiprocketShipmentId: '904', trackingNumber: 'AWB-D' }),
+    baseOrder({ _id: 'e', paymentMethod: 'Razorpay', isPaid: false, createdAt: old }),                                           // unpaid: left alone
+  ]);
+  const mails = [];
+  const calls = fakeShiprocket({
+    '/orders/show/901': () => ({ data: { id: 901, shipments: { id: 902, awb: 'AWB-C', courier: 'Blue Dart' } } }),
+    '/courier/track/awb/AWB-D': () => ({ tracking_data: { shipment_status: 7, shipment_track: [{ current_status: 'DELIVERED', courier_name: 'Delhivery' }], shipment_track_activities: [{ date: '2026-12-16 10:00', activity: 'Delivered', location: 'Thanjavur' }] } }),
+  });
+  const r = await service.syncOpenOrders({ Order, User: FakeUser, notify: async (o, kind) => mails.push(kind) });
+  assert.deepEqual(r, { sent: 1, booked: 1, tracked: 2, errors: 0 });   // c is tracked as soon as its courier appears
+  const g = id => Order.store.get(id);
+  assert.equal(g('a').shiprocketOrderId, '555'); assert.equal(g('a').trackingNumber, null);   // sent, courier still to book
+  assert.equal(g('b').shiprocketOrderId, undefined);
+  assert.equal(g('c').trackingNumber, 'AWB-C'); assert.equal(g('c').courierService, 'Blue Dart'); assert.match(g('c').trackingUrl, /AWB-C/);
+  assert.equal(g('d').orderStatus, 'Delivered'); assert.deepEqual(mails, ['delivered']);
+  assert.equal(g('e').shiprocketOrderId, undefined);
+  assert.equal(calls.filter(c => c.path === '/courier/assign/awb').length, 0);                // the sync never books a courier
+});
+test('background sync does nothing without Shiprocket credentials', async () => {
+  const keep = process.env.SHIPROCKET_EMAIL; delete process.env.SHIPROCKET_EMAIL;
+  const r = await service.syncOpenOrders({ Order: queryModel([]), User: FakeUser });
+  process.env.SHIPROCKET_EMAIL = keep;
+  assert.deepEqual(r, { sent: 0, booked: 0, tracked: 0, errors: 0 });
+});
+
+test('Book in Shiprocket: sends the order without a courier, opens its Shiprocket page, and picks up the courier booked there', async () => {
+  const Order = queryModel([baseOrder({ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', orderNumber: 'NO-7', paymentMethod: 'Razorpay', isPaid: true }),
+                            baseOrder({ _id: 'bbbbbbbbbbbbbbbbbbbbbbbb', orderNumber: 'NO-8', paymentMethod: 'Razorpay', isPaid: false })]);
+  const router = createShippingRouter({ Order, User: FakeUser, notifyCustomer: async () => {}, protect: (_q, _r, next) => next(), authorize: () => ((_q, _r, next) => next()) });
+  const { s, port } = await serve(router);
+  let booked = false;
+  const calls = fakeShiprocket({ '/orders/show/555': () => ({ data: { shipments: { id: 777, awb: booked ? 'AWB-SR' : '', courier: booked ? 'Ekart' : '' } } }) });
+  try {
+    const page = await call(port, 'POST', '/api/shipping/NO-7/shiprocket-page');
+    assert.equal(page.status, 200); assert.equal(page.body.url, 'https://app.shiprocket.in/seller/orders/details/555');
+    assert.equal(calls.filter(c => c.path === '/courier/assign/awb').length, 0);                 // the courier is chosen in Shiprocket
+    assert.equal((await call(port, 'POST', '/api/shipping/NO-7/shiprocket-page')).body.url, page.body.url);
+    assert.equal(calls.filter(c => c.path === '/orders/create/adhoc').length, 1);               // sent once
+    assert.equal((await call(port, 'POST', '/api/shipping/NO-8/shiprocket-page')).status, 409);  // unpaid
+
+    assert.equal((await call(port, 'POST', '/api/shipping/NO-7/check-courier')).body.booked, false);
+    booked = true;
+    const back = await call(port, 'POST', '/api/shipping/NO-7/check-courier');
+    assert.equal(back.body.booked, true); assert.equal(back.body.awb, 'AWB-SR');
+    assert.equal(Order.store.get('aaaaaaaaaaaaaaaaaaaaaaaa').courierService, 'Ekart');
+
+    const list = await call(port, 'POST', '/api/shipping/shiprocket-page', { body: { ids: ['bbbbbbbbbbbbbbbbbbbbbbbb', 'not-an-id'] } });
+    assert.equal(list.body.url, 'https://app.shiprocket.in/seller/orders/new'); assert.equal(list.body.sent, 0);
+  } finally { s.close(); }
+});
+test('the Shiprocket page link only ever points to https', () => {
+  process.env.SHIPROCKET_PANEL_URL = 'javascript:alert({id})';
+  assert.equal(sr.panelUrl(9), 'https://app.shiprocket.in/seller/orders/new');
+  delete process.env.SHIPROCKET_PANEL_URL;
+  assert.equal(sr.panelUrl('x'), 'https://app.shiprocket.in/seller/orders/new');
 });

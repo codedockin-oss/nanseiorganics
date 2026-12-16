@@ -136,6 +136,74 @@ module.exports = function createShippingRouter(deps = {}) {
     } catch (err) { next(err); }
   });
 
+  router.post('/:id/invoice', protect, authorize('admin'), async (req, res, next) => {
+    try {
+      const order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success:false, message:'Order not found.' });
+      if (!order.shiprocketOrderId) return res.status(409).json({ success:false, message:'Book the order with Shiprocket first.' });
+      res.set('Cache-Control','no-store');
+      try {
+        const url = await shiprocket.generateInvoice(order.shiprocketOrderId);
+        res.json({ success:true, url });
+      } catch {
+        res.status(502).json({ success:false, message:'Shiprocket did not return an invoice. Try again shortly.' });
+      }
+    } catch (err) { next(err); }
+  });
+
+  /** Book in Shiprocket: makes sure the order is in Shiprocket (no courier yet) and returns its page there. */
+  router.post('/:id/shiprocket-page', protect, authorize('admin'), async (req, res) => {
+    try {
+      let order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (!shiprocket.isConfigured()) return res.status(409).json({ success: false, message: 'Shiprocket is not connected yet. Add the Shiprocket login on the server first.' });
+      if (!order.shiprocketOrderId) {
+        if (!order.isPaid) return res.status(409).json({ success: false, message: 'This order is not paid yet.' });
+        const out = await service.autoShip({ Order, User, orderId: order._id, force: true, assignAwb: false, getSettings: deps.getSettings || require('../utils/settings').getStoreSettings });
+        if (out.error) return res.status(502).json({ success: false, message: out.error });
+        order = await findOrder(req.params.id);
+        if (!order || !order.shiprocketOrderId) return res.status(409).json({ success: false, message: 'The order could not be sent to Shiprocket' + (out.skipped ? ' (' + out.skipped + ')' : '') + '.' });
+      }
+      res.set('Cache-Control', 'no-store');
+      res.json({ success: true, url: shiprocket.panelUrl(order.shiprocketOrderId), shiprocketOrderId: order.shiprocketOrderId });
+    } catch (err) {
+      console.error('[Shipping] shiprocket page error:', err.message);
+      res.status(500).json({ success: false, message: 'Server error' });
+    }
+  });
+
+  /** Several orders: sends any that are not in Shiprocket yet, then returns Shiprocket's list of orders to ship. */
+  router.post('/shiprocket-page', protect, authorize('admin'), async (req, res) => {
+    try {
+      if (!shiprocket.isConfigured()) return res.status(409).json({ success: false, message: 'Shiprocket is not connected yet. Add the Shiprocket login on the server first.' });
+      const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(String).filter(id => /^[0-9a-fA-F]{24}$/.test(id)).slice(0, 100);
+      let sent = 0, failed = 0;
+      for (const id of ids) {
+        const o = await Order.findById(id);
+        if (!o || o.shiprocketOrderId || !o.isPaid) continue;
+        const out = await service.autoShip({ Order, User, orderId: o._id, force: true, assignAwb: false, getSettings: deps.getSettings || require('../utils/settings').getStoreSettings }).catch(e => ({ error: e.message }));
+        if (out.ok) sent++; else failed++;
+      }
+      res.json({ success: true, url: shiprocket.panelListUrl(), sent, failed });
+    } catch (err) {
+      console.error('[Shipping] shiprocket list error:', err.message);
+      res.status(500).json({ success: false, message: 'Server error' });
+    }
+  });
+
+  /** Back from Shiprocket: was the courier booked there? */
+  router.post('/:id/check-courier', protect, authorize('admin'), async (req, res) => {
+    try {
+      const order = await findOrder(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (order.trackingNumber) return res.json({ success: true, booked: true, awb: order.trackingNumber, courier: order.courierService || '' });
+      const w = await service.pickUpCourier({ Order, order });
+      res.json({ success: true, booked: !!w, awb: w ? w.trackingNumber : '', courier: w ? w.courierService || '' : '' });
+    } catch (err) {
+      res.status(502).json({ success: false, message: 'Shiprocket could not be reached. Try again in a minute.' });
+    }
+  });
+
   router.post('/:id/ship', protect, authorize('admin'), async (req, res) => {
     try {
       const order = await findOrder(req.params.id);
@@ -146,7 +214,7 @@ module.exports = function createShippingRouter(deps = {}) {
         if (out.skipped === 'already shipped') return res.json({ success: true, message: 'This order already has a courier booking.' });
         return res.status(409).json({ success: false, message: 'Shipment was not booked (' + out.skipped + ').' });
       }
-      res.json({ success: true, data: out, message: out.pickupError ? 'AWB ' + out.awb + ' assigned. Pickup needs attention in Shiprocket.' : 'Shipment booked · AWB ' + out.awb });
+      res.json({ success: true, data: out, message: out.pickupError ? 'AWB ' + out.awb + ' assigned. Pickup needs attention in Shiprocket.' : 'Courier booked' + (out.courier ? ' with ' + out.courier : '') + ' · AWB ' + out.awb });
     } catch (err) {
       console.error('[Shipping] ship error:', err.message);
       res.status(500).json({ success: false, message: 'Server error' });

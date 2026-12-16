@@ -1,0 +1,92 @@
+/* Nansei admin — light finish on top of admin.css.
+   Cream page, deep forest menu, gold accents, Quicksand. Layout pieces for pictures, website and the dashboard live here too. */
+:root{--cream:#f6f2e9;--warm:#fbf8f1;--line:#e7e0d1;--line-2:#f0eadf;--r:14px;--sh:0 1px 2px rgba(15,34,24,.04),0 8px 24px -12px rgba(15,34,24,.10)}
+body{background:var(--cream)}
+
+/* menu */
+.side{background:linear-gradient(180deg,#10261b 0%,#0c1d14 100%);border-right:1px solid rgba(201,168,76,.12)}
+.side-brand{padding:24px 20px 18px}
+.side-wordmark{font-size:21px;font-weight:700;letter-spacing:.2em;color:#f6efdc}
+.side-brand>span{font-size:10px;letter-spacing:.16em;color:var(--gold-lt);border:1px solid rgba(232,201,122,.35);border-radius:20px;padding:2px 8px}
+.app.mini .side-wordmark{font-size:13px;letter-spacing:.08em}
+.side-nav a{font-weight:600;border-radius:10px}
+.side-nav a.on{background:rgba(201,168,76,.14);color:#fff}
+.side-nav a.on svg{color:var(--gold-lt);opacity:1}
+.side-group{color:rgba(232,201,122,.55)}
+
+/* top bar and page heads */
+.top{background:rgba(246,242,233,.88)}
+.ph{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.ph h1{font-size:27px;letter-spacing:-.015em}
+.ph h1 .badge{font-size:12px;letter-spacing:0}
+.overview-head h1{font-weight:700;letter-spacing:-.015em}
+.crumbs a,.ph .crumb{color:var(--muted);font-weight:600}
+
+/* cards, buttons, tables */
+.card{border-color:var(--line)}
+.card-h{min-height:56px}
+.card-h h2{font-size:15px;letter-spacing:.005em}
+.btn{border-radius:10px}
+.btn.pri{background:var(--forest);border-color:var(--forest)}
+.btn.pri:hover{background:#1d3d2b;border-color:#1d3d2b}
+.btn.red.ghost{border-color:rgba(179,56,47,.22);background:#fff}
+.btn.red.ghost:hover{background:var(--red-bg)}
+.tabs button.on{border-bottom-color:var(--gold)}
+.tabs button.on i{color:var(--gold-dk)}
+th{background:var(--warm);letter-spacing:.02em}
+tr.rowlink:hover td{background:#fcfaf4}
+.badge{font-weight:700}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;letter-spacing:.02em}
+.hint{color:var(--muted)}
+.in:focus,.sel:focus,textarea.in:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.18);outline:none}
+input[type=checkbox],.check input{accent-color:var(--forest-mid)}
+.note-box.red{background:var(--red-bg)}
+
+/* order page */
+.ship-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.ship-head>div{background:var(--warm);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;min-width:0}
+.ship-head small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.ship-head b{color:var(--forest);overflow-wrap:anywhere}
+.step.done::before,.step.done::after{background:var(--forest-mid)}
+.step.now::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,168,76,.22)}
+.step.now{color:var(--forest)}
+
+/* news photos: up to 3, first is the cover */
+.nph-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nph-tile.first,.nph-grid>.nph-tile.add:first-child{grid-column:1/-1}
+.nph-tile{display:flex;flex-direction:column;gap:8px}
+.nph-img{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:var(--warm);border:1px solid var(--line)}
+.nph-img img{width:100%;height:100%;object-fit:cover}
+.nph-flag{position:absolute;left:8px;top:8px;background:var(--forest);color:var(--gold-lt);font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:20px;padding:2px 9px}
+.nph-acts{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.nph-acts .btn{background:rgba(255,255,255,.94)}
+.nph-tile:not(.first) .nph-img{aspect-ratio:4/3}
+.nph-tile:not(.first) .nph-acts .btn[data-a=first]{padding:0 7px;font-size:11px}
+.nph-tile .in{width:100%;height:34px;font-size:12.5px}
+.nph-tile.add{align-items:center;gap:6px}
+.nph-add{width:100%;border:1.5px dashed #d3c9b3;border-radius:12px;background:var(--warm);padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);cursor:pointer;font-weight:600}
+.nph-add b{color:var(--forest);font-size:13px}
+.nph-add span{font-size:12px}
+.nph-add:hover,.nph-add.on{border-color:var(--gold);background:var(--gold-bg)}
+
+/* pictures, website, enquiries (moved from the old dark file) */
+.drop{padding:22px;border:2px dashed var(--line);border-radius:12px;background:var(--card)}.drop p{margin-top:6px;color:var(--muted)}.drop.on{border-color:var(--gold);background:var(--gold-bg)}
+.pic-search{display:block;max-width:500px;margin:16px 0}.pic-search input{width:100%}
+.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}.library-photo{padding:9px;min-width:0}.library-photo+.library-photo{margin:0}.library-photo img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.library-photo b,.library-photo small{display:block;overflow-wrap:anywhere;margin:6px 0}.library-photo small{color:var(--muted)}
+.enquiry-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0}
+.website-tabs{display:flex;overflow:auto;gap:5px;margin:0 0 18px}.website-tabs a{padding:9px 13px;white-space:nowrap;border-radius:9px;font-weight:600;color:var(--muted);text-decoration:none}.website-tabs a.on{background:var(--card);border:1px solid var(--line);color:var(--forest)}
+.site-editor{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 16px;margin:8px 0}.site-editor>summary{cursor:pointer;font-weight:700;padding:15px 0;color:var(--forest)}.site-editor>.card{border:none;box-shadow:none}.site-editor .card-h{min-height:0}.site-editor .card-b{padding:10px 0 18px}.site-editor .card-h:empty{display:none}
+.period-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.period-cards .card{margin:0}.period-cards .kpi{padding:18px}.period-cards b{margin:8px 0}
+body:has(#drawer.on) #toasts{top:64px;bottom:auto;right:16px}
+
+@media(max-width:700px){
+  .ph{padding-bottom:12px}.ph h1{font-size:22px}
+  .period-cards{gap:6px}.period-cards .kpi{padding:10px}.period-cards .kpi b{font-size:18px}.period-cards .kpi small{font-size:11px}.top{gap:6px}
+  .side-fold,.ham,.period button,.top button,.overview-actions .btn{min-width:44px;min-height:44px}.period .seg{flex-wrap:wrap}.period-cards .card-b{padding:10px;overflow-wrap:anywhere}
+  .ship-head{grid-template-columns:1fr 1fr}
+}
+@media print{body{color:#111;background:#fff}}
+#picDrop{aspect-ratio:auto;padding:26px;flex-direction:column}
+.side-group{padding:18px 10px 6px}
+.app.mini .side-group{font-size:0;padding:0;margin:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
+@media(max-width:700px){.steps{overflow:visible}.step{min-width:0;font-size:11px;padding-left:2px;padding-right:2px}.step small{font-size:10px}}

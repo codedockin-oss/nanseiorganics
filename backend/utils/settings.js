@@ -15,7 +15,7 @@ function defaults() {
     contact: { phone: '+91 63821 42578', whatsapp: '916382142578', email: 'athanyanis@gmail.com', address: 'Tamil Nadu, India' },
     legal: { businessName: '', gstin: '', fssai: '', grievanceName: '', grievanceEmail: '', grievancePhone: '' },
     shipping: {
-      bookingMode: 'inherit', pickupLocation: '',
+      bookingMode: 'manual', pickupLocation: '',
       freeShippingAbove: Number(process.env.FREE_SHIPPING_ABOVE || 999),
       shippingFee: Number(process.env.SHIPPING_FEE || 0),
       codEnabled: true,

@@ -50,6 +50,15 @@ function cleanPost(b, kind, isNew) {
   }
   if (has('excerpt')) out.excerpt = text(b.excerpt, 300);
   if (isNew && !out.excerpt && out.content) out.excerpt = text(out.content, 180);
+  const okPhoto = u => !u || /^https:\/\/[^\s"'<>]+$/i.test(u) || /^\/api\/media\/[a-f0-9]{24}$/i.test(u) || /^(\.\/)?images\/[^"'<>]+$/i.test(u);
+  if (kind === 'news' && has('gallery')) {
+    const list = (Array.isArray(b.gallery) ? b.gallery : []).map(g => ({ url: String((g && g.url) || '').trim(), alt: text(g && g.alt, 200) })).filter(g => g.url);
+    if (list.length > 3) throw bad('Add up to 3 photos');
+    if (list.some(g => !okPhoto(g.url))) throw bad('Photos must be uploaded to the store');
+    out.gallery = list;
+    if (!has('image')) { out.image = list.length ? list[0].url : ''; out.imageAlt = list.length ? list[0].alt : ''; }
+  }
+  if (kind === 'news' && has('place')) out.place = text(b.place, 80);
   if (has('image')) {
     const u = String(b.image || '').trim();
     if (u && !/^https:\/\/[^\s"'<>]+$/i.test(u) && !/^\/api\/media\/[a-f0-9]{24}$/i.test(u) && !/^(\.\/)?images\/[^"'<>]+$/i.test(u)) throw bad('The cover photo must be an uploaded photo or an https:// link');
