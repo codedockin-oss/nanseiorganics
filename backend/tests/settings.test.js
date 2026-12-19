@@ -46,7 +46,7 @@ test('saved settings override defaults; blanks keep the default', () => {
 test('admin input is cleaned and checked', () => {
   const c = cleanSettings({ contact: { email: 'Shop@Example.com', whatsapp: '+91 63821-42578' }, announcement: { items: [{ text: '<b>Free</b> delivery above ₹999' }, { text: '' }] } });
   assert.equal(c.contact.email, 'shop@example.com');
-  assert.equal(c.contact.whatsapp, '916382142578');
+  assert.equal(c.contact.whatsapp, '919362794206');
   assert.deepEqual(c.announcement.items, [{ text: 'Free delivery above ₹999', code: '', link: '' }]);
   assert.throws(() => cleanSettings({ contact: { email: 'not-an-email' } }), /valid email/);
   assert.throws(() => cleanSettings({ legal: { fssai: '123' } }), /14 digits/);

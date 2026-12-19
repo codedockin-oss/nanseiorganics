@@ -115,6 +115,16 @@ if (process.env.NODE_ENV === 'development') {
 
 // ── DB ──
 connectDB();
+// Stock photos left from the first catalogue are swapped for the farm's own photos (once; later starts find none).
+if (process.env.NODE_ENV !== 'test' && (!process.env.NODE_APP_INSTANCE || process.env.NODE_APP_INSTANCE === '0')) {
+  require('mongoose').connection.once('open', () => {
+    let catalog = [];
+    try { catalog = require('./data/catalog.json'); } catch (e) { /* no catalogue on this server */ }
+    require('./utils/stockPhotos').replaceStockPhotos({ Product: require('./models/Product'), catalog })
+      .then(list => { if (list.length) console.log('[Photos] replaced stock photos:', list.map(p => p.legacyId + ' ' + p.name + ' (' + p.photos + ')').join(', ')); })
+      .catch(err => console.warn('[Photos] stock photo clean-up failed:', err.message));
+  });
+}
 
 // ── Rate limiters ──
 const makeLimit = (max, windowMin = 15) => rateLimit({

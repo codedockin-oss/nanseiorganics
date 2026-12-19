@@ -124,6 +124,7 @@ function summarise(update) {
   return update;
 }
 /** photo links the shop can show: https://…, photos uploaded to /api/media/…, or the site's own images/… files */
+const { isStockPhoto } = require('../utils/stockPhotos');
 function cleanImages(raw) {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw)) throw Object.assign(new Error('Photos must be a list'), { status: 400 });
@@ -131,6 +132,7 @@ function cleanImages(raw) {
   return raw.slice(0, 12).map(i => ({ url: txt(i && (i.url || i), 600).replace(/^\/?pages\/images\//i, 'images/'), alt: txt(i && i.alt, 200) })).filter(i => {
     if (!i.url) return false;
     if (!ok(i.url)) throw Object.assign(new Error('This photo link cannot be used: ' + i.url.slice(0, 80)), { status: 400 });
+    if (isStockPhoto(i.url)) throw Object.assign(new Error('Stock photos cannot be used for products. Upload a photo of your own product.'), { status: 400 });
     return true;
   });
 }

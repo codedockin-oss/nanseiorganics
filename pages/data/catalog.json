@@ -475,9 +475,7 @@
     "category": "Beverages",
     "tagline": "Pure rose milk mix — made from real Paneer Rose petals and natural sweeteners.",
     "description": "Our Organic Real Rose Milk mix is made from genuine Paneer Rose (Rosa damascena) petals, natural sugar and a touch of cardamom. No artificial colors, no synthetic rose essence — just the pure, authentic taste of real rose milk as it should be.",
-    "images": [
-      "https://images.unsplash.com/photo-1600891964092-4316c288032e?w=500&auto=format&fit=crop"
-    ],
+    "images": [],
     "sizes": [
       {
         "sku": "P12-200ML",
@@ -519,9 +517,7 @@
     "category": "Beverages",
     "tagline": "Traditional hibiscus sherbet mix — refreshing, tangy and naturally red.",
     "description": "Made from sun-dried Hibiscus sabdariffa flowers, natural sugar and a blend of cooling spices. This traditional sherbet mix makes a refreshing summer drink that is naturally rich in vitamin C and antioxidants. Just mix with cold water or milk.",
-    "images": [
-      "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500&auto=format&fit=crop"
-    ],
+    "images": [],
     "sizes": [
       {
         "sku": "P13-200ML",
@@ -563,9 +559,7 @@
     "category": "Flour Varieties",
     "tagline": "Traditional hand-pounded rice flour — for soft, silky idiyappam.",
     "description": "Made from premium raw rice that is soaked, dried and hand-pounded using traditional methods. This idiyappam flour produces the softest, most silky string hoppers with a natural rice flavor that machine-milled flour cannot replicate.",
-    "images": [
-      "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=500&auto=format&fit=crop"
-    ],
+    "images": [],
     "sizes": [
       {
         "sku": "P14-500G",

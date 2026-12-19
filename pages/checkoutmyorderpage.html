@@ -581,7 +581,7 @@ body{background:#f7f3ec}
 </div></div>
 
 <!-- ------------------ NAVBAR ------------------ -->
-<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
 
 
 
@@ -718,7 +718,7 @@ body{background:#f7f3ec}
           <button type="button" class="ck-btn ck-pay-btn" id="btnPayNow" onclick="initiateRazorpay()">Pay ₹0 securely</button>
           <ul class="ck-facts">
             <li>Online payments are handled by Razorpay. We never see your card or UPI details.</li>
-            <li>Questions about your order? <a href="https://wa.me/916382142578" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
+            <li>Questions about your order? <a href="https://wa.me/919362794206" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
             <li><a href="refund-policy.html">Returns and refunds</a></li>
           </ul>
         </div>
@@ -936,7 +936,7 @@ body{background:#f7f3ec}
 </div>
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
 
 <div id="toast"></div>
 
@@ -1102,7 +1102,7 @@ function renderCartStep() {
     </select>`;
     return `<div class="cart-item" style="animation-delay:${i * .08}s">
       <div style="position:relative;flex-shrink:0;width:120px;min-height:120px;background:var(--fog)">
-        <img src="${ikThumb(item.image,300)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;min-height:120px" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=200'"/>
+        <img src="${ikThumb(item.image,300)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;min-height:120px" onerror="this.onerror=null;this.src='images/photo-coming-soon.svg'"/>
         ${disc > 0 ? `<div style="position:absolute;top:8px;left:0;background:#ff6161;color:#fff;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:0 4px 4px 0">${disc}% off</div>` : ''}
       </div>
       <div style="flex:1;min-width:0;padding:14px 14px 12px;display:flex;flex-direction:column;justify-content:space-between">
@@ -1253,7 +1253,7 @@ function _populateStep2() {
   document.getElementById('s2Items').innerHTML = cart.map(item => {
     const d = item.oldPrice ? Math.round((1 - item.price / item.oldPrice) * 100) : 0;
     return `<div style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--fog-2)">
-      <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=100'"/></div>
+      <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;background:var(--fog);flex-shrink:0"><img src="${ikThumb(item.image,160)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='images/photo-coming-soon.svg'"/></div>
       <div style="flex:1;min-width:0"><p style="font-size:.88rem;font-weight:600;color:var(--ink)">${item.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Qty: ${item.qty}</p></div>
       <span style="font-size:.92rem;font-weight:800;color:var(--ink)">&#8377;${(item.price * item.qty).toLocaleString()}</span>
     </div>`;
@@ -1843,7 +1843,7 @@ function goToOrders() { document.getElementById('successOverlay').classList.remo
 // ----------------------------------------------
 //  WHATSAPP ORDER NOTIFICATION
 // ----------------------------------------------
-const SHOP_WHATSAPP = '916382142578';
+const SHOP_WHATSAPP = '919362794206';
 
 function sendWhatsAppOrder() {
   const orderId   = document.getElementById('successOrderId').textContent;
@@ -1986,7 +1986,7 @@ function renderOrderCard(o, idx) {
     <div style="padding:22px 24px;display:flex;flex-wrap:wrap;gap:24px">
       <div style="display:flex;gap:18px;flex:1;min-width:0">
         <div style="position:relative;flex-shrink:0">
-          <img src="${ikThumb(mp.image,200)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:16px;border:1px solid var(--fog-2)" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=120'"/>
+          <img src="${ikThumb(mp.image,200)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:16px;border:1px solid var(--fog-2)" loading="lazy" onerror="this.onerror=null;this.src='images/photo-coming-soon.svg'"/>
           ${ex > 0 ? `<div style="position:absolute;bottom:-6px;right:-6px;background:var(--ink);color:#fff;font-size:.62rem;font-weight:800;padding:3px 7px;border-radius:99px">+${ex}</div>` : ''}
         </div>
         <div style="flex:1;min-width:0">
@@ -2196,7 +2196,7 @@ function openInvoice(id) {
   document.getElementById('inv-total').innerHTML = '&#8377;' + o.total.toLocaleString();
   document.getElementById('inv-items').innerHTML = `
     <div class="inv-head-row"><span style="font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)">Item</span><span style="font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)">Amount</span></div>
-    ${o.products.map(p => `<div class="inv-row"><div style="display:flex;align-items:center;gap:12px"><img src="${ikThumb(p.image,120)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover" onerror="this.src='https://images.unsplash.com/photo-1611843467160-25afb8df1074?w=60'"/><div><p style="font-size:.87rem;font-weight:600">${p.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Quantity: ${p.qtyLabel || p.selectedQuantity || p.qty}</p></div></div><span style="font-weight:700;font-size:.9rem">&#8377;${(p.price*p.qty).toLocaleString()}</span></div>`).join('')}`
+    ${o.products.map(p => `<div class="inv-row"><div style="display:flex;align-items:center;gap:12px"><img src="${ikThumb(p.image,120)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover" onerror="this.onerror=null;this.src='images/photo-coming-soon.svg'"/><div><p style="font-size:.87rem;font-weight:600">${p.name}</p><p style="font-size:.75rem;color:var(--ink-3)">Quantity: ${p.qtyLabel || p.selectedQuantity || p.qty}</p></div></div><span style="font-weight:700;font-size:.9rem">&#8377;${(p.price*p.qty).toLocaleString()}</span></div>`).join('')}`
   openModal('invoiceModal');
 }
 function openReturn(id) { document.querySelectorAll('input[name="returnReason"]').forEach(r => r.checked = false); openModal('returnModal'); }

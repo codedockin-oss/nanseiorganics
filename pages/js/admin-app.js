@@ -26,6 +26,7 @@
   const custName = o => (o.user && (o.user.name || o.user.email)) || (o.shippingAddress && o.shippingAddress.fullName) || 'Guest';
   const itemCount = o => (o.items || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
   const isLive = p => p.isActive !== false;
+  const needsPhotos = p => !A.ownPhotos(p).length;
   const trackedSizes = p => (p.sizes || []).filter(z => z.active !== false && z.stock != null);
   const totalStock = p => { const t = trackedSizes(p); return t.length ? t.reduce((n, z) => n + z.stock, 0) : null; };
   const soldOut = p => { const live = (p.sizes || []).filter(z => z.active !== false); return live.length > 0 && live.every(z => z.stock === 0); };
@@ -145,6 +146,7 @@
       [outN, 'Sizes sold out', 'Customers cannot buy these until you add stock', '#/inventory?tab=out', 't-red', 'stock'],
       [lowN, 'Sizes running low', 'At or below the warning level you set', '#/inventory?tab=low', 't-amber', 'stock'],
       [noReply, 'Reviews without a reply', 'A short answer helps other shoppers', '#/reviews?tab=noreply', 't-green', 'msg'],
+      [PR.filter(p => isLive(p) && needsPhotos(p)).length, 'Products without photos', 'The shop shows "photo coming soon" for them. Upload your own photos.', '#/products?tab=photos', 't-amber', 'image'],
     ].filter(t => t[0] > 0);
     if (ok(st) && !legal.fssai) todo.push(['', 'Add your FSSAI licence number', 'Food sellers in India show it on the site and on packs', '#/settings?s=legal', 't-gold', 'gear']);
     const cs = ok(conn) ? conn.value.data || {} : null;
@@ -459,11 +461,11 @@
     const T = A.table({
       el: $('#pTable'), rows: () => { const c = $('#pCat'); return c && c.value ? PR.filter(p => p.category === c.value) : PR; }, key: p => p._id, placeholder: 'Search by name or size code', q: q.get('q') || '', tab: q.get('tab') || 'all',
       tools: '<select class="sel" id="pCat" aria-label="Category"><option value="">All categories</option>' + CATS.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select>',
-      tabs: [['all', 'All'], ['live', 'On the shop', isLive], ['hidden', 'Hidden', p => !isLive(p)], ['out', 'Sold out', soldOut], ['low', 'Running low', isLow], ['featured', 'Featured', p => !!p.isFeatured]],
+      tabs: [['all', 'All'], ['live', 'On the shop', isLive], ['hidden', 'Hidden', p => !isLive(p)], ['out', 'Sold out', soldOut], ['low', 'Running low', isLow], ['featured', 'Featured', p => !!p.isFeatured], ['photos', 'Needs photos', needsPhotos, true]],
       search: (p, s) => String(p.name).toLowerCase().includes(s) || (p.sizes || []).some(z => String(z.sku || '').toLowerCase().includes(s)) || String(p.legacyId || '') === s,
       onOpen: p => A.go('#/products/' + p._id), onState: s => A.setQuery({ tab: s.tab, q: s.q }),
       cols: [
-        { k: 'name', label: 'Product', sort: p => String(p.name).toLowerCase(), html: p => '<div class="cell"><img class="thumb" src="' + esc(A.firstImg(p)) + '" alt="" loading="lazy"/><div><b>' + esc(p.name) + '</b><small>' + (p.legacyId ? 'Shop no. ' + esc(p.legacyId) + ' · ' : '') + A.plural((p.images || []).length, 'photo') + '</small></div></div>' },
+        { k: 'name', label: 'Product', sort: p => String(p.name).toLowerCase(), html: p => '<div class="cell"><img class="thumb" src="' + esc(A.firstImg(p)) + '" alt="" loading="lazy"/><div><b>' + esc(p.name) + '</b><small>' + (p.legacyId ? 'Shop no. ' + esc(p.legacyId) + ' · ' : '') + (needsPhotos(p) ? '<b style="color:#b45309;font-weight:700">Needs photos</b>' : A.plural(A.ownPhotos(p).length, 'photo')) + '</small></div></div>' },
         { k: 'st', label: 'Status', sort: p => isLive(p) ? 0 : 1, html: p => (isLive(p) ? '<span class="badge b-green">On the shop</span>' : '<span class="badge b-grey">Hidden</span>') + (p.isFeatured ? ' <span class="badge b-gold plain">Featured</span>' : '') },
         { k: 'cat', label: 'Category', cls: 'hide-sm', sort: p => catName(p.category), html: p => '<span class="small">' + esc(catName(p.category)) + '</span>' },
         { k: 'price', label: 'Price', sort: p => p.price || 0, html: p => '<span class="small tab-nums">' + priceRange(p) + '</span><div class="muted small">' + A.plural((p.sizes || []).filter(z => z.active !== false).length, 'size') + '</div>' },
@@ -555,7 +557,7 @@
     // photos: upload, drag to reorder, make main, describe, remove
     const grid = $('#imGrid');
     function drawIm() {
-      grid.innerHTML = IM.map((im, i) => '<div class="pt' + (i === 0 ? ' ph-main' : '') + (im.busy ? ' busy' : '') + '" draggable="' + (!im.busy) + '" data-i="' + i + '"><img src="' + esc(im.preview || A.media(im.url) || A.NOIMG) + '" alt="' + esc(im.alt || '') + '"/>' + (i === 0 && !im.busy ? '<span class="cv">Main photo</span>' : '') +
+      grid.innerHTML = IM.map((im, i) => '<div class="pt' + (i === 0 ? ' ph-main' : '') + (im.busy ? ' busy' : '') + '" draggable="' + (!im.busy) + '" data-i="' + i + '"><img src="' + esc(im.preview || A.media(im.url) || A.NOIMG) + '" alt="' + esc(im.alt || '') + '"/>' + (A.isStock(im.url) && !im.busy ? '<span class="cv stock" title="Stock photos are not your product. Remove it and upload your own.">Stock photo · replace</span>' : i === 0 && !im.busy ? '<span class="cv">Main photo</span>' : '') +
         (im.busy ? '' : '<div class="ops">' + (i ? '<button type="button" data-a="main" title="Make main photo" aria-label="Make main photo">' + icon('star', 14) + '</button>' : '') + '<button type="button" data-a="alt" title="Describe the photo" aria-label="Describe the photo">' + icon('edit', 14) + '</button><button type="button" data-a="del" title="Remove" aria-label="Remove photo">' + icon('trash', 14) + '</button></div>') + '</div>').join('') +
         '<label class="drop" id="imDrop">' + icon('upload', 22) + '<b>Add photos</b>or drop files here<input type="file" accept="image/*" multiple hidden id="imFile"/></label>';
       $('#imFile').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
@@ -583,7 +585,7 @@
       A.batchNotice(ok, list.length, 'photo', 'added', [firstError, ok ? 'Save the product to keep the photos.' : ''].filter(Boolean).join(' '));
     }
     $('#imLib').onclick = async () => { const us = await A.pickPhotos(true); if (!us.length) return; us.forEach(u => IM.push({ url: u, alt: $('#f-name').value.trim() })); drawIm(); A.setDirty(H); };
-    $('#imUrl').onclick = async () => { const u = await A.ask('Add a photo by link', 'Photo link (https://…)', '', 'Add photo'); if (!u) return; if (!A.okLink(u.trim())) { A.toast('Use a link that starts with https://', true); return; } IM.push({ url: u.trim(), alt: $('#f-name').value.trim() }); drawIm(); A.setDirty(H); };
+    $('#imUrl').onclick = async () => { const u = await A.ask('Add a photo by link', 'Photo link (https://…)', '', 'Add photo'); if (!u) return; if (!A.okLink(u.trim())) { A.toast('Use a link that starts with https://', true); return; } if (A.isStock(u)) { A.toast('That is a stock photo site. Upload a photo of your own product instead.', true); return; } IM.push({ url: u.trim(), alt: $('#f-name').value.trim() }); drawIm(); A.setDirty(H); };
     drawIm();
 
     // counters and the Google preview

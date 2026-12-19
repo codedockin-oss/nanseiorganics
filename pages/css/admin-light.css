@@ -90,3 +90,7 @@ body:has(#drawer.on) #toasts{top:64px;bottom:auto;right:16px}
 .side-group{padding:18px 10px 6px}
 .app.mini .side-group{font-size:0;padding:0;margin:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
 @media(max-width:700px){.steps{overflow:visible}.step{min-width:0;font-size:11px;padding-left:2px;padding-right:2px}.step small{font-size:10px}}
+
+/* a stock photo in a product: replace it with your own */
+.pt .cv.stock{background:#b45309;color:#fff}
+.pt:has(.cv.stock) img{outline:3px solid #b45309;outline-offset:-3px}

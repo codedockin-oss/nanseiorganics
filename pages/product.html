@@ -3647,7 +3647,12 @@
         font-size: 0.6rem;
       }
     }
-  </style>
+    /* reviews: empty state */
+  .rev-empty{text-align:center;padding:2rem 1.5rem;background:#fff;border:1px solid rgba(26,58,42,.09);border-radius:18px;margin-bottom:1.5rem;box-shadow:0 4px 20px rgba(15,34,24,.05)}
+  .rev-empty-stars{color:#c9a24a;font-size:1.35rem;letter-spacing:.3em;margin-bottom:.6rem;padding-left:.3em}
+  .rev-empty-title{font-size:1rem;font-weight:700;color:var(--forest-deep);margin-bottom:.35rem}
+  .rev-empty-text{font-size:.84rem;color:var(--forest-sage);line-height:1.55;max-width:34ch;margin:0 auto}
+</style>
 
   <script src="https://unpkg.com/lucide@1.72.0/dist/umd/lucide.min.js"></script>
   <script>
@@ -3885,7 +3890,7 @@ body{background:#fff!important}
   <!-- ---- NAVBAR ---- -->
   <script src="js/catalog.js?v=20261215a"></script>
   <script src="js/product-copy.js?v=20261209"></script>
-<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
 
   <!-- ---- BREADCRUMB ---- -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-1.5 text-xs flex-wrap"
@@ -4073,7 +4078,7 @@ body{background:#fff!important}
           <p id="pdPinMsg" class="pd-pin-msg" role="status" aria-live="polite"></p>
         </form>
 
-        <a class="pd-ask" id="pdAsk" href="https://wa.me/916382142578" target="_blank" rel="noopener">
+        <a class="pd-ask" id="pdAsk" href="https://wa.me/919362794206" target="_blank" rel="noopener">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2zm5.8 14.03c-.24.68-1.42 1.3-1.96 1.35-.5.05-.98.23-3.3-.69-2.8-1.1-4.56-3.95-4.7-4.13-.13-.18-1.12-1.49-1.12-2.85 0-1.35.71-2.02.96-2.29.25-.27.55-.34.73-.34h.52c.17 0 .4-.06.62.47.24.56.8 1.93.87 2.07.07.14.11.3.02.49-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.29-.12.56.16.27.71 1.17 1.52 1.9 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.07.18-.27.36-.23.61-.14.25.09 1.6.75 1.87.89.27.14.46.2.52.32.07.11.07.66-.17 1.33z"/></svg>
           Questions about this product? Ask us on WhatsApp
         </a>
@@ -4146,7 +4151,7 @@ body{background:#fff!important}
       </div>
 
       <!-- Summary: score + bars -->
-      <div class="ns-reveal" style="display:flex;align-items:stretch;gap:2rem;flex-wrap:wrap;background:#fff;border:1px solid rgba(26,58,42,.1);border-radius:20px;padding:1.75rem 2rem;margin-bottom:2rem;box-shadow:0 4px 24px rgba(15,34,24,.06);">
+      <div class="ns-reveal" id="revSummary" style="display:none;align-items:stretch;gap:2rem;flex-wrap:wrap;background:#fff;border:1px solid rgba(26,58,42,.1);border-radius:20px;padding:1.75rem 2rem;margin-bottom:2rem;box-shadow:0 4px 24px rgba(15,34,24,.06);">
         <!-- Score block -->
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:120px;flex-shrink:0;">
           <div id="revScoreEl" style="font-family:'Inter',sans-serif;font-size:3.8rem;font-weight:900;color:var(--forest-deep);line-height:1;letter-spacing:-.03em;">—</div>
@@ -4161,7 +4166,11 @@ body{background:#fff!important}
       </div>
 
       <!-- No reviews placeholder (shown when list is empty) -->
-      <div id="noReviewsMsg" style="display:block;padding:1.25rem 1.4rem;background:#fff;border:1px solid rgba(26,58,42,.09);border-radius:14px;margin-bottom:1.5rem;"><p style="font-size:.9rem;font-weight:700;color:var(--forest-deep);margin-bottom:.25rem;">No reviews yet</p><p style="font-size:.8rem;color:var(--forest-sage);line-height:1.5;">Customers can review this product once their order has been delivered.</p></div>
+      <div id="noReviewsMsg" class="rev-empty">
+        <div class="rev-empty-stars" aria-hidden="true">&#9734;&#9734;&#9734;&#9734;&#9734;</div>
+        <p class="rev-empty-title">Be the first to review this</p>
+        <p class="rev-empty-text">Customers can review a product once their order has been delivered. Reviews appear here as they come in.</p>
+      </div>
 
       <!-- Review cards -->
       <div id="revToolbar" style="display:none"></div>
@@ -4314,7 +4323,7 @@ body{background:#fff!important}
       /* --- STORIES ------------------------------------------ */
       const NS_STORIES_DATA = [];
 
-      /* Story card image pool — pairs each story with a relevant Unsplash photo */
+      /* Story card image pool (filled from the product's own photos) */
       const NS_STORY_IMGS = [];
 
       function nsExperience() {
@@ -4610,7 +4619,7 @@ body{background:#fff!important}
 
       function nsProductImages(p) {
         const imgs = [p?.image, ...(p?.thumbs || [])].filter(Boolean);
-        return imgs.length ? imgs : ['https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=900&auto=format&fit=crop'];
+        return imgs.length ? imgs : ['images/photo-coming-soon.svg'];
       }
 
       function nsCategoryTopics(p) {
@@ -4778,22 +4787,7 @@ body{background:#fff!important}
             author: item.author || item.by || `@nansei_home_${i + 1}`
           }));
         } else {
-          // Pick pool by current product category and rewrite it around the active product ID.
-          const cat = (p && p.category) || 'Rice Varieties';
-          const basePool = GALLERY_BY_CAT[cat] || GALLERY_BY_CAT['Rice Varieties'];
-          const imgs = p ? nsProductImages(p) : [];
-          const topics = p ? nsCategoryTopics(p) : null;
-          const kitchenIdeas = topics ? topics.kitchen : [];
-          pool = basePool.map((item, i) => {
-            const idea = kitchenIdeas[i % Math.max(kitchenIdeas.length, 1)] || 'home kitchen ritual';
-            const productName = p ? p.name : 'Nansei Organics';
-            const sourceImage = imgs[i] || imgs[i % Math.max(imgs.length, 1)] || item.src;
-            return {
-              src: i < imgs.length ? sourceImage : item.src,
-              caption: `${productName} in a ${idea.toLowerCase()} - shared by a Nansei customer.`,
-              author: item.author || `@nansei_home_${(i + 1)}`
-            };
-          });
+          pool = [];   // only real customer photos are shown; none yet for this product
         }
 
         nsSetVisible('nsGallery', pool.length > 0);
@@ -5040,7 +5034,7 @@ body{background:#fff!important}
   <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-  <script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
+  <script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
 
 
   <!-- ---------------- JS ---------------- -->
@@ -5068,16 +5062,11 @@ body{background:#fff!important}
             "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
           ],
           watchLearn: [
-            { title: "How to cook Karunguruvai kanji", tag: "Watch & Learn", dur: "2:10", thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4" },
-            { title: "Farm harvest — Karunguruvai", tag: "Farm Direct", dur: "1:45", thumb: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4" },
-            { title: "Traditional sambar rice recipe", tag: "Kitchen Guide", dur: "1:58", thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4" }
+            { title: "How to cook Karunguruvai kanji", tag: "Watch & Learn", dur: "2:10", video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4" },
+            { title: "Farm harvest — Karunguruvai", tag: "Farm Direct", dur: "1:45", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4" },
+            { title: "Traditional sambar rice recipe", tag: "Kitchen Guide", dur: "1:58", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4" }
           ],
-          fromTheirKitchens: [
-            { src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=500&auto=format&fit=crop", caption: "Karunguruvai kanji served with a drizzle of ghee.", author: "@heritage_kitchen" },
-            { src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop", caption: "Daily sambar rice made with Karunguruvai.", author: "@amma_cooks" },
-            { src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=500&auto=format&fit=crop", caption: "Fresh harvest from our partner farms.", author: "@nansai_farm" },
-            { src: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=500&auto=format&fit=crop", caption: "Organic paddy fields — pesticide-free since 2014.", author: "@organic_roots" }
-          ]
+          fromTheirKitchens: []
         }
       },
 
@@ -5105,46 +5094,22 @@ body{background:#fff!important}
               title: "How to cook Karuppu Kavuni rice",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             },
             {
               title: "Traditional kavuni arisi payasam",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Black Kavuni Rice storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Kavuni payasam finished with coconut milk.",
-              author: "@nansei_home_02_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Black rice bowl with banana and jaggery.",
-              author: "@nansei_home_02_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Overnight-soaked Kavuni ready for slow cooking.",
-              author: "@nansei_home_02_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Festive dessert made with whole-grain black rice.",
-              author: "@nansei_home_02_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5173,46 +5138,22 @@ body{background:#fff!important}
               title: "Quick cooking Arubatham Kuruvai",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Light kanji for children and elders",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Arubatham Kuruvai storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Soft daily rice served with sambar.",
-              author: "@nansei_home_03_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Light kanji made for breakfast.",
-              author: "@nansei_home_03_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Curd rice bowl using short-duration rice.",
-              author: "@nansei_home_03_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Simple family lunch with Arubatham Kuruvai.",
-              author: "@nansei_home_03_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5241,46 +5182,22 @@ body{background:#fff!important}
               title: "How to cook Poongar rice",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Poongar kanji and curd rice",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Poongar Rice storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Poongar kanji served warm.",
-              author: "@nansei_home_04_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Pink-red rice with vegetable kootu.",
-              author: "@nansei_home_04_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Women's wellness breakfast bowl.",
-              author: "@nansei_home_04_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Hand-pounded Poongar stored in a pantry jar.",
-              author: "@nansei_home_04_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5309,46 +5226,22 @@ body{background:#fff!important}
               title: "Cooking Mappillai Samba rice",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Hearty red rice lunch plate",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             },
             {
               title: "Mappillai Samba storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Mappillai Samba lunch with greens.",
-              author: "@nansei_home_05_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Red rice kanji after morning soaking.",
-              author: "@nansei_home_05_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Rustic rice bowl with kuzhambu.",
-              author: "@nansei_home_05_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Heritage grain ready for weekly meal prep.",
-              author: "@nansei_home_05_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5377,46 +5270,22 @@ body{background:#fff!important}
               title: "Cook aromatic Iluppai Poo Samba",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             },
             {
               title: "Traditional rice with mild curry",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             },
             {
               title: "Iluppai Poo Samba storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Aromatic rice served with coconut curry.",
-              author: "@nansei_home_06_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Slow-cooked Samba rice for dinner.",
-              author: "@nansei_home_06_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Soft rice bowl with ghee.",
-              author: "@nansei_home_06_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Heritage grain stored after sun drying.",
-              author: "@nansei_home_06_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5445,46 +5314,22 @@ body{background:#fff!important}
               title: "How to cook White Kavuni",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             },
             {
               title: "Sweet pongal with Vellai Kavuni",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Vellai Kavuni storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Sweet pongal made with White Kavuni.",
-              author: "@nansei_home_07_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1547592180-85f173990554?w=700&auto=format&fit=crop",
-              caption: "Sticky rice payasam with jaggery.",
-              author: "@nansei_home_07_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700&auto=format&fit=crop",
-              caption: "Festival bowl topped with ghee.",
-              author: "@nansei_home_07_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop",
-              caption: "Soaked Kavuni ready for cooking.",
-              author: "@nansei_home_07_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5513,46 +5358,22 @@ body{background:#fff!important}
               title: "Make rose milk from dried petals",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Rose water and dessert garnish",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Paneer Rose storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Rose milk infused with Paneer Rose.",
-              author: "@nansei_home_08_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
-              caption: "Homemade rose water in a glass bottle.",
-              author: "@nansei_home_08_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
-              caption: "Dessert garnished with dried petals.",
-              author: "@nansei_home_08_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Cooling summer drink with rose fragrance.",
-              author: "@nansei_home_08_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5581,46 +5402,22 @@ body{background:#fff!important}
               title: "Brew hibiscus tea and sherbet",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Ruby-red summer cooler",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Hibiscus Flower storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Hibiscus tea served chilled.",
-              author: "@nansei_home_09_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
-              caption: "Ruby sherbet poured over ice.",
-              author: "@nansei_home_09_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
-              caption: "Petal infusion for natural colour.",
-              author: "@nansei_home_09_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Tangy hibiscus drink with lemon.",
-              author: "@nansei_home_09_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5649,46 +5446,22 @@ body{background:#fff!important}
               title: "Brew Aavaram flower tea",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Cooling Aavaram summer drink",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             },
             {
               title: "Aavaram Flower storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Aavaram tea served in the morning.",
-              author: "@nansei_home_10_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
-              caption: "Cooling herbal drink with palm candy.",
-              author: "@nansei_home_10_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
-              caption: "Dried flowers stored for tea.",
-              author: "@nansei_home_10_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Caffeine-free evening wellness brew.",
-              author: "@nansei_home_10_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5717,46 +5490,22 @@ body{background:#fff!important}
               title: "Make colour-changing blue tea",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             },
             {
               title: "Butterfly pea lemonade",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             },
             {
               title: "Butterfly Pea Flower storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Blue tea changing colour with lemon.",
-              author: "@nansei_home_11_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1470116945706-e6bf5d5a53ca?w=700&auto=format&fit=crop",
-              caption: "Butterfly pea lemonade over ice.",
-              author: "@nansei_home_11_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=700&auto=format&fit=crop",
-              caption: "Natural blue dessert garnish.",
-              author: "@nansei_home_11_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1490750967868-88df5691cc47?w=700&auto=format&fit=crop",
-              caption: "Evening herbal tea with Sangu Poo.",
-              author: "@nansei_home_11_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5785,46 +5534,22 @@ body{background:#fff!important}
               title: "Mix perfect real rose milk",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             },
             {
               title: "Iced rose milk and dessert pour",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Real Rose Milk storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
-              caption: "Cold rose milk served with ice.",
-              author: "@nansei_home_12_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700&auto=format&fit=crop",
-              caption: "Kids' evening drink with real rose flavour.",
-              author: "@nansei_home_12_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=700&auto=format&fit=crop",
-              caption: "Rose milk poured over falooda.",
-              author: "@nansei_home_12_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
-              caption: "Warm rose milk with cardamom.",
-              author: "@nansei_home_12_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5853,46 +5578,22 @@ body{background:#fff!important}
               title: "Make hibiscus sherbet",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel4.mp4"
             },
             {
               title: "Chilled hibiscus cooler",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Hibiscus Sherbet storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
-              caption: "Hibiscus sherbet poured over ice.",
-              author: "@nansei_home_13_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700&auto=format&fit=crop",
-              caption: "Tangy red summer drink with lemon.",
-              author: "@nansei_home_13_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=700&auto=format&fit=crop",
-              caption: "Family cooler served in tall glasses.",
-              author: "@nansei_home_13_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=700&auto=format&fit=crop",
-              caption: "Sherbet mixed with chilled water.",
-              author: "@nansei_home_13_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5921,46 +5622,22 @@ body{background:#fff!important}
               title: "Make soft idiyappam dough",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%205.mp4"
             },
             {
               title: "Steamed idiyappam breakfast",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Idiyappam Flour storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
-              caption: "Fresh idiyappam with coconut milk.",
-              author: "@nansei_home_14_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=700&auto=format&fit=crop",
-              caption: "Warm dough ready for the press.",
-              author: "@nansei_home_14_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700&auto=format&fit=crop",
-              caption: "Steamed string hoppers for breakfast.",
-              author: "@nansei_home_14_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
-              caption: "Rice flour stored for weekend tiffin.",
-              author: "@nansei_home_14_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -5989,46 +5666,22 @@ body{background:#fff!important}
               title: "Prepare black urad health mix",
               tag: "Watch & Learn",
               dur: "2:04",
-              thumb: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4"
             },
             {
               title: "Protein-rich morning porridge",
               tag: "Kitchen Guide",
               dur: "1:42",
-              thumb: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4"
             },
             {
               title: "Black Urad Health Mix storage and freshness tips",
               tag: "Care Tips",
               dur: "1:18",
-              thumb: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700&auto=format&fit=crop",
               video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
             }
           ],
-          fromTheirKitchens: [
-            {
-              src: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
-              caption: "Black urad porridge with jaggery.",
-              author: "@nansei_home_15_1"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=700&auto=format&fit=crop",
-              caption: "Health mix stirred into warm milk.",
-              author: "@nansei_home_15_2"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700&auto=format&fit=crop",
-              caption: "Protein dosa batter boosted with urad mix.",
-              author: "@nansei_home_15_3"
-            },
-            {
-              src: "https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=700&auto=format&fit=crop",
-              caption: "Breakfast bowl finished with ghee.",
-              author: "@nansei_home_15_4"
-            }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -6055,16 +5708,11 @@ body{background:#fff!important}
             "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4"
           ],
           watchLearn: [
-            { title: "Country Fig Powder morning tonic", tag: "Watch & Learn", dur: "1:34", thumb: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4" },
-            { title: "Add fig powder to smoothies", tag: "Kitchen Guide", dur: "1:12", thumb: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4" },
-            { title: "Make quick fig energy balls", tag: "Recipe", dur: "1:48", thumb: "https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?w=700&auto=format&fit=crop", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4" }
+            { title: "Country Fig Powder morning tonic", tag: "Watch & Learn", dur: "1:34", video: "https://ik.imagekit.io/ueorokkbc/images/videos/slide%20video.mp4" },
+            { title: "Add fig powder to smoothies", tag: "Kitchen Guide", dur: "1:12", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel2.mp4" },
+            { title: "Make quick fig energy balls", tag: "Recipe", dur: "1:48", video: "https://ik.imagekit.io/bq9dscs4g/agro%20store/reel%203.mp4" }
           ],
-          fromTheirKitchens: [
-            { src: "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=500&auto=format&fit=crop", caption: "Country Fig Powder mixed as a warm morning tonic.", author: "@morning_wellness" },
-            { src: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=500&auto=format&fit=crop", caption: "A spoon of fig powder blended into a fruit smoothie.", author: "@smoothie_home" },
-            { src: "https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?w=500&auto=format&fit=crop", caption: "Homemade energy balls with fig powder, dates and nuts.", author: "@healthy_snacks" },
-            { src: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500&auto=format&fit=crop", caption: "Curd bowl topped with Country Fig Powder.", author: "@simple_kitchen" }
-          ]
+          fromTheirKitchens: []
         },
         reviewData: []
       },
@@ -6560,7 +6208,7 @@ body{background:#fff!important}
       if (d && sh.dispatchNote) { d.textContent = sh.dispatchNote; d.style.display = ''; }
       if (currentProduct) renderDetails(currentProduct);
     }
-    let pdAskNumber = '916382142578';
+    let pdAskNumber = '919362794206';
     function pdUpdateAsk() {
       const a = document.getElementById('pdAsk');
       if (!a) return;
@@ -7282,6 +6930,8 @@ body{background:#fff!important}
           '<span class="rev-bar-pct">' + n + '</span></button>';
       }).join('') : '';
       document.getElementById('noReviewsMsg').style.display = count ? 'none' : 'block';
+      const sumBox = document.getElementById('revSummary');
+      if (sumBox) sumBox.style.display = count ? 'flex' : 'none';
       drawReviewList();
     }
     function drawReviewList() {

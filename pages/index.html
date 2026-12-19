@@ -14,7 +14,7 @@
 <script src="js/api.js?v=20261113"></script>
 <script src="js/cart.js?v=20261113"></script>
 <script src="js/catalog.js?v=20261215a"></script>
-<script src="js/videos.js?v=20261210d" defer></script>
+<script src="js/videos.js?v=20261219b" defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 
 <script>
@@ -1174,7 +1174,7 @@ a .nansai-icon,
 <!-- ---------------------------------------
      NAVBAR
 --------------------------------------- -->
-<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
 
 <!-- Mobile Drawer -->
 
@@ -1186,10 +1186,9 @@ a .nansai-icon,
      HERO SLIDER � PARALLAX ENHANCED
 --------------------------------------- -->
 <style>
-/* Hero: no button, no slide count or progress line; only small dots at the bottom.
-   The elements stay in the page because the slider script still updates them. */
+/* Hero: hide the dot navigation, slide count, and progress line. */
 #heroSection .slide-cta{display:none!important}
-#heroSection .slider-footer{left:50%!important;right:auto!important;bottom:22px!important;transform:translateX(-50%);width:auto!important;padding:6px 10px!important;gap:0!important;justify-content:center;background:rgba(10,16,11,.26)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:30px}
+#heroSection .slider-footer{display:none!important}
 #heroSection .slider-footer .timer-track,#heroSection .slider-footer>span{display:none!important}
 #heroSection #dotList{gap:0!important;align-items:center}
 #heroSection .dot{width:22px!important;height:24px!important;transition:width .45s cubic-bezier(.2,.7,.2,1)}
@@ -2192,7 +2191,6 @@ function millResetIdx(card) {
     <!-- Category Filter Pills -->
     <div id="filterTabs" style="margin-bottom:2.5rem;">
       <div class="filter-bar sr sd-1" id="sr-filters">
-        <button class="fpill active" data-cat="all"   onclick="deskCatClick(this,'all')">All</button>
         <button class="fpill"        data-cat="new"   onclick="deskCatClick(this,'new')">[[icon:sparkles]] New</button>
         <button class="fpill"        data-cat="bestseller" onclick="deskCatClick(this,'bestseller')">[[icon:flame]] Best Sellers</button>
         <button class="fpill"        data-cat="rice"  onclick="deskCatClick(this,'rice')">[[icon:wheat]] Rice</button>
@@ -2469,7 +2467,7 @@ function millResetIdx(card) {
     <div class="faq-head">
       <p class="faq-eyebrow">Questions</p>
       <h2 id="faqTitle">Good to know</h2>
-      <p>Delivery, returns and payment, in short. For anything else, message us on <a href="https://wa.me/916382142578" target="_blank" rel="noopener" data-wa>WhatsApp</a>.</p>
+      <p>Delivery, returns and payment, in short. For anything else, message us on <a href="https://wa.me/919362794206" target="_blank" rel="noopener" data-wa>WhatsApp</a>.</p>
     </div>
     <div class="faq-list">
       <details><summary>Where do you ship from, and where do you deliver?</summary><p>Every order is packed at our farm in Achankulam, near Srivilliputhur in Tamil Nadu, and sent by courier to addresses across India. Delivery is free on orders above <span data-free-above-amt>₹999</span>.</p></details>
@@ -2505,7 +2503,7 @@ function millResetIdx(card) {
 <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
 
 <!-- ---------------------------------------
      JAVASCRIPT
@@ -2625,9 +2623,9 @@ const products=[
   {id:9, name:"Hibiscus Flower",                   category:"flowers",  price:120,oldPrice:155,rating: 0,reviews: 0,badge:"sale",section:"bestseller",image:"images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS.png"},
   {id:10,name:"Aavaram Flower",                    category:"flowers",  price:110,oldPrice:145,rating: 0,reviews: 0, badge:"new", section:"new",       image:"images/product%20images/Flower%20category/Dried%20Avarampoo/DRIED%20Avarampoo.png"},
   {id:11,name:"Sangupoo",                          category:"flowers",  price:180,oldPrice:220,rating: 0,reviews: 0,badge:"hot", section:"bestseller",image:"images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png"},
-  {id:12,name:"Organic Rose Milk",                 category:"beverages",price:140,oldPrice:175,rating: 0,reviews: 0,badge:"hot", section:"bestseller",image:"https://images.unsplash.com/photo-1600891964092-4316c288032e?w=500&auto=format&fit=crop"},
-  {id:13,name:"Hibiscus Sherbet",                  category:"beverages",price:130,oldPrice:165,rating: 0,reviews: 0,badge:"sale",section:"bestseller",image:"https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500&auto=format&fit=crop"},
-  {id:14,name:"Hand-pounded Rice Idiyappam Flour", category:"flour",    price:160,oldPrice:200,rating: 0,reviews: 0,badge:"hot", section:"bestseller",image:"https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=500&auto=format&fit=crop"},
+  {id:12,name:"Organic Rose Milk",                 category:"beverages",price:140,oldPrice:175,rating: 0,reviews: 0,badge:"hot", section:"bestseller",image:""},
+  {id:13,name:"Hibiscus Sherbet",                  category:"beverages",price:130,oldPrice:165,rating: 0,reviews: 0,badge:"sale",section:"bestseller",image:""},
+  {id:14,name:"Hand-pounded Rice Idiyappam Flour", category:"flour",    price:160,oldPrice:200,rating: 0,reviews: 0,badge:"hot", section:"bestseller",image:""},
   {id:15,name:"Black Urad Dal Health Mix Powder",  category:"flour",    price:175,oldPrice:215,rating: 0,reviews: 0, badge:"new", section:"new",       image:"images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder.png"},
   {id:16,name:"Natural Fig Powder",                category:"other",    price:200,oldPrice:250,rating: 0,reviews: 0, badge:"new", section:"new",       image:"images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png"},
 ];
@@ -2833,7 +2831,7 @@ function renderFlat(list,cat){
   const m=cat&&sectionMeta[cat]?sectionMeta[cat]:null;
   const heading=m?`<div class="om-row-head" style="width:100%"><div><p class="om-kicker">Shop</p><h2 class="om-row-title">${m.label}</h2>
     <p class="om-row-sub">${m.sub} &middot; <strong>${list.length} product${list.length!==1?'s':''}</strong></p></div>
-    <div class="om-row-acts"><button type="button" class="om-viewall" onclick="document.querySelector('#filterTabs .fpill[data-cat=all]').click()">Show everything &rarr;</button></div></div>`:'';
+    <div class="om-row-acts"><button type="button" class="om-viewall" onclick="document.querySelectorAll('#filterTabs .fpill').forEach(p=>p.classList.remove('active'));renderSections()">Show everything &rarr;</button></div></div>`:'';
   grid.style.display='grid';
   grid.style.gridTemplateColumns='repeat(auto-fill,minmax(220px,1fr))';
   grid.style.gap='18px';
@@ -3292,7 +3290,7 @@ function useCatalog(C){
 }
 function rerenderProducts(){
   const wrap=document.getElementById('productSections'), grid=document.getElementById('productGrid');
-  if(grid&&grid.style.display==='grid'){ const a=document.querySelector('.fpill.active'); filterProds(a&&a.dataset.cat?a.dataset.cat:'all'); }
+  if(grid&&grid.style.display==='grid'){ const a=document.querySelector('.fpill.active'); if(a) filterProds(a.dataset.cat); else renderSections(); }
   else if(wrap) renderSections();
   syncCounters();
   setTimeout(initScrollBtns, 100);
@@ -3481,70 +3479,7 @@ function attachCarousel3D(){
   }, { passive: true });
 })();
 
-/* ---- BLOG MODAL ---- */
-const BLOGS = [
-  {
-    title: 'Why Heritage Rice Varieties Are the Future of Healthy Eating',
-    cat: 'Organic Farming', catColor: '#166534', catBg: '#dcfce7',
-    date: 'Mar 12, 2026', readTime: '4 min read',
-    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&auto=format&fit=crop&q=80',
-    content: `<p>Karunguruvai, Mappillai Samba and Black Kavuni are not just grains they are living traditions packed with nutrition that modern rice has lost over decades of industrial farming.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">What Makes Heritage Rice Different?</h4>
-      <p>Heritage rice varieties were cultivated over centuries to thrive in specific microclimates. They are naturally drought-resistant, require no chemical inputs, and contain significantly higher levels of antioxidants, fibre, and minerals than polished white rice.</p>
-      <p>Karunguruvai, for example, has a glycaemic index of just 51 — compared to 72 for regular white rice — making it ideal for diabetics and those managing blood sugar.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">The Nansai Commitment</h4>
-      <p>At Nansai, we cultivate 7 heritage rice varieties across our 25 certified acres. Each variety is grown using traditional seed-saving methods, ensuring genetic diversity is preserved for future generations. When you buy from us, you are not just buying rice  you are sustaining a 2,000-year-old agricultural tradition.</p>`
-  },
-  {
-    title: 'The Ancient Healing Power of Hibiscus & Butterfly Pea Flowers',
-    cat: 'Wellness', catColor: '#9d174d', catBg: '#fce7f3',
-    date: 'Feb 28, 2026', readTime: '3 min read',
-    image: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=800&auto=format&fit=crop&q=80',
-    content: `<p>Centuries-old Ayurvedic tradition meets modern science. Our sun-dried flowers are among the most potent natural wellness ingredients available — and they come straight from our certified organic farm.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">Hibiscus: The Heart Flower</h4>
-      <p>Clinical studies have shown that hibiscus tea can reduce systolic blood pressure by up to 7 points. Rich in Vitamin C and anthocyanins, it supports liver health, aids digestion, and has powerful anti-inflammatory properties. Our hibiscus is shade-dried within 24 hours of harvest to preserve maximum potency.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">Butterfly Pea: Natures Blue Elixir</h4>
-      <p>The vivid blue of Butterfly Pea Flower comes from anthocyanins  the same compounds found in blueberries. Research confirms benefits for cognitive function, eye health, and skin elasticity. Steep in hot water for a stunning blue tea that turns violet with lemon juice.</p>`
-  },
-  {
-    title: 'Zero Chemicals, Zero Waste: Our Commitment to the Planet',
-    cat: 'Sustainability', catColor: '#075985', catBg: '#e0f2fe',
-    date: 'Feb 5, 2026', readTime: '5 min read',
-    image: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=800&auto=format&fit=crop&q=80',
-    content: `<p>From seed to shelf, every decision we make is guided by our pledge to leave the earth better than we found it — for future generations of farmers and families.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">Our Zero-Input Farming Model</h4>
-      <p>We use no synthetic fertilisers, pesticides, or herbicides. Instead, we rely on composting, green manuring, crop rotation, and natural pest management. Our soil organic matter has increased by 18% over five years  a direct result of these practices.</p>
-      <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#1a2416;margin:1.5rem 0 .5rem;">Packaging & Waste</h4>
-      <p>All our packaging is either biodegradable or recyclable. We have eliminated single-use plastic from our supply chain entirely since 2023. Our processing facility runs on 60% solar energy, and all organic waste is composted back into the farm.</p>
-      <p>Sustainability is not a marketing claim for us — it is the only way we know how to farm.</p>`
-  }
-];
-
-function openBlogArticle(i) {
-  const b = BLOGS[i];
-  document.getElementById('blog-modal-hero').src = b.image;
-  document.getElementById('blog-modal-title').textContent = b.title;
-  document.getElementById('blog-modal-content').innerHTML = b.content;
-  document.getElementById('blog-modal-meta').innerHTML = `
-    <span style="display:inline-flex;align-items:center;gap:4px;font-size:.6rem;font-weight:800;padding:3px 10px;border-radius:20px;color:${b.catColor};background:${b.catBg};">${b.cat}</span>
-    <span style="font-size:.72rem;color:var(--text-lt);display:flex;align-items:center;gap:4px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${b.date}
-    </span>
-    <span style="font-size:.72rem;color:var(--text-lt);display:flex;align-items:center;gap:4px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${b.readTime}
-    </span>`;
-  const modal = document.getElementById('blog-modal');
-  modal.style.display = 'flex';
-  requestAnimationFrame(() => {
-    modal.style.background = 'rgba(0,0,0,.72)';
-    modal.style.backdropFilter = 'blur(4px)';
-    const box = document.getElementById('blog-modal-box');
-    box.style.transform = 'scale(1) translateY(0)';
-    box.style.opacity = '1';
-  });
-  document.body.style.overflow = 'hidden';
-}
-
+/* ---- BLOG MODAL (articles now live on news.html) ---- */
 function closeBlogModal() {
   const modal = document.getElementById('blog-modal');
   const box = document.getElementById('blog-modal-box');

@@ -12,7 +12,7 @@ function defaults() {
   return {
     storeName: 'Nansei Organics',
     website: { seoTitle:'', seoDescription:'', shareImage:'', accent:'', logo:'', privacy:'', refunds:'', terms:'', menu:[], faq:null, testimonials:[] },
-    contact: { phone: '+91 63821 42578', whatsapp: '916382142578', email: 'athanyanis@gmail.com', address: 'Tamil Nadu, India' },
+    contact: { phone: '+91 93627 94206', whatsapp: '919362794206', email: 'nansei@gmail.com', address: 'Achankulam, near Srivilliputhur, Tamil Nadu' },
     legal: { businessName: '', gstin: '', fssai: '', grievanceName: '', grievanceEmail: '', grievancePhone: '' },
     shipping: {
       bookingMode: 'manual', pickupLocation: '',

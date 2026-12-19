@@ -95,7 +95,11 @@
   };
   A.okLink = u => !!A.media(u);
   A.thumb = (u, w) => { const m = A.media(u); if (!m) return A.NOIMG; return m.includes('ik.imagekit.io') && !/[?&]tr=/.test(m) ? m + (m.includes('?') ? '&' : '?') + 'tr=w-' + (w || 120) : m; };
-  A.firstImg = p => { const im = p && p.images && p.images[0]; return A.thumb((im && (im.url || im)) || (p && p.image), 120); };
+  /** stock-photo sites: never a photo of our own product */
+  A.isStock = u => /(^|\/\/)([a-z0-9-]+\.)*(unsplash\.com|pexels\.com|pixabay\.com|shutterstock\.com|istockphoto\.com|freepik\.com|placehold\.co|placeholder\.com|picsum\.photos)(\/|$)/i.test(String(u || ''));
+  /** the product's own photos: uploads and the site's files, without stock photos or the 'coming soon' card */
+  A.ownPhotos = p => ((p && p.images) || []).map(i => String((i && (i.url || i)) || '')).filter(u => u && !A.isStock(u) && !/photo-coming-soon/.test(u));
+  A.firstImg = p => { const u = A.ownPhotos(p)[0]; return u ? A.thumb(u, 120) : A.NOIMG; };
   A.absLink = u => { const m = A.media(u); return /^https?:/i.test(m) ? m : new URL(m, location.href).href; };
   A.kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
 

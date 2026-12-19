@@ -33,7 +33,7 @@ const products = [
     stock: 120, unit: 'kg', weight: 1, isFeatured: false, isActive: true,
     tagline: '60-day traditional short-duration rice — light and easy to digest.',
     description: 'Arubatham Kuruvai is a 60-day short-duration traditional rice variety from Tamil Nadu. Known for its light texture and easy digestibility, it is ideal for everyday cooking and is especially recommended for the elderly and children.',
-    images: [{ url: 'https://images.unsplash.com/photo-1514481538271-cf9f99627ab4?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['rice', 'traditional', 'kuruvai', 'soft', 'easy digest']
   },
   {
@@ -51,7 +51,7 @@ const products = [
     stock: 75, unit: 'kg', weight: 1, isFeatured: true, isActive: true,
     tagline: 'The bridegroom\'s rice — legendary strength-giving heritage variety.',
     description: 'Mappillai Samba, literally meaning bridegroom\'s rice, is a legendary Tamil Nadu heritage variety known for its strength-giving properties. Traditionally fed to bridegrooms before weddings, it is rich in iron, fiber and natural compounds that boost stamina and vitality.',
-    images: [{ url: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['rice', 'mappillai samba', 'energy', 'traditional', 'stamina']
   },
   {
@@ -80,7 +80,7 @@ const products = [
     stock: 50, unit: 'g', weight: 100, isFeatured: true, isActive: true,
     tagline: 'Fragrant rose petals widely used for rose water, skin care, hair care and traditional herbal wellness.',
     description: 'Panneer Rose, also known as fragrant rose flower, is widely used in traditional Indian households for its natural aroma and health benefits. Panneer rose petals are commonly used to prepare panneer rose water, which is popular for face care and cooling drinks.',
-    images: [{ url: 'https://images.unsplash.com/photo-1490750967868-88df5691cc5e?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flowers', 'rose', 'paneer rose', 'dried', 'fragrant', 'skin care']
   },
   {
@@ -89,7 +89,7 @@ const products = [
     stock: 60, unit: 'g', weight: 100, isFeatured: true, isActive: true,
     tagline: 'Dried hibiscus flowers for herbal tea, hair care, skin care and natural home remedies.',
     description: 'Hibiscus dried flowers are widely used in herbal drinks, skincare, and traditional remedies. Known as Hibiscus sabdariffa, these flowers are popular for making hibiscus tea, which is valued for its refreshing taste and health benefits.',
-    images: [{ url: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flowers', 'hibiscus', 'vitamin C', 'hair care', 'tea', 'antioxidant']
   },
   {
@@ -98,7 +98,7 @@ const products = [
     stock: 45, unit: 'g', weight: 100, isFeatured: false, isActive: true,
     tagline: 'Traditional Tanner\'s Cassia flower — cooling herbal tea, skin care and Ayurvedic wellness from Tamil Nadu.',
     description: 'Avarampoo, also known as Avaram Poo, is a traditional herbal flower widely used in Tamil Nadu for its natural health and skincare benefits. Avarampoo tea is especially popular for its natural cooling effect and is often used as a daily herbal drink.',
-    images: [{ url: 'https://images.unsplash.com/photo-1490750967868-88df5691cc5e?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flowers', 'aavaram', 'ayurvedic', 'skin', 'detox', 'cooling']
   },
   {
@@ -107,7 +107,7 @@ const products = [
     stock: 40, unit: 'g', weight: 50, isFeatured: true, isActive: true,
     tagline: 'Vivid blue Sangu Poo — color-changing herbal tea with memory, skin and hair benefits.',
     description: 'Butterfly Pea Flower, also known as Sangu Poo in Tamil, is a traditional herbal flower widely used for tea, skincare, and natural remedies. Known for its vibrant blue color, butterfly pea flower tea is popular for its health benefits and refreshing taste.',
-    images: [{ url: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flowers', 'butterfly pea', 'blue', 'colour changing', 'tea', 'memory']
   },
 
@@ -118,7 +118,7 @@ const products = [
     stock: 80, unit: 'ml', weight: 200, isFeatured: true, isActive: true,
     tagline: 'Pure rose milk mix — made from real Paneer Rose petals and natural sweeteners.',
     description: 'Our Organic Real Rose Milk mix is made from genuine Paneer Rose petals, natural sugar and a touch of cardamom. No artificial colors, no synthetic rose essence — just the pure, authentic taste of real rose milk as it should be.',
-    images: [{ url: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['beverages', 'rose milk', 'organic', 'natural', 'traditional']
   },
   {
@@ -127,7 +127,7 @@ const products = [
     stock: 70, unit: 'ml', weight: 200, isFeatured: false, isActive: true,
     tagline: 'Traditional hibiscus sherbet mix — refreshing, tangy and naturally red.',
     description: 'Made from sun-dried Hibiscus sabdariffa flowers, natural sugar and a blend of cooling spices. This traditional sherbet mix makes a refreshing summer drink that is naturally rich in vitamin C and antioxidants.',
-    images: [{ url: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['beverages', 'hibiscus', 'sherbet', 'cooling', 'summer', 'vitamin C']
   },
 
@@ -138,7 +138,7 @@ const products = [
     stock: 100, unit: 'kg', weight: 1, isFeatured: true, isActive: true,
     tagline: 'Traditional hand-pounded rice flour — for soft, silky idiyappam.',
     description: 'Made from premium raw rice that is soaked, dried and hand-pounded using traditional methods. This idiyappam flour produces the softest, most silky string hoppers with a natural rice flavor that machine-milled flour cannot replicate.',
-    images: [{ url: 'https://images.unsplash.com/photo-1603046891744-5d7f1f4b79fa?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flour', 'idiyappam', 'rice flour', 'hand-pounded', 'traditional']
   },
   {
@@ -147,7 +147,7 @@ const products = [
     stock: 90, unit: 'kg', weight: 1, isFeatured: false, isActive: true,
     tagline: 'Protein-rich black urad dal health mix — for energy and strength.',
     description: 'A nutritious health mix made from roasted black urad dal (whole black gram) ground with traditional spices. Rich in protein, iron and B-vitamins, this mix can be consumed as a porridge, added to dosa batter or mixed with warm milk for a nutritious drink.',
-    images: [{ url: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['flour', 'health mix', 'urad dal', 'protein', 'calcium']
   },
 
@@ -158,7 +158,7 @@ const products = [
     stock: 55, unit: 'g', weight: 100, isFeatured: false, isActive: true,
     tagline: 'Sun-dried country fig powder — a natural digestive and energy tonic.',
     description: 'Made from sun-dried country figs (Ficus carica) ground into a fine powder. Country figs are known for their exceptional fiber content, natural digestive enzymes and high iron content. Used as a natural remedy for constipation, anemia and as an energy supplement.',
-    images: [{ url: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&auto=format&fit=crop' }],
+    images: [],
     tags: ['other', 'fig', 'athi pazham', 'digestive', 'fibre', 'iron']
   },
 ];

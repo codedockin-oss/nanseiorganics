@@ -129,7 +129,7 @@ a{color:var(--forest-mid)}
 <link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261210c" data-part="header"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
 
 <main>
   <section class="hero">
@@ -180,7 +180,7 @@ a{color:var(--forest-mid)}
   </section>
 </main>
 
-<script src="js/site-shell.js?v=20261210c" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
 <script>
 (function () {
   'use strict';
@@ -189,7 +189,7 @@ a{color:var(--forest-mid)}
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var token = function () { try { return localStorage.getItem('nansai_token') || ''; } catch (e) { return ''; } };
   var settings = function () { return window.NANSEI_SETTINGS || {}; };
-  var waNumber = function () { var c = settings().contact || {}; return String(c.whatsapp || '916382142578').replace(/\D/g, ''); };
+  var waNumber = function () { var c = settings().contact || {}; return String(c.whatsapp || '919362794206').replace(/\D/g, ''); };
   var day = function (d) { return d ? new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : ''; };
   var when = function (d) { if (!d) return ''; var x = new Date(d); return x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) + '<br>' + x.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }); };
   var nice = function (s) { s = String(s || '').trim(); return s && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s; };

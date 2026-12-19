@@ -41,7 +41,9 @@
     };
 
     var F = '"Quicksand",system-ui,-apple-system,sans-serif';
-    var FARM_MAP = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Nansei Organics, Achankulam, near Srivilliputhur, Tamil Nadu, India');
+    // the farm itself, so the map shows Nansei in Achankulam and not every match in Tamil Nadu
+    var FARM_PLACE = 'Nansei Organics, Achankulam, Tamil Nadu';
+    var FARM_MAP = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(FARM_PLACE);
     var CSS = [
       '.nsh-r,.nsh-r *{box-sizing:border-box}',
       '.nsh-r button,.nsh-r input,.nsh-r a,.nsh-r p,.nsh-r ul,.nsh-r li,.nsh-r h3,.nsh-r span,.nsh-r nav{margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;color:inherit;letter-spacing:normal;text-transform:none;text-align:left;width:auto;height:auto;min-height:0;max-width:none;float:none;border-radius:0}',
@@ -336,7 +338,9 @@
           '<li><a href="terms-and-conditions.html">Terms &amp; conditions</a></li>' +
           '</ul></div>' +
           '<div><h3>Contact</h3><ul id="nshContact">' +
-          /* phone, email and WhatsApp left out until the store's own contact details are confirmed */
+          '<li><a id="nshPhone" href="tel:+919362794206">+91 93627 94206</a></li>' +
+          '<li><a id="nshEmail" href="mailto:nansei@gmail.com">nansei@gmail.com</a></li>' +
+          '<li><a id="nshFootWa" href="https://wa.me/919362794206" target="_blank" rel="noopener">WhatsApp us</a></li>' +
           '<li><span id="nshAddress">Achankulam, Tamil Nadu, India</span></li>' +
           '<li id="nshFssai" style="display:none"></li>' +
           '<li id="nshSocial" style="display:none"></li>' +
@@ -344,7 +348,7 @@
           '<li><a href="enquiry.html">Contact the farm or ask about bulk orders</a></li>' +
           '</ul></div>' +
           '</div>' +
-          '<div class="nsh-fmap" id="nshFooterMap"><div class="nsh-mapbox"><iframe id="nshMap" title="Map to Nansei Organics farm" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=' + encodeURIComponent('Nansei Organics, Achankulam, near Srivilliputhur, Tamil Nadu, India') + '&output=embed"></iframe></div><div class="nsh-in"><a id="nshMapLink" href="' + FARM_MAP + '" target="_blank" rel="noopener">' + ICON.map + ' Open farm location in Google Maps</a></div></div>' +
+          '<div class="nsh-fmap" id="nshFooterMap"><div class="nsh-mapbox"><iframe id="nshMap" title="Map to Nansei Organics farm" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=' + encodeURIComponent(FARM_PLACE) + '&z=14&output=embed"></iframe></div><div class="nsh-in"><a id="nshMapLink" href="' + FARM_MAP + '" target="_blank" rel="noopener">' + ICON.map + ' Open farm location in Google Maps</a></div></div>' +
           '<div class="nsh-fbottom"><div class="nsh-in">' +
           '<span>&copy; ' + new Date().getFullYear() + ' <span id="nshFooterStoreName">Nansei Organics</span>. All rights reserved.</span>' +
           '<nav aria-label="Legal"><a href="privacy-policy.html">Privacy</a><a href="terms-and-conditions.html">Terms</a><a href="refund-policy.html">Refunds</a></nav>' +
@@ -467,11 +471,13 @@
         set('nshMap', function (el) { el.title = 'Map to ' + (st.storeName || 'the farm'); });
         set('nshMapLink', function (el) { el.textContent = 'Open ' + (st.storeName || 'farm') + ' location in Google Maps'; });
         var wa = c.whatsapp ? 'https://wa.me/' + String(c.whatsapp).replace(/\D/g, '') : '';
-        if (wa) ['nshWhatsapp', 'nshTopWa', 'nshDrawerWa'].forEach(function (id) { set(id, function (el) { el.href = wa; }); });
+        if (wa) ['nshWhatsapp', 'nshTopWa', 'nshDrawerWa', 'nshFootWa'].forEach(function (id) { set(id, function (el) { el.href = wa; }); });
         if (c.address) {
           set('nshAddress', function (el) { el.textContent = c.address; });
-          var q = encodeURIComponent((st.storeName || 'Nansei Organics') + ', ' + c.address);
-          set('nshMap', function (el) { el.src = 'https://www.google.com/maps?q=' + q + '&output=embed'; });
+          // an address that only names the state or country would map all of Tamil Nadu: keep the farm then
+          var regionOnly = /^[\s,]*(tamil\s*nadu|india|tn)?[\s,]*(tamil\s*nadu|india)?[\s,.]*$/i.test(c.address);
+          var q = encodeURIComponent(regionOnly ? FARM_PLACE : (st.storeName || 'Nansei Organics') + ', ' + c.address);
+          set('nshMap', function (el) { el.src = 'https://www.google.com/maps?q=' + q + '&z=14&output=embed'; });
           set('nshMapLink', function (el) { el.href = 'https://www.google.com/maps/search/?api=1&query=' + q; });
           document.querySelectorAll('a[href="' + FARM_MAP + '"]').forEach(function (el) { el.href = 'https://www.google.com/maps/search/?api=1&query=' + q; });
         }
