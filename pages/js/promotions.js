@@ -19,7 +19,7 @@
   const asset = u => /^\/api\/media\//.test(u || '') && /^https?:/.test(window.API_BASE) ? window.API_BASE.replace(/\/api\/?$/, '') + u : u || '';
   async function news() {
     const json = async url => { const r = await fetch(url); if (!r.ok) throw new Error('News unavailable'); return r.json(); };
-    const [local, live] = await Promise.all([json('data/news.json?v=20261209').catch(() => ({})), json((window.API_BASE || '/api') + '/news').catch(() => ({}))]);
+    const [local, live] = await Promise.all([json('data/news.json?v=20261220a').catch(() => ({})), json((window.API_BASE || '/api') + '/news').catch(() => ({}))]);
     const updates = (live.data || []).map(n => {
       const photos = (n.gallery && n.gallery.length ? n.gallery : n.image ? [{ url: n.image, alt: n.imageAlt }] : []).slice(0, 3).map(g => ({ src: asset(g.url), alt: g.alt || n.title }));
       return {
@@ -30,10 +30,18 @@
     });
     return { stories: updates.filter(n => n.pinned).concat(updates.filter(n => !n.pinned), local.stories || []), media: local.media || [] };
   }
+  /* what the visitor sees: stories the admin hid are left out; press items saved in the admin replace the built-in ones */
+  function visible(feed, st) {
+    const ct = (st && st.content) || {};
+    const hidden = new Set(ct.hiddenStories || []);
+    const media = Array.isArray(ct.press) ? ct.press.map(p => ({ kind: 'article', publisher: p.publisher, section: p.section, title: p.title, about: p.about,
+      url: p.url, thumb: asset(p.thumb), logo: asset(p.logo), lang: /[\u0B80-\u0BFF]/.test(p.title || '') ? 'ta' : '' })) : (feed.media || []);
+    return { stories: (feed.stories || []).filter(s => !hidden.has(s.id)), media };
+  }
   function featured(stories, id) {
     const story = id && stories.find(s => s.id === id);
     return story ? [story, ...stories.filter(s => s !== story)] : stories;
   }
   const collections = [['new', 'New arrivals'], ['bestseller', 'Best sellers'], ['rice', 'Rice'], ['flowers', 'Dried flowers'], ['beverages', 'Beverages'], ['flour', 'Flour'], ['other', 'Other products']];
-  window.NanseiPromotions = { sections, slides, news, featured, asset, collections };
+  window.NanseiPromotions = { sections, slides, news, visible, featured, asset, collections };
 })();

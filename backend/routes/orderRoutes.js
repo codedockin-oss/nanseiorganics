@@ -2,8 +2,7 @@ const express  = require('express');
 const crypto   = require('crypto');
 const jwt      = require('jsonwebtoken');
 const Razorpay = require('razorpay');
-const sendEmail = require('../utils/sendEmail');
-const { orderConfirmation, adminOrderNotification } = require('../utils/emailTemplates');
+const mailer = require('../utils/mailer');
 
 const router             = express.Router();
 const { protect, authorize } = require('../middleware/auth');
@@ -96,37 +95,9 @@ function escapeRegex(str) {
 // ─────────────────────────────────────────────────────────
 //  ADMIN EMAIL HELPER
 // ─────────────────────────────────────────────────────────
-async function sendOrderEmails(order, user) {
-  // Customer confirmation
-  try {
-    const email = user?.email || order.shippingAddress?.email;
-    if (email) {
-      await sendEmail({
-        email,
-        subject: `Order confirmed ${order.orderNumber || order._id} — Nansei Organics`,
-        html: orderConfirmation(order, user),
-        idempotencyKey: 'order-confirm/' + String(order._id),
-      });
-      console.log('✅ Order confirmation sent to', email);
-    }
-  } catch (err) {
-    console.warn('⚠️  Customer confirmation email failed:', err.message);
-  }
-  // Admin notification
-  try {
-    const adminEmail = process.env.ADMIN_EMAIL;
-    if (adminEmail) {
-      await sendEmail({
-        email: adminEmail,
-        subject: `🛒 New Order #${order.orderNumber || order._id} — ₹${order.totalPrice?.toLocaleString('en-IN')}`,
-        html: adminOrderNotification(order),
-        idempotencyKey: 'order-admin/' + String(order._id),
-      });
-      console.log('✅ Admin order notification sent to', adminEmail);
-    }
-  } catch (err) {
-    console.warn('⚠️  Admin email notification failed:', err.message);
-  }
+/** order confirmed (to the customer) and new order (to the store owner); never throws */
+function sendOrderEmails(order, user) {
+  return mailer.on.orderPlaced(order, user);
 }
 
 
@@ -298,7 +269,13 @@ router.post('/admin/manual', protect, authorize('admin'), async (req, res, next)
       deduct: (items, session) => takeStock(items, { strict: true, session }),
       save: async (doc, session) => (await Order.create([doc], { session }))[0]
     });
-    if (result.created) shipInBackground(result.order._id);
+    if (result.created) {
+      shipInBackground(result.order._id);
+      // the customer gets the same confirmation as an online order; the owner already knows, so no alert
+      require('../models/User').findById(result.order.user).select('name email').lean()
+        .then(u => mailer.toCustomer('order_confirmed', result.order, { order: result.order, user: u }))
+        .catch(e => console.warn('[Email] manual order confirmation failed:', e.message));
+    }
     res.status(result.created ? 201 : 200).json({ success: true, data: { _id: result.order._id, orderNumber: result.order.orderNumber } });
   } catch (err) {
     if (err instanceof OrderError || err.status === 409) return res.status(err.status).json({ success: false, message: err.message });
@@ -422,6 +399,14 @@ router.put('/:id/status', protect, authorize('admin'), async (req, res) => {
     }) : await writeStatus(null);
     if (!order) return res.status(409).json({ success: false, message: 'Order status has changed. Refresh the order and try again.' });
     if (newlyCancelled) shippingService.cancelForOrder(order, Order);
+    if (status !== before.orderStatus) {
+      // tell the customer what the admin just changed (courier scans send their own emails as they arrive)
+      const u = order.user && order.user.email ? order.user : null;
+      if (status === 'Shipped') mailer.on.shipping(order, 'shipped', u);
+      else if (status === 'Delivered') mailer.on.shipping(order, 'delivered', u);
+      else if (status === 'Cancelled') mailer.on.cancelled(order, 'store', u);
+      else if (status === 'Refunded') mailer.on.refunded(order, u);
+    }
     res.json({ success: true, data: order });
   } catch (err) {
     console.error('[Orders] PUT /:id/status error:', err.message);
@@ -500,6 +485,7 @@ router.put('/:id/cancel', protect, async (req, res) => {
     });
     if (!cancelled) return res.status(409).json({ success: false, message: 'Order status changed. Refresh tracking to see the latest status.' });
     shippingService.cancelForOrder(cancelled, Order);
+    mailer.on.cancelled(cancelled, String(order.user) === String(req.user.id) ? 'customer' : 'store');
     const response = cancelled.toObject ? cancelled.toObject() : { ...cancelled };
     for (const key of ['notes','shippingError','courierCancelError','shippingBookingUntil']) delete response[key];
     res.json({ success: true, data: response });

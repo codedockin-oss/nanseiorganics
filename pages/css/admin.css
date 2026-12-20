@@ -243,6 +243,18 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--forest-mid);curso
 .prefix span{display:grid;place-items:center;padding:0 10px;border:1px solid #ddd5c4;border-right:0;border-radius:9px 0 0 9px;background:var(--warm);color:var(--muted);font-weight:700}
 .prefix .in{border-radius:0 9px 9px 0}
 .count-hint{float:right;font-weight:600;color:var(--faint)}
+.ph-acts .seg{flex-wrap:wrap;max-width:100%}
+.mail-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:1100px){.mail-grid{grid-template-columns:minmax(0,1fr) 640px}}
+.mail-h{margin:16px 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mail-h:first-child{margin-top:0}
+.mail-row{align-items:center;gap:10px}
+.mail-prev{min-width:0;align-self:start;position:sticky;top:70px}
+.mail-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mail-meta{display:grid;gap:6px;margin-bottom:10px;font-size:13px}.mail-meta small{display:block;font-size:11px}
+.mail-frame{background:#f4efe4;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:78vh}
+.mail-frame iframe{display:block;border:0;margin:0 auto;max-width:none;background:#f4efe4}
+.mail-frame pre{margin:0;padding:16px;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55;background:#fff}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;background:var(--warm)}
 .seg button{border:0;background:none;padding:5px 12px;border-radius:7px;font-weight:700;cursor:pointer;color:var(--muted);font-size:12.5px}
 .seg button.on{background:#fff;color:var(--forest);box-shadow:0 1px 2px rgba(0,0,0,.08)}

@@ -22,6 +22,26 @@
     { id: 'reel-vines', src: IK + 'reel4.mp4', tall: true, tag: 'On the farm', title: 'Vines in flower along the fence' }
   ];
 
+  /* the videos the admin saved (Website > Videos) and the reels (Website > Homepage > Farm reels) replace the built-in ones */
+  function fromSettings(st) {
+    st = st || window.NANSEI_SETTINGS || {};
+    var ct = st.content || {}, hp = st.homepage || {};
+    var prod = function (id) {
+      if (!id) return null;
+      var c = window.NanseiCatalog && window.NanseiCatalog.get && window.NanseiCatalog.get(id);
+      var known = VIDEOS.filter(function (x) { return x.product && String(x.product.id) === String(id); })[0];
+      return { id: id, name: (c && c.name) || (known && known.product.name) || '' };
+    };
+    var wide = Array.isArray(ct.videos) && ct.videos.length ? ct.videos.map(function (x, i) {
+      return { id: 'v' + i + '-' + (x.youtube || ''), yt: x.youtube || '', src: x.youtube ? '' : x.video, thumb: x.thumb || '', tag: x.tag || '', title: x.title, about: x.about || '', product: prod(x.productId) };
+    }) : VIDEOS.filter(function (v) { return !v.tall; });
+    var tall = Array.isArray(hp.reels) && hp.reels.length ? hp.reels.map(function (r, i) {
+      return { id: 'r' + i, src: r.video, tall: true, tag: r.tag || '', title: r.title || '', product: prod(r.productId) };
+    }) : VIDEOS.filter(function (v) { return v.tall; });
+    return wide.concat(tall);
+  }
+  function current() { return fromSettings(); }
+
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var ta = function (s) { return /[஀-௿]/.test(s) ? ' lang="ta"' : ''; };
   function thumb(v, w) {
@@ -124,15 +144,15 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && P.classList.contains('on')) close(); });
   }
   function play(v) {
-    if (typeof v === 'string') v = VIDEOS.filter(function (x) { return x.id === v; })[0];
+    if (typeof v === 'string') v = current().filter(function (x) { return x.id === v; })[0];
     if (!v) return;
     addCss(); buildPlayer(); lastFocus = document.activeElement;
     var card = P.querySelector('.nvp-card'); card.classList.toggle('tall', !!v.tall);
     P.querySelector('.nvp-media').innerHTML = v.yt
       ? '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.yt) + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
       : '<video src="' + esc(v.src) + '" poster="' + esc(thumb(v, 1200)) + '" controls autoplay playsinline></video>';
-    P.querySelector('.nvp-info div').innerHTML = '<span class="nv-tag">' + esc(v.tag) + '</span><h3' + ta(v.title) + '>' + esc(v.title) + '</h3>' + (v.about ? '<p>' + esc(v.about) + '</p>' : '') +
-      (v.product ? '<a href="product.html?id=' + encodeURIComponent(v.product.id) + '">Shop ' + esc(v.product.name) + ' &rarr;</a>' : v.yt ? '<a href="https://youtu.be/' + encodeURIComponent(v.yt) + '" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>' : '');
+    P.querySelector('.nvp-info div').innerHTML = (v.tag ? '<span class="nv-tag">' + esc(v.tag) + '</span>' : '') + '<h3' + ta(v.title) + '>' + esc(v.title) + '</h3>' + (v.about ? '<p>' + esc(v.about) + '</p>' : '') +
+      (v.product ? '<a href="product.html?id=' + encodeURIComponent(v.product.id) + '">' + (v.product.name ? 'Shop ' + esc(v.product.name) : 'See the product') + ' &rarr;</a>' : v.yt ? '<a href="https://youtu.be/' + encodeURIComponent(v.yt) + '" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>' : '');
     P.classList.add('on'); document.body.style.overflow = 'hidden';
     setTimeout(function () { P.querySelector('.nvp-x').focus(); }, 30);
     try { document.dispatchEvent(new CustomEvent('nansei:video-open')); } catch (e) { /* old browsers */ }
@@ -148,9 +168,10 @@
     addCss();
     var limit = Number(host.getAttribute('data-limit') || 0);
     var more = host.getAttribute('data-more');
-    var wide = VIDEOS.filter(function (v) { return !v.tall; }), tall = VIDEOS.filter(function (v) { return v.tall; });
+    var all = current(), wide = all.filter(function (v) { return !v.tall; }), tall = all.filter(function (v) { return v.tall; });
+    if (!wide.length && !tall.length) { host.innerHTML = ''; return; }
     var selected = window.NANSEI_SETTINGS?.homepage?.featuredVideo;
-    var f = VIDEOS.find(v => v.id === selected) || wide[0], side = wide.filter(v => v !== f);
+    var f = all.find(v => v.id === selected) || wide[0] || tall[0], side = wide.filter(v => v !== f);
     tall = tall.filter(v => v !== f);
     var reels = limit ? tall.slice(0, limit) : tall;
     host.innerHTML = '<section class="nv" aria-labelledby="nvTitle-' + (host.id || 'v') + '"><div class="nv-in">' +
@@ -161,9 +182,11 @@
       (reels.length ? '<div class="nv-reels"><div class="nv-rhead"><div><h3>Short clips from the fields</h3><p>Filmed on the farm in Achankulam.</p></div>' +
         (reels.length > 2 ? '<div class="nv-arrows"><button type="button" class="nv-arrow" data-dir="-1" aria-label="Previous clips"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" class="nv-arrow" data-dir="1" aria-label="More clips"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>' : '') + '</div>' +
         '<div class="nv-rail">' + reels.map(function (v) {
-          return '<button type="button" class="nv-reel" data-v="' + esc(v.id) + '" data-src="' + esc(v.src || '') + '" aria-label="Play: ' + esc(v.title) + '"><img src="' + esc(thumb(v, 480)) + '" alt="" loading="lazy"/>' +
+          var cover = thumb(v, 480);
+          return '<button type="button" class="nv-reel" data-v="' + esc(v.id) + '" data-src="' + esc(v.src || '') + '" aria-label="Play: ' + esc(v.title || 'Farm clip') + '">' +
+            (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy"/>' : '<video class="on" src="' + esc(v.src) + '#t=0.5" preload="metadata" muted playsinline aria-hidden="true"></video>') +
             '<span class="nv-rplay"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' +
-            '<span class="nv-rcap"><b' + ta(v.title) + '>' + esc(v.title) + '</b>' + (v.product ? '<small>' + esc(v.product.name) + '</small>' : '') + '</span></button>';
+            '<span class="nv-rcap">' + (v.title ? '<b' + ta(v.title) + '>' + esc(v.title) + '</b>' : '') + (v.product && v.product.name ? '<small>' + esc(v.product.name) + '</small>' : '') + '</span></button>';
         }).join('') + '</div></div>' : '') +
       (more ? '<div class="nv-more"><a class="nv-all" href="' + esc(more) + '">Watch more &rarr;</a></div>' : '') +
       '</div></section>';
@@ -181,6 +204,7 @@
       if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         [].forEach.call(rail.querySelectorAll('.nv-reel[data-src]'), function (c) {
           var src = c.getAttribute('data-src'); if (!src) return;
+          if (!c.querySelector('img')) return;   // already showing its own video frame
           c.addEventListener('mouseenter', function () {
             if (c.querySelector('video')) return;
             var vd = document.createElement('video'); vd.muted = true; vd.loop = true; vd.playsInline = true; vd.setAttribute('aria-hidden', 'true'); vd.preload = 'auto'; vd.src = src;
@@ -194,7 +218,7 @@
   }
   function init() { [].forEach.call(document.querySelectorAll('[data-videos]'), mount); }
 
-  window.NanseiVideos = { list: VIDEOS, thumb: thumb, play: play, mount: mount };
+  window.NanseiVideos = { get list() { return current(); }, builtIn: VIDEOS, fromSettings: fromSettings, thumb: thumb, play: play, mount: mount };
   document.addEventListener('nansei:settings', init);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

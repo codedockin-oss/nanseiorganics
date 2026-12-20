@@ -49,7 +49,7 @@
   async function saveSettings(patch) {
     const e = clone(SETTINGS.effective);
     (function merge(t, s) { Object.keys(s).forEach(k => { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; merge(t[k], s[k]); } else t[k] = s[k]; }); })(e, patch);
-    const body = { storeName: e.storeName, website: e.website, contact: e.contact, legal: e.legal, shipping: e.shipping, announcement: e.announcement, homepage: e.homepage, social: e.social, footer: e.footer };
+    const body = { storeName: e.storeName, website: e.website, contact: e.contact, legal: e.legal, shipping: e.shipping, announcement: e.announcement, homepage: e.homepage, social: e.social, footer: e.footer, content: e.content || {}, emails: e.emails || { off: [], adminEmail: '' } };
     const r = await A.api('PUT', '/settings', body);
     SETTINGS = { effective: r.effective || e, saved: r.data || {} };
     return SETTINGS;
@@ -938,13 +938,14 @@
   }, 'Reviews');
 
   /* ═════════════════════ HOME PAGE CONTENT ═════════════════════ */
-  const websiteTabs = [['home','Homepage'],['faq','FAQs'],['testimonials','Testimonials'],['pages','Page text'],['menu','Menus'],['seo','SEO & sharing'],['brand','Brand look']];
+  const websiteTabs = [['home','Homepage'],['newspage','News page'],['videos','Videos'],['faq','FAQs'],['testimonials','Testimonials'],['pages','Page text'],['promises','Footer promises'],['menu','Menus'],['seo','SEO & sharing'],['brand','Brand look']];
   function websiteNav(tab) {
     return '<nav class="website-tabs" aria-label="Website settings">' + websiteTabs.map(([k,label]) =>
       '<a class="' + (k === tab ? 'on' : '') + '" href="#/homepage' + (k === 'home' ? '' : '?tab=' + k) + '">' + label + '</a>').join('') +
       '<a href="#/settings">Contact</a><a href="#/settings?s=delivery">Shipping &amp; payment</a><a href="#/settings?s=legal">Business &amp; legal</a><a href="#/settings?s=social">Footer</a></nav>';
   }
   async function websiteEditor(v, tab) {
+    if (['newspage', 'videos', 'promises'].includes(tab)) return contentEditor(v, tab);
     const settings = await loadSettings(true), web = settings.effective.website || {};
     const lists = { menu:['label','Link label','href','Destination',12], faq:['question','Question','answer','Answer',30], testimonials:['name','Customer name','quote','Testimonial',16] };
     const spec = lists[tab];
@@ -981,6 +982,91 @@
     }
     $('#sitePublish',v).onclick=save; $('#siteDiscard',v).onclick=actions.discard;
   }
+  /* ═════════════ WEBSITE › NEWS PAGE, VIDEOS, FOOTER PROMISES ═════════════
+     Text and lists that used to be fixed in the pages. A list starts from what the site shows today. */
+  const PROMISES0 = [['Grown on our farm', 'Achankulam, near Srivilliputhur'], ['Free delivery', 'On orders above ₹999 (follows Shipping & payment)'], ['7-day replacement', 'For damaged or wrong items'], ['Secure payment', 'UPI, cards and net banking']];
+  async function contentEditor(v, tab) {
+    const [S, PR, feed] = await Promise.all([loadSettings(true), tab === 'videos' ? A.load('products').catch(() => []) : [], tab === 'newspage' ? NanseiPromotions.news() : null]);
+    const ct = S.effective.content || {};
+    const acts = '<div class="hacts"><button class="btn xs icon ghost" type="button" data-mv="-1" aria-label="Move up">' + icon('up', 14) + '</button><button class="btn xs icon ghost" type="button" data-mv="1" aria-label="Move down">' + icon('down', 14) + '</button><button class="btn xs icon ghost" type="button" data-rm aria-label="Remove">' + icon('x', 14) + '</button></div>';
+    const inp = (k, ph, val, max, extra) => '<input class="in" data-k="' + k + '" maxlength="' + max + '" placeholder="' + esc(ph) + '" value="' + esc(val || '') + '" aria-label="' + esc(ph) + '"' + (extra || '') + '/>';
+    const pick = (k, ph, val) => '<div style="display:flex;gap:6px">' + inp(k, ph, val, 600, ' style="flex:1"') + '<button class="btn sm" type="button" data-pick="' + k + '">Choose</button></div>';
+    let body = '', onAdd = null;
+
+    if (tab === 'newspage') {
+      const builtIn = feed.stories.filter(s => !/^u-/.test(s.id)), hidden = new Set(ct.hiddenStories || []);
+      const pressRow = p => { p = p || {}; return '<div class="hrow"><img class="hthumb" src="' + esc(A.media(p.thumb) || A.NOIMG) + '" alt=""/><div class="hf">' +
+        inp('publisher', 'Newspaper, e.g. Vikatan', p.publisher, 80) + inp('section', 'Section, e.g. Agriculture', p.section, 60) +
+        inp('title', 'Headline as printed', p.title, 300) + inp('about', 'One line in English', p.about, 300) +
+        inp('url', 'https:// link to the story', p.url, 600) + pick('thumb', 'Photo for the card', p.thumb) + pick('logo', 'Newspaper logo (https:// link)', p.logo) + '</div>' + acts + '</div>'; };
+      const pressNow = Array.isArray(ct.press) ? ct.press : feed.media.filter(m => m.kind !== 'video');
+      body = '<div class="card"><div class="card-h"><h2>Heading and introduction</h2></div><div class="card-b form">' +
+        field('content.newsTitle', 'Heading', { max: 80, ph: 'News from' }) + field('content.newsEmphasis', 'Highlighted words', { max: 40, ph: 'our farm' }) +
+        field('content.newsIntro', 'Introduction', { full: true, area: true, rows: 3, max: 400, ph: 'Official visits, stories in the press and updates from the fields…' }) +
+        field('content.pressTitle', 'Press section heading', { max: 80, ph: 'Our farm in the press' }) + field('content.pressIntro', 'Press section introduction', { max: 300, ph: 'Newspapers that have written about…' }) +
+        '<p class="hint" style="grid-column:1/-1">Leave a box empty to keep the text the page shows now.</p></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Stories built into the page</h2><span class="sp"></span><a href="#/news">Add or edit your own stories</a></div><div class="card-b stack">' +
+        (builtIn.length ? builtIn.map(s => '<label class="check"><input type="checkbox" data-story="' + esc(s.id) + '"' + (hidden.has(s.id) ? '' : ' checked') + '/> ' + esc(s.title) + ' <span class="muted">· ' + esc(s.label) + '</span></label>').join('') : '<p class="muted">None.</p>') +
+        '<p class="hint">Untick a story to hide it on Home and News. Stories you post under News are published or unpublished there.</p></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Press coverage</h2><span class="sp"></span><button class="btn sm" type="button" id="cAdd">' + icon('plus') + 'Add a story</button></div><div class="card-b"><div id="cRows">' + pressNow.map(pressRow).join('') + '</div>' +
+        '<p class="hint">Shown on the News page and in the press card on Home, in this order. Remove every row to show no press coverage.</p></div></div>';
+      onAdd = () => pressRow();
+    }
+
+    if (tab === 'videos') {
+      const opts = sel => '<option value="">No product link</option>' + PR.filter(isLive).map(p => { const val = String(p.legacyId || p._id); return '<option value="' + esc(val) + '"' + (String(sel || '') === val ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+      const videoRow = x => { x = x || {}; return '<div class="hrow"><span class="hthumb vid">' + icon('video', 22) + '</span><div class="hf">' +
+        inp('title', 'Title', x.title, 200) + inp('tag', 'Label, e.g. TV feature', x.tag, 40) +
+        inp('youtube', 'YouTube link, e.g. https://youtu.be/…', x.youtube, 200) + inp('video', 'or an https:// link to an .mp4 file', x.video, 600) +
+        inp('about', 'One line about the video', x.about, 300) + pick('thumb', 'Cover photo (optional)', x.thumb) +
+        '<select class="sel" data-k="productId" aria-label="Product shown with the video" style="grid-column:1/-1">' + opts(x.productId) + '</select></div>' + acts + '</div>'; };
+      const now = Array.isArray(ct.videos) ? ct.videos : NanseiVideos.builtIn.filter(x => !x.tall).map(x => ({ title: x.title, tag: x.tag, about: x.about, youtube: x.yt ? 'https://youtu.be/' + x.yt : '', video: x.yt ? '' : x.src, productId: x.product ? x.product.id : '' }));
+      body = '<div class="card"><div class="card-h"><h2>Videos</h2><span class="sp"></span><button class="btn sm" type="button" id="cAdd">' + icon('plus') + 'Add a video</button></div><div class="card-b"><div id="cRows">' + now.map(videoRow).join('') + '</div>' +
+        '<p class="hint">The video section on Home and News, in this order. Choose which one is shown large under Homepage › Homepage sections. Short upright clips are under Homepage › Farm reels.</p></div></div>';
+      onAdd = () => videoRow();
+    }
+
+    if (tab === 'promises') {
+      const pr = ct.promises || [];
+      body = '<div class="card"><div class="card-h"><h2>Footer promises</h2></div><div class="card-b stack" id="cRows">' +
+        PROMISES0.map((d, i) => '<div class="hrow" style="grid-template-columns:minmax(0,1fr)"><div class="hf">' + inp('title', d[0], (pr[i] || {}).title, 60) + inp('text', d[1], (pr[i] || {}).text, 80) + '</div></div>').join('') +
+        '<p class="hint">The four short promises at the top of every page\'s footer. An empty box keeps the text shown in grey. The free-delivery line follows your delivery amount unless you write your own.</p></div></div>';
+    }
+
+    v.innerHTML = A.head('Website', '', '<a class="btn" target="_blank" rel="noopener" href="' + (tab === 'newspage' ? 'news.html' : 'index.html') + '">View website ↗</a>') + websiteNav(tab) +
+      '<div id="cf">' + body + '</div><div class="card-f"><button class="btn" id="siteDiscard">Discard edits</button><button class="btn pri" id="sitePublish">Save &amp; publish</button></div>';
+    const root = $('#cf', v);
+    fill(root, S.effective);
+    const H = { save, discard: () => { A.setDirty(null); A.refresh(); } };
+    watch(root, H);
+    $('#sitePublish', v).onclick = save; $('#siteDiscard', v).onclick = H.discard;
+    if (onAdd) $('#cAdd', v).onclick = () => { if ($$('#cRows .hrow', root).length >= 20) { A.toast('Up to 20 rows', true); return; } $('#cRows', root).insertAdjacentHTML('beforeend', onAdd()); A.setDirty(H); $('#cRows .hrow:last-child input', root).focus(); };
+    root.addEventListener('click', async ev => {
+      const row = ev.target.closest('.hrow');
+      if (ev.target.closest('[data-rm]')) { row.remove(); A.setDirty(H); return; }
+      const mv = ev.target.closest('[data-mv]'); if (mv) { const o = mv.dataset.mv === '-1' ? row.previousElementSibling : row.nextElementSibling; if (o) { mv.dataset.mv === '-1' ? row.parentNode.insertBefore(row, o) : row.parentNode.insertBefore(o, row); A.setDirty(H); } return; }
+      const pk = ev.target.closest('[data-pick]');
+      if (pk) { const us = await A.pickPhotos(false); if (!us.length) return; $('[data-k="' + pk.dataset.pick + '"]', row).value = us[0]; if (pk.dataset.pick === 'thumb' && $('img.hthumb', row)) $('img.hthumb', row).src = A.media(us[0]); A.setDirty(H); }
+    });
+    root.addEventListener('input', ev => { if (ev.target.dataset.k === 'thumb') { const t = $('img.hthumb', ev.target.closest('.hrow')); if (t) t.src = A.media(ev.target.value) || A.NOIMG; } });
+    const rows = () => $$('#cRows .hrow', root).map(r => { const o = {}; $$('[data-k]', r).forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; });
+    async function save() {
+      const x = collect(root); x.content = x.content || {};
+      if (tab === 'newspage') {
+        x.content.hiddenStories = $$('[data-story]', root).filter(c => !c.checked).map(c => c.dataset.story);
+        x.content.press = rows().filter(p => p.publisher || p.title || p.url);
+        const bad = x.content.press.findIndex(p => !p.publisher || !p.title || !/^https:\/\//i.test(p.url));
+        if (bad >= 0) { A.toast('Press story ' + (bad + 1) + ' needs the newspaper name, the headline and an https:// link.', true); return; }
+      }
+      if (tab === 'videos') {
+        x.content.videos = rows().filter(r => r.title || r.youtube || r.video);
+        const bad = x.content.videos.findIndex(r => !r.title || !(r.youtube || r.video));
+        if (bad >= 0) { A.toast('Video ' + (bad + 1) + ' needs a title and a YouTube or .mp4 link.', true); return; }
+      }
+      if (tab === 'promises') x.content.promises = rows();
+      try { await saveSettings(x); A.setDirty(null); A.toast(websiteTabs.find(t => t[0] === tab)[1] + ' saved. The shop shows it within a minute.'); } catch (er) { A.toast(er.message, true); }
+    }
+  }
   A.route('homepage', async v => {
     const tab = A.query().get('tab');
     if (tab && tab !== 'home' && websiteTabs.some(t => t[0] === tab)) return websiteEditor(v,tab);
@@ -1009,7 +1095,7 @@
         field('homepage.promotionCopy.' + key + 'Title', label + ' heading', { max: 120, ph: 'Use original heading' }) +
         (description ? field('homepage.promotionCopy.' + key + 'Description', 'Introduction', { max: 300, ph: 'Use original introduction' }) : '') + '</div></details>' : '') + '</div>').join('') +
       sw('homepage.showReels', 'Farm reels that slide in') +
-      field('homepage.featuredVideo', 'Featured video on Home and News', { options: [['', 'Default video'], ...NanseiVideos.list.map(v => [v.id, v.title])] }) + '</div></div>' +
+      field('homepage.featuredVideo', 'Featured video on Home and News', { options: [['', 'First video in the list'], ...NanseiVideos.fromSettings(e).map(x => [x.id, x.title || 'Farm clip'])] }) + '<p class="hint">Edit the videos under Website › Videos.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Promoted product rows</h2><span class="sp"></span><a href="#/products">Manage products</a></div><div class="card-b"><div id="collectionRows"></div></div></div>' +
       '<div class="card"><div class="card-h"><h2>Announcement bar</h2><span class="sp"></span>' + sw('announcement.enabled', 'Show') + '</div><div class="card-b"><div id="annRows"></div><button class="btn sm" type="button" id="annAdd">' + icon('plus') + 'Add a line</button><p class="hint">Lines rotate every few seconds. While empty, the bar shows your free-delivery amount. Codes only work once you create them under Coupons.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Moments from our farm</h2><span class="sp"></span><button class="btn sm" type="button" id="galLib">' + icon('image') + 'Add photos</button></div><div class="card-b"><div id="galRows"></div><p class="hint">Shown in this order. While the list is empty the home page keeps its built-in farm photos.</p></div></div>' +
@@ -1320,13 +1406,19 @@
     const S = await loadSettings(true);
     const sec = A.query().get('s') || 'store';
     v.classList.add('narrow');
-    const SECS = [['store', 'Store and contact'], ['delivery', 'Delivery and payment'], ['legal', 'Legal details'], ['social', 'Social and footer'], ['connections', 'Connections']];
+    const SECS = [['store', 'Store and contact'], ['delivery', 'Delivery and payment'], ['legal', 'Legal details'], ['social', 'Social and footer'], ['emails', 'Emails'], ['connections', 'Connections']];
     v.innerHTML = A.head('Settings', S.saved && S.saved.updatedAt ? 'Last saved ' + A.dateTime(S.saved.updatedAt) : 'Not saved yet: the shop uses the values shown.', '<div class="seg">' + SECS.map(([k, l]) => '<button type="button" data-s="' + k + '" class="' + (k === sec ? 'on' : '') + '">' + l + '</button>').join('') + '</div>') +
       '<div id="sf">' +
       '<div class="card" data-sec="store"><div class="card-h"><h2>Store and contact</h2></div><div class="card-b form">' + field('storeName', 'Store name', { max: 80 }) + field('contact.email', 'Email', { type: 'email', max: 120 }) + field('contact.phone', 'Phone', { max: 20 }) + field('contact.whatsapp', 'WhatsApp number', { max: 20, ph: '91XXXXXXXXXX', hint: 'With the country code, digits only.' }) + field('contact.address', 'Address', { full: true, max: 300, hint: 'Shown in the footer and on invoices; the footer map uses it too.' }) + '</div></div>' +
       '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + '<label class="field">Courier booking<select class="sel" data-f="shipping.bookingMode"><option value="manual">I book the courier for each order</option><option value="automatic">Book the courier automatically</option></select><span class="hint">Either way, paid orders are sent to Shiprocket on their own, and tracking, delivery and customer emails update by themselves.</span></label>' + field('shipping.pickupLocation','Shiprocket pickup location',{max:80,ph:'Use server pickup location',hint:'Use the pickup nickname registered in Shiprocket.'}) + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
       '<div class="card" data-sec="legal"><div class="card-h"><h2>Legal details</h2></div><div class="card-b form">' + field('legal.businessName', 'Registered business name', { max: 120 }) + field('legal.gstin', 'GSTIN', { max: 15 }) + field('legal.fssai', 'FSSAI licence number', { max: 20, hint: '14 digits. Shown in the footer.' }) + '<div></div>' + field('legal.grievanceName', 'Grievance officer', { max: 80 }) + field('legal.grievanceEmail', 'Grievance email', { type: 'email', max: 120 }) + field('legal.grievancePhone', 'Grievance phone', { max: 20 }) + '<div class="full"><p class="hint">India’s e-commerce rules ask online sellers to name a grievance officer and to acknowledge complaints within 48 hours.</p></div></div></div>' +
       '<div class="card" data-sec="social"><div class="card-h"><h2>Social links and footer</h2></div><div class="card-b form">' + field('social.instagram', 'Instagram', { max: 300, ph: 'https://instagram.com/…' }) + field('social.facebook', 'Facebook', { max: 300, ph: 'https://facebook.com/…' }) + field('social.youtube', 'YouTube', { max: 300, ph: 'https://youtube.com/…' }) + '<div></div>' + field('footer.about', 'Footer introduction', { full: true, area: true, rows: 3, max: 500 }) + '<div class="field full">' + sw('footer.showMap', 'Show the farm map in the footer') + '</div></div></div>' +
+      '<div class="card" data-sec="emails"><div class="card-h"><h2>Emails</h2><span class="sp"></span><small>Sent through Resend</small></div><div class="card-b">' +
+        '<div class="form" style="margin-bottom:14px">' + field('emails.adminEmail', 'Send store alerts to', { type: 'email', max: 120, ph: 'you@example.com', hint: 'New orders, cancellations, courier problems and new messages.' }) + '<div class="field"><p class="hint" id="mailAlertsTo" style="margin:26px 0 0"></p></div></div>' +
+        '<div class="mail-grid"><div id="mailBody"><p class="muted">Loading…</p></div>' +
+        '<div class="mail-prev" id="mailPrev" hidden><div class="mail-tools"><div class="seg"><button type="button" data-w="600" class="on">Computer</button><button type="button" data-w="375">Phone</button><button type="button" data-w="text">Plain text</button></div><span class="sp"></span><button class="btn sm" type="button" id="mailTest">Send me a test</button></div>' +
+        '<div class="mail-meta"></div><div class="mail-frame"><iframe title="Email preview" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin" style="width:600px;height:600px"></iframe><pre hidden></pre></div>' +
+        '<p class="hint">Filled in with a sample order and your own store details.</p></div></div></div></div>' +
       '<div class="card" data-sec="connections"><div class="card-h"><h2>Connections</h2><span class="sp"></span><small>Read from the server</small></div><div class="card-b" id="connBody"><p class="muted">Checking…</p></div><div class="card-f"><span class="hint" style="margin:0">Keys are added as GitHub secrets and written to the server on each deploy. They are never typed into this panel.</span></div></div>' +
       '</div>';
     const root = $('#sf');
@@ -1337,11 +1429,56 @@
     show(sec);
     const H = { save, discard: () => { A.setDirty(null); A.refresh(); } };
     watch(root, H);
+    drawEmails(v, root, H);
     async function save() {
-      try { await saveSettings(collect(root)); A.setDirty(null); A.toast('Store settings saved.'); A.api('GET','/settings/status').then(r => { if ($('#connBody',v)) drawConnections(r.data || {}); }).catch(() => {}); }
+      const x = collect(root);
+      if ($('[data-mail]', root)) { x.emails = x.emails || {}; x.emails.off = $$('[data-mail]', root).filter(c => !c.checked).map(c => c.dataset.mail); }
+      try { await saveSettings(x); A.setDirty(null); A.toast('Store settings saved.'); A.api('GET','/settings/status').then(r => { if ($('#connBody',v)) drawConnections(r.data || {}); }).catch(() => {}); }
       catch (er) { A.toast(er.message, true); }
     }
   }, 'Settings');
+
+  /* Settings › Emails: every email the shop sends, a switch for each, a preview and a test send */
+  async function drawEmails(v, root, H) {
+    const box = $('#mailBody', v);
+    let d;
+    try { d = (await A.api('GET', '/settings/emails')).data; } catch (er) { box.innerHTML = '<p class="muted">' + esc(er.message) + '</p>'; return; }
+    const off = new Set(d.off || []);
+    const groups = [['Order updates to customers', x => x.audience === 'customer' && /^order_/.test(x.kind)], ['Account and messages to customers', x => x.audience === 'customer' && !/^order_/.test(x.kind)], ['Alerts to you', x => x.audience === 'admin']];
+    const row = x => '<div class="line-item mail-row"><label class="switch" style="flex:1;min-width:0"><input type="checkbox" data-mail="' + esc(x.kind) + '"' + (off.has(x.kind) ? '' : ' checked') + '/><i></i><span>' + esc(x.label) +
+      '<small class="muted" style="display:block;font-weight:500;font-size:12px">' + esc(x.when) + '</small></span></label>' +
+      '<button class="btn sm" type="button" data-prev="' + esc(x.kind) + '">Preview</button></div>';
+    box.innerHTML = (d.configured ? '' : '<p class="hint" style="margin:0 0 12px">Email is not set up on the server yet (RESEND_API_KEY), so nothing is sent. You can still preview every email.</p>') +
+      groups.map(g => '<h3 class="mail-h">' + g[0] + '</h3><div class="stack">' + d.emails.filter(g[1]).map(row).join('') + '</div>').join('') +
+      '<p class="hint" style="margin-top:14px">Order, account and security emails are sent only when something happens to that customer\'s order or account, so they need no unsubscribe link. Shiprocket can also email customers about their shipments: if customers get two of each, switch off the shipping emails here or in Shiprocket\'s notification settings.</p>';
+    $('#mailAlertsTo', v).textContent = d.alertsTo ? 'Alerts now go to ' + d.alertsTo + '.' : 'No address yet: add one, or set the store email under Store and contact.';
+    const pane = $('#mailPrev', v);
+    let current = null, width = 600, mode = 'html';
+    async function preview(kind) {
+      current = kind; pane.hidden = false;
+      $$('[data-prev]', box).forEach(b => b.classList.toggle('pri', b.dataset.prev === kind));
+      pane.querySelector('.mail-meta').innerHTML = '<p class="muted">Loading…</p>';
+      try {
+        const m = (await A.api('GET', '/settings/emails/' + encodeURIComponent(kind) + '/preview')).data;
+        pane.querySelector('.mail-meta').innerHTML = '<div><small class="muted">Subject</small><b>' + esc(m.subject) + '</b></div><div><small class="muted">Preview line in the inbox</small><span>' + esc(m.preheader) + '</span></div>';
+        const fr = pane.querySelector('iframe'), pre = pane.querySelector('pre');
+        fr.srcdoc = m.html; pre.textContent = m.text;
+        fr.hidden = mode !== 'html'; pre.hidden = mode === 'html';
+        fr.style.width = width + 'px';
+        fr.onload = () => { try { fr.style.height = Math.max(400, fr.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) { /* sandboxed */ } };
+        if (window.innerWidth < 900) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (er) { pane.querySelector('.mail-meta').innerHTML = '<p class="muted">' + esc(er.message) + '</p>'; }
+    }
+    box.onclick = ev => { const b = ev.target.closest('[data-prev]'); if (b) preview(b.dataset.prev); };
+    box.onchange = () => A.setDirty(H);
+    pane.onclick = async ev => {
+      const w = ev.target.closest('[data-w]');
+      if (w) { $$('[data-w]', pane).forEach(x => x.classList.toggle('on', x === w)); mode = w.dataset.w === 'text' ? 'text' : 'html'; if (mode === 'html') width = +w.dataset.w; const fr = pane.querySelector('iframe'); fr.style.width = width + 'px'; fr.hidden = mode !== 'html'; pane.querySelector('pre').hidden = mode === 'html'; if (mode === 'html') fr.onload && fr.onload(); return; }
+      const t = ev.target.closest('#mailTest');
+      if (t && current) { t.classList.add('busy'); try { const r = await A.api('POST', '/settings/emails/' + encodeURIComponent(current) + '/test'); A.toast(r.message || 'Test sent'); } catch (er) { A.toast(er.message, true); } t.classList.remove('busy'); }
+    };
+    preview('order_confirmed');
+  }
 
   /* which outside services the server is set up for (no keys are ever sent to the browser) */
   function drawConnections(c) {

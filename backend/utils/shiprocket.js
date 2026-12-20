@@ -368,7 +368,9 @@ function buildTrackingUpdate(order, p) {
   update.lastTrackingSync = new Date();
   const changed = !!(update.orderStatus || update.shipmentStatus !== order.shipmentStatus || merged.length !== (order.trackingEvents || []).length);
   const becameOutForDelivery = mapped.stage === 'out' && order.shipmentStage !== 'out';
-  return { update, changed, becameShipped, becameDelivered, becameOutForDelivery, label: mapped.label, rto: mapped.rto, stage: mapped.stage };
+  const becameAttempt = mapped.stage === 'attempt' && order.shipmentStage !== 'attempt' && !becameDelivered;
+  const becameRto = mapped.stage === 'rto' && order.shipmentStage !== 'rto' && !becameDelivered;
+  return { update, changed, becameShipped, becameDelivered, becameOutForDelivery, becameAttempt, becameRto, label: mapped.label, rto: mapped.rto, stage: mapped.stage };
 }
 
 module.exports = {

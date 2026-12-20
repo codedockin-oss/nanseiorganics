@@ -45,8 +45,8 @@ function redirectPath(path) {
 }
 
 const Auth = {
-  async register(firstName, lastName, email, password) {
-    const data = await request('POST', '/auth/register', { firstName, lastName, email, password });
+  async register(firstName, lastName, email, password, extra = {}) {
+    const data = await request('POST', '/auth/register', { firstName, lastName, email, password, phone: extra.phone, acceptTerms: extra.acceptTerms });
     this.persist(data.token, data.user);
     return data;
   },

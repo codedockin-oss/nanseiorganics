@@ -20,8 +20,9 @@ router.post('/enquiries', async (req, res, next) => {
   if (![name, email, type, message].every(x => typeof x === 'string' && x.trim()) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ success: false, message: 'Enter your name, email, enquiry type and message.' });
   try {
-    await Enquiry.create({ name: name.trim(), email: email.trim(), type, message: message.trim() });
-    res.status(201).json({ success: true });
+    const enquiry = await Enquiry.create({ name: name.trim(), email: email.trim(), type, message: message.trim() });
+    require('../utils/mailer').on.enquiry(enquiry);   // a copy to the customer with a reference, and the message to the store owner
+    res.status(201).json({ success: true, reference: require('../utils/emailTemplates').enquiryRef(enquiry) });
   } catch (err) { next(err); }
 });
 router.get('/enquiries', protect, admin, async (_req, res, next) => {

@@ -59,6 +59,7 @@ const userSchema = new mongoose.Schema({
   emailOtp: String,
   emailOtpExpire: Date,
   phoneVerified: { type: Boolean, default: false },
+  termsAcceptedAt: Date,   // when the customer ticked "I agree to the Terms and Privacy Policy" at sign-up
   phoneOtp: String,
   phoneOtpExpire: Date,
   otpAttempts: { type: Number, default: 0 },
@@ -148,6 +149,7 @@ userSchema.methods.toAuthJSON = function() {
     lastName: this.lastName,
     name: this.name,
     email: this.email,
+    phone: this.phone || '',
     role,
   };
 };

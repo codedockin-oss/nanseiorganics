@@ -48,6 +48,16 @@ function defaults() {
       about: 'Heritage rice, sun-dried flowers and stone-ground flours, grown and packed on our own farm in Tamil Nadu.',
       showMap: true,
     },
+    // text and lists that used to be fixed in the pages; empty / null = the page's own built-in content
+    content: {
+      newsTitle: '', newsEmphasis: '', newsIntro: '', pressTitle: '', pressIntro: '',
+      hiddenStories: [],   // ids of the built-in News stories the admin has hidden
+      press: null,         // newspaper and magazine coverage on Home and News
+      videos: null,        // TV features and YouTube videos in the video section
+      promises: null,      // the four promises at the top of the footer, by position; a blank row keeps the original
+    },
+    // which emails go out (utils/emailTemplates.js): the kinds the admin switched off, and where owner alerts go
+    emails: { off: [], adminEmail: '' },
   };
 }
 
@@ -114,6 +124,7 @@ function publicSettings(s) {
     homepage: s.homepage,
     social: s.social,
     footer: s.footer,
+    content: s.content,
   };
 }
 

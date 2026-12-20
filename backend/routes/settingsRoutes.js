@@ -36,6 +36,40 @@ function listOf(v, max, map, keep) {
   if (!Array.isArray(v)) return [];
   return v.slice(0, max).map(x => map(x || {})).filter(keep);
 }
+/** a YouTube video id from a link (watch, youtu.be, shorts, embed) or the id itself */
+function youtubeId(v) {
+  const s = text(v, 200);
+  if (!s) return '';
+  const m = s.match(/^[A-Za-z0-9_-]{11}$/) ? [0, s] : s.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (!m) throw new Error('Use a YouTube link such as https://youtu.be/… or leave it empty');
+  return m[1];
+}
+function cleanContent(ct) {
+  ct = ct || {};
+  return {
+    newsTitle: text(ct.newsTitle, 80), newsEmphasis: text(ct.newsEmphasis, 40), newsIntro: text(ct.newsIntro, 400),
+    pressTitle: text(ct.pressTitle, 80), pressIntro: text(ct.pressIntro, 300),
+    hiddenStories: [...new Set((Array.isArray(ct.hiddenStories) ? ct.hiddenStories : []).filter(id => typeof id === 'string').map(id => text(id, 120)).filter(Boolean))].slice(0, 50),
+    press: ct.press == null ? null : listOf(ct.press, 20, p => {
+      const out = { publisher: text(p.publisher, 80), title: text(p.title, 300), url: text(p.url, 600), section: text(p.section, 60), about: text(p.about, 300),
+        thumb: mediaLink(p.thumb, 'Press photo'), logo: mediaLink(p.logo, 'Newspaper logo') };
+      if (!(out.publisher || out.title || out.url)) return out;
+      if (!out.publisher || !out.title || !/^https:\/\/[^\s"'<>]+$/i.test(out.url)) throw new Error('Each press item needs the newspaper name, the headline and an https:// link to the story.');
+      return out;
+    }, p => p.publisher),
+    videos: ct.videos == null ? null : listOf(ct.videos, 20, x => {
+      const out = { title: text(x.title, 200), about: text(x.about, 300), tag: text(x.tag, 40), youtube: youtubeId(x.youtube),
+        video: mediaLink(x.video, 'Video file'), thumb: mediaLink(x.thumb, 'Video cover photo'), productId: text(x.productId, 40).replace(/[^a-zA-Z0-9]/g, '') };
+      if (!(out.title || out.youtube || out.video)) return out;
+      if (!out.title || !(out.youtube || out.video)) throw new Error('Each video needs a title and either a YouTube link or an https:// .mp4 link.');
+      return out;
+    }, x => x.title),
+    promises: ct.promises == null ? null : Array.from({ length: 4 }, (_, i) => {
+      const p = (Array.isArray(ct.promises) && ct.promises[i]) || {};
+      return { title: text(p.title, 60), text: text(p.text, 80) };
+    }),
+  };
+}
 function cleanSettings(b) {
   b = b || {};
   const web = b.website || {};
@@ -114,7 +148,19 @@ function cleanSettings(b) {
     },
     social: { instagram: url(so.instagram), facebook: url(so.facebook), youtube: url(so.youtube) },
     footer: { about: text(footer.about, 500), showMap: footer.showMap === undefined ? undefined : !!footer.showMap },
+    content: b.content === undefined ? undefined : cleanContent(b.content),
+    emails: b.emails === undefined ? undefined : cleanEmails(b.emails),
   };
+}
+
+/** email switches: only real template names, and a valid address for the owner's alerts */
+function cleanEmails(e) {
+  e = e || {};
+  const kinds = Object.keys(require('../utils/emailTemplates').TEMPLATES);
+  const off = [...new Set((Array.isArray(e.off) ? e.off : []).filter(k => typeof k === 'string' && kinds.includes(k)))];
+  const adminEmail = text(e.adminEmail, 120).toLowerCase();
+  if (adminEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) throw new Error('Please enter a valid email for store alerts');
+  return { off, adminEmail };
 }
 
 // GET /api/settings — public: contact details, delivery and COD rules, announcement bar
@@ -178,6 +224,42 @@ router.post('/test-email', protect, admin, async (req, res) => {
     res.json({ success: true, message: 'Test email sent to ' + to });
   } catch (e) {
     console.error('[Settings] test email failed:', e.message);
+    res.status(502).json({ success: false, message: 'The email service refused it: ' + String(e.message || '').slice(0, 160) });
+  }
+});
+
+/* ── Emails: what the shop sends, with previews and test sends (Settings › Emails) ── */
+
+// GET /api/settings/emails — admin: every email, which are switched off, and where owner alerts go
+router.get('/emails', protect, admin, async (req, res) => {
+  const T = require('../utils/emailTemplates'), mailer = require('../utils/mailer'), sendEmail = require('../utils/sendEmail');
+  const st = await getStoreSettings();
+  res.json({ success: true, data: {
+    emails: T.catalogue(), off: (st.emails && st.emails.off) || [], adminEmail: (st.emails && st.emails.adminEmail) || '',
+    alertsTo: await mailer.adminAddress(), configured: sendEmail.isConfigured(),
+  } });
+});
+
+// GET /api/settings/emails/:kind/preview — admin: the email filled in with sample data and the store's own details
+router.get('/emails/:kind/preview', protect, admin, async (req, res) => {
+  const T = require('../utils/emailTemplates');
+  if (!T.TEMPLATES[req.params.kind]) return res.status(404).json({ success: false, message: 'No such email' });
+  const m = T.render(req.params.kind, T.storeInfo(await getStoreSettings()), T.sample(req.params.kind));
+  res.json({ success: true, data: m });
+});
+
+// POST /api/settings/emails/:kind/test — admin: send that sample email to the signed-in admin
+router.post('/emails/:kind/test', protect, admin, async (req, res) => {
+  const T = require('../utils/emailTemplates'), sendEmail = require('../utils/sendEmail');
+  if (!T.TEMPLATES[req.params.kind]) return res.status(404).json({ success: false, message: 'No such email' });
+  if (!sendEmail.isConfigured()) return res.status(400).json({ success: false, message: 'Email is not set up on the server yet (RESEND_API_KEY).' });
+  const to = req.user && req.user.email;
+  if (!to) return res.status(400).json({ success: false, message: 'Your account has no email address.' });
+  try {
+    const m = T.render(req.params.kind, T.storeInfo(await getStoreSettings()), T.sample(req.params.kind));
+    await sendEmail({ email: to, subject: '[Test] ' + m.subject, html: m.html, text: m.text, tags: [{ name: 'type', value: 'test' }] });
+    res.json({ success: true, message: 'Test sent to ' + to });
+  } catch (e) {
     res.status(502).json({ success: false, message: 'The email service refused it: ' + String(e.message || '').slice(0, 160) });
   }
 });

@@ -79,11 +79,14 @@ body{margin:0;background:#fff;color:#1a2416}
 .nw-mthumb img{width:100%;height:100%;object-fit:cover;transition:transform .9s}
 .nw-mcard:hover .nw-mthumb img{transform:scale(1.05)}
 .nw-mbody{display:flex;flex-direction:column;gap:12px;padding:20px 22px 22px;flex:1}
-.nw-pub{display:flex;align-items:center;gap:12px}
+.nw-pub{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding-bottom:14px;border-bottom:1px solid rgba(15,34,24,.08)}
+.nw-plogo{display:flex;align-items:center;min-width:0}
+.nw-plogo img{display:block;height:34px;width:auto;max-width:170px;object-fit:contain;object-position:left center}
+.nw-pub .nw-plogo b{display:none}.nw-plogo.off img{display:none}.nw-pub .nw-plogo.off b{display:block}
 .nw-mono{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#0f2218;color:#e8c97a;font-weight:700;font-size:1rem;flex-shrink:0}
 .nw-pub b{display:block;font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
 .nw-pub b{color:#a8862c}
-.nw-pub small{display:block;margin-top:2px;color:#6b7a6f;font-size:.8rem;font-weight:600}
+.nw-pub small{flex-shrink:0;color:#6b7a6f;font-size:.76rem;font-weight:700;letter-spacing:.04em;padding:5px 11px;border-radius:30px;background:#f4f1ea}
 .nw-mcard h3{font-size:1.08rem;line-height:1.55;margin:0;font-weight:700;color:#0f2218}
 .nw-mcard p{margin:0;color:#5b6a5f;font-size:.88rem;line-height:1.6}
 .nw-mcard .nw-go{margin-top:auto;color:#2d5a3d;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:6px}
@@ -153,19 +156,19 @@ body{margin:0;background:#fff;color:#1a2416}
   .nw-feature{min-height:0;aspect-ratio:4/5;border-radius:24px;box-shadow:0 24px 50px rgba(15,34,24,.2)}.nw-feature-in{padding:22px 20px 24px}.nw-feature p{display:none}
   .nw-feature h2{font-size:1.32rem;line-height:1.3;margin:8px 0 4px}.nw-more{margin-top:12px}
   .nw-bar{flex-direction:column;align-items:flex-start;gap:12px;padding:26px 0 16px}.nw-bar h2{font-size:1.3rem}
-  .nw-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:calc(100% + 36px);margin:0 -18px;padding:0 18px 2px}.nw-chip{flex:0 0 auto;min-height:38px;padding:7px 15px;font-size:.82rem}
+  .nw-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;box-sizing:border-box;width:calc(100% + 36px);max-width:none;margin:0 -18px;padding:0 18px 2px}.nw-chip{flex:0 0 auto;min-height:38px;padding:7px 15px;font-size:.82rem}
   .nw-grid{gap:18px;padding-bottom:44px}.nw-card{border-radius:20px}.nw-card-img{aspect-ratio:3/2}.nw-card-b{padding:16px 18px 18px;gap:6px}.nw-card h3{font-size:1.05rem}
-  .nw-media h2{font-size:1.6rem}.nw-mbody{padding:18px}
+  .nw-media h2{font-size:1.6rem}.nw-mbody{padding:18px}.nw-plogo img{height:30px;max-width:150px}
   .nw-mgrid,.nw-next .nw-grid{grid-template-columns:1fr}.nw-body ul.nw-points{grid-template-columns:1fr}
   .nw-media{padding:46px 0 50px}.nw-art{padding:20px 16px 70px}.nw-rbar{padding:10px 14px}.nw-btn .lbl{display:none}
   .nw-lb .prev,.nw-lb .next{top:auto;bottom:60px;margin:0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script src="js/promotions.js?v=20261216a"></script>
+<script src="js/promotions.js?v=20261220b"></script>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="header"></script>
 
 <main id="main">
   <div class="nw">
@@ -211,8 +214,8 @@ body{margin:0;background:#fff;color:#1a2416}
   <p></p>
 </div>
 
-<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
-<script src="js/videos.js?v=20261219b"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="footer"></script>
+<script src="js/videos.js?v=20261220a"></script>
 <script>
 (function () {
   'use strict';
@@ -260,7 +263,7 @@ body{margin:0;background:#fff;color:#1a2416}
         '<button type="button" class="nw-video" data-yt="' + esc(m.youtubeId) + '" aria-label="Play video: ' + esc(m.about) + '"><img src="https://i.ytimg.com/vi/' + esc(m.youtubeId) + '/hqdefault.jpg" alt="" loading="lazy"/><span><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#0f2218" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i></span></button>' +
         '<h3' + ta(m.title) + '>' + esc(m.title) + '</h3><p>' + esc(m.about) + '</p><a class="nw-go" href="' + esc(m.url) + '" target="_blank" rel="noopener" style="text-decoration:none">Watch on YouTube &#8599;</a></div>'
       : '<a class="nw-mcard" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + (m.thumb ? '<div class="nw-mthumb"><img src="' + esc(m.thumb) + '" alt="" loading="lazy"/></div>' : '') +
-        '<div class="nw-mbody"><div class="nw-pub"><div><b>' + esc(m.publisher) + '</b>' + (m.section ? '<small>' + esc(m.section) + '</small>' : '') + '</div></div>' +
+        '<div class="nw-mbody"><div class="nw-pub">' + (/^https:\/\//.test(m.logo || '') ? '<span class="nw-plogo"><img src="' + esc(m.logo) + '" alt="' + esc(m.publisher) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'off\')"/><b>' + esc(m.publisher) + '</b></span>' : '<b>' + esc(m.publisher) + '</b>') + (m.section ? '<small>' + esc(m.section) + '</small>' : '') + '</div>' +
         '<h3' + ta(m.title) + '>' + esc(m.title) + '</h3><p>' + esc(m.about) + '</p><span class="nw-go">Read on ' + esc(m.publisher) + ' &#8599;</span></div></a>').join('');
     $('#in-the-media').hidden = !MEDIA.some(m => m.kind !== 'video');
   }
@@ -331,16 +334,22 @@ body{margin:0;background:#fff;color:#1a2416}
   /* ---------- data: the farm's stories + updates posted from the admin ---------- */
   function normalise(list) { list.forEach(s => { s.photos = (s.gallery || []).length; }); return list; }
   NanseiPromotions.news().then(feed => {
-    const available = normalise(feed.stories);
-    function apply(home) {
-      STORIES = NanseiPromotions.featured(available, home.featuredStory);
-      MEDIA = home.showPress === false ? [] : feed.media;
+    normalise(feed.stories);
+    const TITLE0 = $('#nwTitle').innerHTML, LEAD0 = $('.nw-lead').textContent, PT0 = $('#nwMediaTitle').textContent, PS0 = $('#in-the-media .nw-sub').textContent;
+    function apply(st) {
+      const home = st.homepage || {}, ct = st.content || {}, shown = NanseiPromotions.visible(feed, st);
+      $('#nwTitle').innerHTML = ct.newsTitle ? esc(ct.newsTitle) + (ct.newsEmphasis ? ' <span>' + esc(ct.newsEmphasis) + '</span>' : '') : TITLE0;
+      $('.nw-lead').textContent = ct.newsIntro || LEAD0;
+      $('#nwMediaTitle').textContent = ct.pressTitle || PT0;
+      $('#in-the-media .nw-sub').textContent = ct.pressIntro || PS0;
+      STORIES = NanseiPromotions.featured(shown.stories, home.featuredStory);
+      MEDIA = home.showPress === false ? [] : shown.media;
       $('#nwFeature').style.display = home.showNewsFeature === false ? 'none' : '';
       $('#in-the-media').style.display = home.showPress === false ? 'none' : '';
       drawAll();
     }
-    apply(window.NANSEI_SETTINGS?.homepage || {});
-    document.addEventListener('nansei:settings', e => apply(e.detail?.homepage || {}));
+    apply(window.NANSEI_SETTINGS || {});
+    document.addEventListener('nansei:settings', e => apply(e.detail || {}));
     const id = new URLSearchParams(location.search).get('story'); if (id) openStory(id, false);
   });
 })();

@@ -68,6 +68,8 @@ async function autoShip({ Order, User, orderId, force = false, assignAwb, getSet
     if (partial.shiprocketOrderId) { update.shiprocketOrderId = partial.shiprocketOrderId; update.shiprocketShipmentId = partial.shipmentId; }
     try { await Order.findByIdAndUpdate(order._id, update); } catch (_) { /* logged below */ }
     console.error('[Shipping] could not ship', order.orderNumber || order._id, '-', msg);
+    // tell the store owner (at most once a day per order while it keeps failing)
+    if (order.isPaid && !['Cancelled','Refunded'].includes(order.orderStatus)) require('./mailer').on.shippingFailed(order, msg);
     return { error: msg };
   }
 }
@@ -93,6 +95,8 @@ async function applyTracking({ Order, order, payload, notify }) {
     // the email should show the courier and tracking number this update just brought in
     const latest = Object.assign({}, order.toObject ? order.toObject() : order, r.update);
     if (r.becameDelivered) await notify(latest, 'delivered');
+    else if (r.becameRto) await notify(latest, 'rto');
+    else if (r.becameAttempt) await notify(latest, 'attempt');
     else if (r.becameOutForDelivery) await notify(latest, 'out_for_delivery');
     else if (r.becameShipped) await notify(latest, 'shipped');
   }

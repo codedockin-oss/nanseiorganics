@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const User = require('../models/User');
 const Cart = require('../models/Cart');
-const sendEmail = require('../utils/sendEmail');
+const mailer = require('../utils/mailer');
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -12,6 +12,15 @@ function normalizeEmail(email = '') {
 function sanitizeName(value = '') {
   return String(value).replace(/[<>]/g, '').trim();
 }
+
+// Indian mobile number as 10 digits: accepts +91, 0, spaces and dashes the way people type it
+function normalizePhone(value = '') {
+  let d = String(value).replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+const phoneRegex = /^[6-9]\d{9}$/;
 
 function jsonError(res, statusCode, message) {
   return res.status(statusCode).json({ success: false, message });
@@ -33,12 +42,17 @@ function validateRegistration(body) {
   const lastName = sanitizeName(body.lastName);
   const email = normalizeEmail(body.email);
   const password = String(body.password || '');
+  const phone = normalizePhone(body.phone);
 
   if (!firstName) return 'First name is required';
   if (!lastName) return 'Last name is required';
   if (!email) return 'Email is required';
   if (!emailRegex.test(email)) return 'Enter a valid email address';
-  if (password.length < 8) return 'Password must be at least 8 characters';
+  if (!phone) return 'Mobile number is required';
+  if (!phoneRegex.test(phone)) return 'Enter a valid 10-digit mobile number';
+  if (password.length < 8) return 'Password must be at least 8 characters, with a letter and a number';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Password needs at least one letter and one number';
+  if (body.acceptTerms !== true) return 'Please agree to the Terms and Privacy Policy';
 
   return null;
 }
@@ -55,10 +69,14 @@ exports.register = async (req, res, next) => {
     const lastName = sanitizeName(req.body.lastName);
     const email = normalizeEmail(req.body.email);
     const password = String(req.body.password);
+    const phone = normalizePhone(req.body.phone);
 
     const existingUser = await User.findOne({ email }).lean();
     if (existingUser) {
       return jsonError(res, 409, 'An account with this email already exists');
+    }
+    if (await User.findOne({ phone }).lean()) {
+      return jsonError(res, 409, 'An account with this mobile number already exists. Log in with its email instead.');
     }
 
     const user = await User.create({
@@ -66,6 +84,8 @@ exports.register = async (req, res, next) => {
       lastName,
       email,
       password,
+      phone,
+      termsAcceptedAt: new Date(),
       emailVerified: false,
       phoneVerified: false,
     });
@@ -76,10 +96,14 @@ exports.register = async (req, res, next) => {
       { upsert: true, new: true }
     );
 
+    mailer.on.welcome(user);   // not awaited: the sign-up never waits on email
     sendToken(user, 201, res, 'Account created successfully');
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.email) {
       return jsonError(res, 409, 'An account with this email already exists');
+    }
+    if (error.code === 11000 && error.keyPattern?.phone) {
+      return jsonError(res, 409, 'An account with this mobile number already exists. Log in with its email instead.');
     }
     next(error);
   }
@@ -157,7 +181,7 @@ exports.updateProfile = async (req, res, next) => {
     if (req.body.firstName !== undefined) updates.firstName = sanitizeName(req.body.firstName);
     if (req.body.lastName !== undefined) updates.lastName = sanitizeName(req.body.lastName);
     if (req.body.name !== undefined) updates.name = sanitizeName(req.body.name);
-    if (req.body.phone !== undefined) updates.phone = req.body.phone;
+    if (req.body.phone !== undefined) updates.phone = req.body.phone ? normalizePhone(req.body.phone) : req.body.phone;
     if (req.body.avatar !== undefined) updates.avatar = req.body.avatar;
 
     const user = await User.findByIdAndUpdate(req.user.id, updates, { new: true, runValidators: true });
@@ -183,6 +207,7 @@ exports.changePassword = async (req, res, next) => {
 
     user.password = String(newPassword);
     await user.save();
+    mailer.on.passwordChanged(user);
     res.status(200).json({ success: true, message: 'Password changed successfully' });
   } catch (error) {
     next(error);
@@ -212,22 +237,7 @@ exports.forgotPassword = async (req, res, next) => {
     const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
     const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password.html?token=${resetToken}`;
 
-    try {
-      await sendEmail({
-        email: user.email,
-        subject: 'Reset your Nansei Organics password',
-        html: `
-          <div style="font-family:Arial,sans-serif;line-height:1.6;color:#172116">
-            <h2 style="color:#123220">Reset your password</h2>
-            <p>Use the secure link below to create a new password. This link expires in 30 minutes.</p>
-            <p><a href="${resetUrl}" style="display:inline-block;background:#123220;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">Reset Password</a></p>
-            <p>If you did not request this, you can ignore this email.</p>
-          </div>
-        `,
-      });
-    } catch (emailError) {
-      console.warn('[Auth] Password reset email failed:', emailError.message);
-    }
+    await mailer.on.passwordReset(user, resetUrl, 30);   // awaited, so the link is on its way before we answer; never throws
 
     res.status(200).json({
       ...genericReply,
@@ -262,6 +272,7 @@ exports.resetPassword = async (req, res, next) => {
     user.loginAttempts = 0;      // a fresh password also lifts a "too many wrong passwords" wait
     user.lockUntil = null;
     await user.save();
+    mailer.on.passwordChanged(user);
 
     sendToken(user, 200, res, 'Password reset successful');
   } catch (error) {

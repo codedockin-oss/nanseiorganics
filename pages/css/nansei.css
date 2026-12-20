@@ -244,9 +244,9 @@ img{max-width:100%}
 .frf-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--nx-serif);font-size:1rem;line-height:1.15;font-weight:600;margin-top:5px;text-shadow:0 1px 8px rgba(0,0,0,.18)}
 .frf-cta{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#fff}
 .frf-cta span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--nx-gold-lt);color:var(--nx-forest);font-size:.74rem;line-height:1}
-.frf-tab{position:absolute;left:-18px;bottom:0;display:flex;align-items:center;gap:7px;padding:11px 14px 11px 22px;border:1px solid rgba(255,255,255,.18);border-radius:0 30px 30px 0;background:linear-gradient(135deg,var(--nx-forest),var(--nx-forest-mid));color:#fff;font-weight:700;font-size:.8rem;cursor:pointer;box-shadow:0 10px 26px rgba(15,34,24,.3);transform:translateX(-110%);transition:transform .45s cubic-bezier(.2,.9,.25,1.15);pointer-events:auto;white-space:nowrap}
+.frf-tab{position:absolute;left:-18px;bottom:0;display:flex;align-items:center;gap:9px;padding:12px 17px 12px 23px;border:1px solid rgba(232,201,122,.5);border-left:0;border-radius:0 999px 999px 0;background:linear-gradient(135deg,#1b3a2b,#0d1d14);color:#fffdf7;font-weight:700;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:0 12px 28px rgba(10,25,16,.34),0 1px 0 rgba(255,255,255,.12) inset;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateX(-110%);transition:transform .45s cubic-bezier(.2,.9,.25,1.15),box-shadow .25s,border-color .25s;pointer-events:auto;white-space:nowrap}
 .frf.folded .frf-tab{transform:none}
-.frf-tab:hover{background:var(--nx-forest-mid)}
+.frf-tab:hover{background:linear-gradient(135deg,#294c38,#12281b);border-color:rgba(232,201,122,.8);box-shadow:0 15px 32px rgba(10,25,16,.42),0 1px 0 rgba(255,255,255,.16) inset}
 .frf-dot{width:8px;height:8px;border-radius:50%;background:var(--nx-gold);box-shadow:0 0 0 0 rgba(201,168,76,.6);animation:frfPulse 2s infinite}
 @keyframes frfPulse{70%{box-shadow:0 0 0 8px rgba(201,168,76,0)}100%{box-shadow:0 0 0 0 rgba(201,168,76,0)}}
 @media(max-width:900px){

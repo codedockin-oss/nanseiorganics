@@ -60,7 +60,7 @@ class FakeUser {
   set(k, v) { this[k] = v; this._dirty.add(k); }
   async comparePassword(p) { return bcrypt.compare(p, this.password); }
   generateToken() { const role = this.role === 'user' ? 'customer' : this.role; return jwt.sign({ id: this._id, userId: this._id, email: this.email, role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE }); }
-  toAuthJSON() { return { id: this._id, firstName: this.firstName, lastName: this.lastName, name: this.name, email: this.email, role: this.role === 'user' ? 'customer' : this.role }; }
+  toAuthJSON() { return { id: this._id, firstName: this.firstName, lastName: this.lastName, name: this.name, email: this.email, phone: this.phone || '', role: this.role === 'user' ? 'customer' : this.role }; }
 }
 const FakeCart = { findOneAndUpdate: async () => ({}) };
 
@@ -87,7 +87,9 @@ const call = (method, p, { body, token } = {}) => new Promise((resolve, reject) 
   });
   req.on('error', reject); if (body) req.write(JSON.stringify(body)); req.end();
 });
-const reg = (over = {}) => call('POST', '/api/auth/register', { body: { firstName: 'Asha', lastName: 'Raman', email: 'asha@example.com', password: 'Str0ng!pass', ...over } });
+let phoneSeq = 0;   // every test sign-up gets its own mobile number unless it sets one
+const nextPhone = () => '9' + String(100000000 + (++phoneSeq)).slice(-9);
+const reg = (over = {}) => call('POST', '/api/auth/register', { body: { firstName: 'Asha', lastName: 'Raman', email: 'asha@example.com', password: 'Str0ng!pass', phone: nextPhone(), acceptTerms: true, ...over } });
 const login = (email, password) => call('POST', '/api/auth/login', { body: { email, password } });
 
 /* ------------------------------------------------------------------- register */
@@ -105,6 +107,38 @@ test('register: validation errors are specific and nothing is created', async ()
   const cases = [[{ firstName: '' }, /first name/i], [{ lastName: '  ' }, /last name/i], [{ email: '' }, /email is required/i], [{ email: 'not-an-email' }, /valid email/i], [{ password: 'short' }, /8 characters/i], [{ password: '' }, /8 characters/i]];
   for (const [over, re] of cases) { const r = await reg({ ...over, email: over.email === undefined ? 'v@example.com' : over.email }); assert.equal(r.status, 400, JSON.stringify(over)); assert.match(r.body.message, re); }
   assert.equal(users.length, before);
+});
+
+test('register: the mobile number is required, cleaned to 10 digits, saved and returned', async () => {
+  for (const [phone, re] of [['', /mobile number is required/i], ['12345', /valid 10-digit/i], ['5362794206', /valid 10-digit/i], ['93627 9420', /valid 10-digit/i]]) {
+    const r = await reg({ email: 'phone-bad@example.com', phone }); assert.equal(r.status, 400, phone); assert.match(r.body.message, re);
+  }
+  assert.equal(users.some(u => u.email === 'phone-bad@example.com'), false);
+  const r = await reg({ email: 'phone@example.com', phone: '+91 93627-94206' });
+  assert.equal(r.status, 201); assert.equal(r.body.user.phone, '9362794206');
+  const stored = users.find(u => u.email === 'phone@example.com');
+  assert.equal(stored.phone, '9362794206'); assert.ok(stored.termsAcceptedAt instanceof Date);
+  assert.equal((await reg({ email: 'phone0@example.com', phone: '09362794207' })).body.user.phone, '9362794207');
+});
+
+test('register: one account per mobile number', async () => {
+  const r = await reg({ email: 'second-owner@example.com', phone: '9362794206' });
+  assert.equal(r.status, 409); assert.match(r.body.message, /mobile number already exists/i);
+  assert.equal(users.some(u => u.email === 'second-owner@example.com'), false);
+});
+
+test('register: the Terms and Privacy Policy must be agreed to', async () => {
+  for (const acceptTerms of [undefined, false, 'yes']) {
+    const r = await reg({ email: 'terms@example.com', acceptTerms }); assert.equal(r.status, 400); assert.match(r.body.message, /terms and privacy policy/i);
+  }
+  assert.equal(users.some(u => u.email === 'terms@example.com'), false);
+});
+
+test('register: the password needs a letter and a number', async () => {
+  for (const password of ['onlyletters', '1234567890']) {
+    const r = await reg({ email: 'pw@example.com', password }); assert.equal(r.status, 400, password); assert.match(r.body.message, /letter and one number/i);
+  }
+  assert.equal((await reg({ email: 'pw@example.com', password: 'letters123' })).status, 201);
 });
 
 test('register: duplicate email is refused, case and spaces do not matter', async () => {
@@ -151,7 +185,7 @@ test('login: wrong password and unknown e-mail get the same answer; empty and ma
 });
 
 test('login: after 5 wrong passwords the account is locked, even with the right password, until it expires', async () => {
-  await call('POST', '/api/auth/register', { body: { firstName: 'Lock', lastName: 'Test', email: 'lock@example.com', password: 'Str0ng!pass' } });
+  await reg({ firstName: 'Lock', lastName: 'Test', email: 'lock@example.com' });
   for (let i = 0; i < 5; i++) assert.equal((await login('lock@example.com', 'wrong-pass-' + i)).status, 401);
   const locked = await login('lock@example.com', 'Str0ng!pass');
   assert.equal(locked.status, 429); assert.match(locked.body.message, /wait 15 minutes/);

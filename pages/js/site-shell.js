@@ -312,7 +312,7 @@
       },
 
       footer: function () {
-        var P = function (icon, t, s) { return '<div><i>' + icon + '</i><p><b>' + t + '</b><span>' + s + '</span></p></div>'; };
+        var P = function (icon, t, s) { return '<div class="nsh-pr"><i>' + icon + '</i><p><b>' + t + '</b><span>' + s + '</span></p></div>'; };
         return '' +
           '<footer id="site-footer" class="nsh-foot nsh-r">' +
           '<div class="nsh-fpromise"><div class="nsh-in">' +
@@ -343,6 +343,8 @@
           '<li><a id="nshFootWa" href="https://wa.me/919362794206" target="_blank" rel="noopener">WhatsApp us</a></li>' +
           '<li><span id="nshAddress">Achankulam, Tamil Nadu, India</span></li>' +
           '<li id="nshFssai" style="display:none"></li>' +
+          '<li id="nshGst" style="display:none"></li>' +
+          '<li id="nshGrievance" style="display:none"></li>' +
           '<li id="nshSocial" style="display:none"></li>' +
           '<li><a href="news.html">News from the farm</a></li>' +
           '<li><a href="enquiry.html">Contact the farm or ask about bulk orders</a></li>' +
@@ -501,6 +503,21 @@
         else if (sh.freeShippingAbove > 0) set('nshAnn', function (el) { el.innerHTML = 'Free delivery on orders above <b>₹' + Number(sh.freeShippingAbove).toLocaleString('en-IN') + '</b> &middot; Packed at our farm in Achankulam'; });
         var lg = st.legal || {};
         if (lg.fssai) set('nshFssai', function (el) { el.textContent = 'FSSAI Lic. No. ' + lg.fssai; el.style.display = ''; });
+        if (lg.gstin) set('nshGst', function (el) { el.textContent = 'GSTIN ' + lg.gstin; el.style.display = ''; });
+        if (lg.grievanceName || lg.grievanceEmail || lg.grievancePhone) set('nshGrievance', function (el) {
+          var e = function (v) { return String(v).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
+          el.innerHTML = 'Grievance officer: ' + [lg.grievanceName ? e(lg.grievanceName) : '',
+            lg.grievanceEmail ? '<a href="mailto:' + e(lg.grievanceEmail) + '">' + e(lg.grievanceEmail) + '</a>' : '',
+            lg.grievancePhone ? '<a href="tel:' + e(String(lg.grievancePhone).replace(/[^+\d]/g, '')) + '">' + e(lg.grievancePhone) + '</a>' : ''].filter(Boolean).join(', ');
+          el.style.display = '';
+        });
+        // the four promises at the top of the footer: a row saved in the admin replaces that position
+        var pr = (st.content && st.content.promises) || [];
+        document.querySelectorAll('.nsh-fpromise .nsh-pr').forEach(function (box, i) {
+          var p = pr[i] || {};
+          if (p.title) box.querySelector('b').textContent = p.title;
+          if (p.text) box.querySelector('p span').textContent = p.text;
+        });
         var so = st.social || {}, links = [];
         [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube']].forEach(function (k) {
           if (so[k[0]] && /^https:\/\//i.test(so[k[0]])) links.push('<a href="' + esc(so[k[0]]) + '" target="_blank" rel="noopener">' + k[1] + '</a>');

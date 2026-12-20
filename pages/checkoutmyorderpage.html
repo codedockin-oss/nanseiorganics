@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="js/config.js?v=20261113"></script>
-<script src="js/api.js?v=20261113"></script>
+<script src="js/api.js?v=20261220a"></script>
 <script src="js/catalog.js?v=20261215a"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Razorpay Checkout SDK -->
@@ -581,7 +581,7 @@ body{background:#f7f3ec}
 </div></div>
 
 <!-- ------------------ NAVBAR ------------------ -->
-<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="header"></script>
 
 
 
@@ -936,7 +936,7 @@ body{background:#f7f3ec}
 </div>
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="footer"></script>
 
 <div id="toast"></div>
 
@@ -2408,8 +2408,18 @@ function toggleNewAddr(force) {
   const f = document.getElementById('newAddrForm');
   const open = typeof force === 'boolean' ? force : f.style.display === 'none' || !f.style.display;
   f.style.display = open ? 'grid' : 'none';
-  if (open) setTimeout(() => document.getElementById('coMobile')?.focus(), 50);
+  if (open) { ckPrefillContact(); setTimeout(() => document.getElementById('coMobile')?.focus(), 50); }
 }
+// The mobile number and name given at sign-up start the delivery address (the shopper can change them)
+function ckPrefillContact() {
+  try {
+    const u = JSON.parse(localStorage.getItem('nansai_user') || 'null') || {};
+    const m = document.getElementById('coMobile'), n = document.getElementById('coName');
+    if (m && !m.value && /^[6-9]\d{9}$/.test(u.phone || '')) { m.value = u.phone; coValidate('coMobile'); }
+    if (n && !n.value && u.name && /^[a-zA-Z\s.'-]{3,50}$/.test(u.name.trim())) { n.value = u.name.trim(); coValidate('coName'); }
+  } catch (e) { /* nothing stored: the shopper types them */ }
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(ckPrefillContact, 0));
 
 /* ---------- promo code (checked by the server; the server applies it again when the order is placed) ---------- */
 function ckTogglePromo() {

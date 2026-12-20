@@ -84,6 +84,18 @@ const settingSchema = new mongoose.Schema({
     about: { type: String, trim: true, maxlength: 500 },
     showMap: { type: Boolean },
   },
+  // page text and lists the admin edits under Website (empty = the page's built-in content)
+  content: {
+    newsTitle: String, newsEmphasis: String, newsIntro: String, pressTitle: String, pressIntro: String,
+    hiddenStories: { type: [String], default: undefined },
+    press: { type: [{ _id: false, publisher: String, section: String, title: String, about: String, url: String, thumb: String, logo: String }], default: undefined },
+    videos: { type: [{ _id: false, title: String, about: String, tag: String, youtube: String, video: String, thumb: String, productId: String }], default: undefined },
+    promises: { type: [{ _id: false, title: String, text: String }], default: undefined },
+  },
+  emails: {
+    off: { type: [String], default: undefined },
+    adminEmail: { type: String, trim: true, lowercase: true, maxlength: 120 },
+  },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 

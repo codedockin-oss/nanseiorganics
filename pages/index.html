@@ -11,10 +11,10 @@
 <script src="js/config.js?v=20261113"></script>
 <script src="js/farm-reels.js?v=20261209" defer></script>
 <script src="js/auth.js?v=20261113"></script>
-<script src="js/api.js?v=20261113"></script>
+<script src="js/api.js?v=20261220a"></script>
 <script src="js/cart.js?v=20261113"></script>
 <script src="js/catalog.js?v=20261215a"></script>
-<script src="js/videos.js?v=20261219b" defer></script>
+<script src="js/videos.js?v=20261220a" defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 
 <script>
@@ -516,24 +516,6 @@ video.slide-bg { transform:none!important; transition:none!important; }
   #sr-prod-hdr h1 { font-size: clamp(1.4rem, 6vw, 1.9rem) !important; }
   #sr-prod-hdr p { font-size: .78rem !important; }
 
-  /* -- FILTER PILLS -- */
-  .filter-bar {
-    display: grid !important;
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: .4rem !important;
-    padding: .25rem 0 .5rem !important;
-    overflow-x: unset !important;
-  }
-  .fpill {
-    padding: .42rem .25rem !important;
-    font-size: .68rem !important;
-    text-align: center !important;
-    width: 100% !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
   /* -- PRODUCT SECTIONS � hide scroll btns, show 2-col grid -- */
   .hscroll-wrap { gap: 0 !important; }
   .scroll-btn { display: none !important; }
@@ -965,12 +947,6 @@ a .nansai-icon,
   }
 </style>
 <style id="nx-home">
-/* filter pills: outline, forest when chosen */
-#filterTabs .filter-bar{gap:8px!important}
-#filterTabs .fpill{background:#fff!important;border:1.5px solid rgba(15,34,24,.16)!important;color:#1a2416!important;border-radius:999px!important;padding:9px 18px!important;font-weight:600!important;font-size:.82rem!important;box-shadow:none!important;transition:background .2s,color .2s,border-color .2s!important}
-#filterTabs .fpill:hover{border-color:#0f2218!important}
-#filterTabs .fpill.active{background:#0f2218!important;border-color:#0f2218!important;color:#f7f3ec!important}
-#filterTabs .fpill .nansai-icon,#filterTabs .fpill svg{display:none!important}
 /* eyebrows across sections: gold dash, one style */
 .gallery-eyebrow,.founder-premium-eyebrow{display:inline-flex!important;align-items:center!important;gap:12px!important;font-family:'Inter',sans-serif!important;font-size:.7rem!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase!important;color:#b8922a!important}
 .gallery-eyebrow span:last-child,.founder-premium-eyebrow span:last-child{display:none!important}
@@ -981,7 +957,7 @@ a .nansai-icon,
 /* calmer section rhythm */
 #products{padding:4.5rem 0 4.5rem!important;scroll-margin-top:124px}
 #sr-prod-hdr .nx-title{font-size:clamp(2.3rem,5vw,3.5rem)}
-@media(max-width:700px){#products{padding:3rem 0!important}#filterTabs .filter-bar{flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;scrollbar-width:none;padding-bottom:4px}#filterTabs .fpill{flex:none}}
+@media(max-width:700px){#products{padding:3rem 0!important}}
 </style>
 <style id="om-home">
 .om-wrap{max-width:1320px;margin:0 auto;padding:0 24px}
@@ -1081,26 +1057,11 @@ a .nansai-icon,
   .om-card .om-add{flex:1;height:40px;font-size:13.5px}
 }
 @media(max-width:768px){
-  /* Keep homepage product rows fully visible as a two-column mobile grid. */
-  #productSections .om-rail{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:12px!important;
-    width:100%;
-    overflow:visible!important;
-    padding:4px 0 12px;
-    scroll-snap-type:none;
-  }
-  #productSections .om-card{
-    width:100%!important;
-    max-width:none!important;
-    min-width:0;
-    flex:none!important;
-  }
-  #productSections .om-card .om-body{min-width:0;padding:10px 8px}
-  #productSections .om-card .om-size{padding-left:8px;padding-right:24px;font-size:12px}
+  /* Shop the harvest: a two-column grid on phones */
   #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  #productGrid .om-card{width:100%!important;max-width:none!important;min-width:0}
+  #productGrid .om-card{width:100%!important;max-width:none!important;min-width:0;flex:none!important}
+  #productGrid .om-card .om-body{min-width:0;padding:10px 8px}
+  #productGrid .om-card .om-size{padding-left:8px;padding-right:24px;font-size:12px}
 }
 
 /* hand mill */
@@ -1160,8 +1121,8 @@ a .nansai-icon,
   .gm-1{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
 }
 </style>
-<script src="js/promotions.js?v=20261216a"></script>
-<style>@media(max-width:700px){#filterTabs .fpill,.hero-dots .dot,button.dot{min-width:44px;min-height:44px}}</style>
+<script src="js/promotions.js?v=20261220b"></script>
+<style>@media(max-width:700px){.hero-dots .dot,button.dot{min-width:44px;min-height:44px}}</style>
 </head>
 <body>
 
@@ -1174,7 +1135,7 @@ a .nansai-icon,
 <!-- ---------------------------------------
      NAVBAR
 --------------------------------------- -->
-<script src="js/site-shell.js?v=20261219b" data-part="header"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="header"></script>
 
 <!-- Mobile Drawer -->
 
@@ -1186,10 +1147,12 @@ a .nansai-icon,
      HERO SLIDER � PARALLAX ENHANCED
 --------------------------------------- -->
 <style>
-/* Hero: hide the dot navigation, slide count, and progress line. */
+/* Hero: keep slide arrows and a compact dot navigation visible. */
 #heroSection .slide-cta{display:none!important}
-#heroSection .slider-footer{display:none!important}
+#heroSection .slider-footer{display:flex!important;left:50%!important;right:auto!important;bottom:18px!important;transform:translateX(-50%);width:auto!important;padding:7px 10px!important;gap:0!important;justify-content:center;background:rgba(10,16,11,.46)!important;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);border:1px solid rgba(255,255,255,.16);border-radius:30px}
 #heroSection .slider-footer .timer-track,#heroSection .slider-footer>span{display:none!important}
+#heroSection .arrow-btn{display:flex!important;width:42px;height:42px;border-color:rgba(255,255,255,.34);background:rgba(10,16,11,.48)}
+#heroSection .arrow-btn:hover{background:#c9a84c;border-color:#c9a84c}
 #heroSection #dotList{gap:0!important;align-items:center}
 #heroSection .dot{width:22px!important;height:24px!important;transition:width .45s cubic-bezier(.2,.7,.2,1)}
 #heroSection .dot::before{width:6px!important;height:6px!important;border-radius:6px!important;background:rgba(255,255,255,.55)!important;transform:none!important;transition:width .45s cubic-bezier(.2,.7,.2,1),background .3s}
@@ -1197,9 +1160,8 @@ a .nansai-icon,
 #heroSection .dot.active{width:36px!important}
 #heroSection .dot.active::before{width:22px!important;background:#e8c97a!important}
 #heroSection .dot:focus-visible{outline:2px solid #e8c97a;outline-offset:1px;border-radius:12px}
-@media(max-width:768px){#heroSection .slider-footer{bottom:16px!important}
-  /* phones: swipe and dots move the slides; the arrows covered the heading */
-  #heroSection .arrow-btn{display:none!important}
+@media(max-width:768px){#heroSection .slider-footer{bottom:12px!important}
+  #heroSection .arrow-btn{width:36px;height:36px;font-size:.72rem}
   #slide0-sound-btn{left:auto!important;right:14px!important;top:14px!important;bottom:auto!important}}
 </style>
 <section class="parallax-section" id="heroSection" style="background:#0a100b;">
@@ -2172,74 +2134,85 @@ function millResetIdx(card) {
     </div>
 
     <style>
-      /* Shop the harvest: compact header and one slim filter bar */
-      #products #sr-prod-hdr{margin-bottom:18px!important;align-items:flex-end}
-      #products #sr-prod-hdr .nx-lead{margin-top:8px;max-width:560px}
-      #products #filterTabs{margin-bottom:26px!important}
-      #products #filterTabs .filter-bar{display:flex!important;grid-template-columns:none!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:4px!important;width:max-content;max-width:100%;padding:4px!important;background:#f4f1ea;border:1px solid rgba(15,34,24,.08);border-radius:999px;scrollbar-width:none}
-      #products #filterTabs .filter-bar::-webkit-scrollbar{display:none}
-      #products #filterTabs .fpill{flex:0 0 auto!important;width:auto!important;padding:8px 16px!important;font-size:.78rem!important;font-weight:600!important;letter-spacing:.01em;border:0!important;border-radius:999px!important;background:transparent!important;color:#4a5a4f!important;box-shadow:none!important;overflow:visible!important;text-overflow:clip!important;transition:background .2s,color .2s,box-shadow .2s}
-      #products #filterTabs .fpill:hover{background:rgba(255,255,255,.8)!important;color:#0f2218!important}
-      #products #filterTabs .fpill.active{background:#0f2218!important;color:#f7f3ec!important;box-shadow:0 6px 16px rgba(15,34,24,.18)!important}
-      @media(max-width:700px){
-        #products #sr-prod-hdr{margin-bottom:14px!important}
-        #products #sr-prod-hdr .nx-lead{font-size:.86rem;line-height:1.55;margin-top:6px}
-        #products #filterTabs{margin-bottom:18px!important}
-        #products #filterTabs .fpill{padding:7px 13px!important;font-size:.74rem!important}
+      /* Shop the harvest: one product grid with a filter bar above it */
+      #homeCategorySection.om-browse{padding-bottom:16px!important}
+      #products{position:relative;background:linear-gradient(180deg,#fbfaf6 0%,#f6f3eb 100%);border-top:1px solid rgba(201,168,76,.2)}
+      #products{padding-top:2rem!important}
+      #products:before{content:"";position:absolute;top:0;left:50%;width:min(320px,42vw);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#c9a84c,transparent)}
+      #products #sr-prod-hdr{margin-bottom:22px!important;align-items:flex-end}
+      #products #sr-prod-hdr .nx-eyebrow{display:flex;align-items:center;gap:11px;color:#9b762c;font-size:.69rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+      #products #sr-prod-hdr .nx-eyebrow:before{content:"";width:27px;height:1px;background:#c9a84c}
+      #products #sr-prod-hdr .nx-title{margin-top:12px;color:#14251a;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(3rem,6vw,5.2rem);font-weight:600;letter-spacing:-.045em;line-height:.92}
+      #products #sr-prod-hdr .nx-title span{color:#000}
+      #products #sr-prod-hdr .nx-lead{margin-top:14px;max-width:590px;color:#667268;font-size:.98rem;line-height:1.75}
+      .hv-filter{position:relative;z-index:5;margin:0 0 28px;padding-top:18px;border-top:1px solid rgba(20,37,26,.09)}
+      .hv-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px}
+      .hv-chips{display:flex;align-items:center;gap:3px;min-width:0;max-width:100%;padding:5px;background:rgba(255,255,255,.72);border:1px solid rgba(20,37,26,.1);border-radius:999px;box-shadow:0 8px 24px -20px rgba(15,34,24,.5),0 1px 0 #fff inset;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+      .hv-chips::-webkit-scrollbar{display:none}
+      .hv-chips.over:not(.end){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+      .hv-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px 0 13px;border:0;border-radius:999px;background:transparent;color:#59665c;font-family:'Quicksand',sans-serif;font-size:.82rem;font-weight:600;letter-spacing:.015em;white-space:nowrap;cursor:pointer;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+      .hv-chip svg{width:16px;height:16px;flex:none;color:#b8922a;transition:color .25s ease}
+      .hv-chip .hv-n{min-width:22px;padding:2px 7px;border-radius:999px;background:rgba(15,34,24,.06);color:#6b7a6f;font-size:.7rem;font-weight:700;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;transition:background .25s ease,color .25s ease}
+      .hv-chip:hover{background:#fff;color:#0f2218;box-shadow:0 1px 2px rgba(15,34,24,.08)}
+      .hv-chip.active{background:#173324;color:#fffdf7;box-shadow:0 7px 16px -9px rgba(15,34,24,.7)}
+      .hv-chip.active svg{color:#e8c97a}
+      .hv-chip.active .hv-n{background:rgba(232,201,122,.16);color:#e8c97a}
+      .hv-chip:focus-visible,.hv-all:focus-visible,.hv-more a:focus-visible{outline:2px solid #c9a84c;outline-offset:2px}
+      .hv-all{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 2px;color:#263a2c;font-size:.79rem;font-weight:700;letter-spacing:.04em;text-decoration:none;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #b8922a}
+      .hv-all span{transition:transform .25s ease}
+      .hv-all:hover span{transform:translateX(3px)}
+      /* the preview: two rows on a computer, three on a phone; the shop page has the rest */
+      #products #productGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      #products #productGrid:not(.hv-search) > .om-card:nth-child(n+11){display:none!important}
+      .hv-more{display:flex;justify-content:center;margin-top:30px}
+      .hv-more a{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:0 24px;border:1px solid rgba(184,146,42,.65);border-radius:999px;background:rgba(255,255,255,.6);color:#203629;font-size:.78rem;font-weight:700;letter-spacing:.075em;text-decoration:none;text-transform:uppercase;box-shadow:0 9px 22px -18px rgba(15,34,24,.65);transition:background .25s ease,color .25s ease,border-color .25s ease,transform .25s ease}
+      .hv-more a:hover{background:#173324;border-color:#173324;color:#fffdf7;transform:translateY(-1px)}
+      .hv-more a span{color:#a9832f;font-size:1rem;transition:transform .25s ease}
+      .hv-more a:hover span{color:#e8c97a;transform:translateX(3px)}
+      @media(max-width:1199px){
+        #products #productGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+        #products #productGrid:not(.hv-search) > .om-card:nth-child(n+9){display:none!important}
       }
+      @media(max-width:860px){
+        .hv-filter{margin:0 -1.5rem 20px}
+        .hv-bar{gap:10px}
+        .hv-chips{gap:8px;width:100%;padding:2px 1.5rem 4px;background:none;border:0;border-radius:0;box-shadow:none;scroll-snap-type:x proximity;scroll-padding:0 1.5rem}
+        .hv-chips::after{content:'';flex:0 0 12px}
+        .hv-chip{scroll-snap-align:start;min-height:44px;padding:0 14px 0 12px;background:#fff;border:1px solid rgba(15,34,24,.12);font-size:.84rem}
+        .hv-chip:hover{box-shadow:none}
+        .hv-chip.active{border-color:#0f2218}
+        .hv-all{display:none}
+        #products #productGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+        #products #productGrid:not(.hv-search) > .om-card:nth-child(n+7){display:none!important}
+      }
+      @media(max-width:600px){
+        #homeCategorySection.om-browse{padding-bottom:12px!important}
+        #products{padding-top:1.25rem!important}
+        #products #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+        .hv-more a{width:100%;justify-content:center}
+      }
+      @media(max-width:380px){.hv-chip svg{display:none}.hv-chip{padding:0 12px}}
+      @media(prefers-reduced-motion:reduce){.hv-chip,.hv-chip svg,.hv-chip .hv-n,.hv-all span{transition:none}.hv-chips{scroll-behavior:auto}}
     </style>
-    <!-- Category Filter Pills -->
-    <div id="filterTabs" style="margin-bottom:2.5rem;">
-      <div class="filter-bar sr sd-1" id="sr-filters">
-        <button class="fpill"        data-cat="new"   onclick="deskCatClick(this,'new')">[[icon:sparkles]] New</button>
-        <button class="fpill"        data-cat="bestseller" onclick="deskCatClick(this,'bestseller')">[[icon:flame]] Best Sellers</button>
-        <button class="fpill"        data-cat="rice"  onclick="deskCatClick(this,'rice')">[[icon:wheat]] Rice</button>
-        <button class="fpill"        data-cat="flowers" onclick="deskCatClick(this,'flowers')">[[icon:flower-2]] Flowers</button>
-        <button class="fpill"        data-cat="beverages" onclick="deskCatClick(this,'beverages')">[[icon:glass-water]] Beverages</button>
-        <button class="fpill"        data-cat="flour" onclick="deskCatClick(this,'flour')">[[icon:package]] Flour</button>
-        <button class="fpill"        data-cat="other" onclick="deskCatClick(this,'other')">[[icon:leaf]] Other</button>
+    <!-- Filter bar: one chip per collection the admin shows (Website › Homepage) -->
+    <div id="filterTabs" class="hv-filter">
+      <div class="hv-bar">
+        <div class="hv-chips" id="sr-filters" role="toolbar" aria-label="Filter products">
+          <button type="button" class="hv-chip" data-cat="new" aria-pressed="false" onclick="deskCatClick(this,'new')">[[icon:sparkles]]<span>New</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="bestseller" aria-pressed="false" onclick="deskCatClick(this,'bestseller')">[[icon:flame]]<span>Best sellers</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="rice" aria-pressed="false" onclick="deskCatClick(this,'rice')">[[icon:wheat]]<span>Rice</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="flowers" aria-pressed="false" onclick="deskCatClick(this,'flowers')">[[icon:flower-2]]<span>Flowers</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="beverages" aria-pressed="false" onclick="deskCatClick(this,'beverages')">[[icon:glass-water]]<span>Beverages</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="flour" aria-pressed="false" onclick="deskCatClick(this,'flour')">[[icon:package]]<span>Flour</span><b class="hv-n"></b></button>
+          <button type="button" class="hv-chip" data-cat="other" aria-pressed="false" onclick="deskCatClick(this,'other')">[[icon:sprout]]<span>Other</span><b class="hv-n"></b></button>
+        </div>
+        <a class="hv-all" id="hvAll" href="collection.html">See all products <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
-    <style>
-      .filter-bar {
-        display:flex; align-items:center; gap:.5rem;
-        overflow-x:auto; padding:.25rem .1rem .5rem;
-        scrollbar-width:none;
-      }
-      .filter-bar::-webkit-scrollbar { display:none; }
-      .fpill {
-        flex-shrink:0;
-        padding:.45rem 1.1rem;
-        border-radius:30px;
-        border:1.5px solid rgba(26,58,42,.15);
-        background:#fff;
-        color:var(--text-md);
-        font-size:.78rem; font-weight:600;
-        font-family:'Inter',sans-serif;
-        cursor:pointer;
-        white-space:nowrap;
-        transition:all .2s cubic-bezier(.34,1.56,.64,1);
-        position:relative;
-      }
-      .fpill:hover {
-        border-color:var(--forest-leaf);
-        color:var(--forest-leaf);
-        background:rgba(74,140,92,.05);
-        transform:translateY(-1px);
-      }
-      .fpill.active {
-        background:var(--forest-deep);
-        color:#fff;
-        border-color:var(--forest-deep);
-        box-shadow:0 4px 14px rgba(15,34,24,.22);
-        transform:translateY(-1px);
-      }
-    </style>
 
-    <!-- Sectioned products -->
-    <div id="productSections" class="prod-section" style="overflow:visible;"></div>
-    <!-- Filtered flat grid -->
+    <!-- One grid for everything the filter bar picks -->
     <div id="productGrid" style="display:none;flex-wrap:wrap;gap:20px;overflow:visible;"></div>
+    <div class="hv-more" id="hvMore" hidden><a id="hvMoreLink" href="collection.html"></a></div>
     <div id="emptyState" style="display:none;text-align:center;padding:5rem 0;"><div style="font-size:3.5rem;margin-bottom:.75rem;">[[icon:leaf]]</div><p style="color:#9ca3af;font-weight:600;">No products found.</p></div>
   </div>
 </section>
@@ -2262,16 +2235,17 @@ function millResetIdx(card) {
 (function () {
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   NanseiPromotions.news().then(function (d) {
-    function draw(home) {
+    function draw(st) {
+    var home = st.homepage || {}, shown = NanseiPromotions.visible(d, st);
     var el = document.getElementById('homeNews'); if (!el) return;
-    var cards = NanseiPromotions.featured(d.stories, home.featuredStory).slice(0, 2).map(function (s) {
+    var cards = NanseiPromotions.featured(shown.stories, home.featuredStory).slice(0, 2).map(function (s) {
       return '<a class="blog-card" href="news.html?story=' + encodeURIComponent(s.id) + '" style="text-decoration:none;color:inherit;display:block">' +
         '<div class="blog-card-img">' + (s.cover ? '<img loading="lazy" decoding="async" src="' + esc(s.cover) + '" alt=""/>' : '') + '</div>' +
         '<div style="padding:1.2rem 1.3rem 1.4rem"><span style="display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a8862c;margin-bottom:.5rem">' + esc(s.label) + (s.place ? ' · ' + esc(s.place) : '') + '</span>' +
         '<h3 style="font-size:1.05rem;font-weight:700;color:#0f2218;line-height:1.35;margin:0 0 .5rem">' + esc(s.title) + '</h3>' +
         '<p style="font-size:.85rem;color:#5b6a5f;line-height:1.6;margin:0 0 .8rem">' + esc(s.summary) + '</p><span style="font-size:.85rem;font-weight:700;color:#2d5a3d">Read the story &rarr;</span></div></a>';
     });
-    var m = d.media || [];
+    var m = shown.media || [];
     if (home.showPress !== false && m.length) cards.push('<a class="blog-card" href="news.html#in-the-media" style="text-decoration:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between;background:#0f2218;padding:1.6rem;min-height:330px">' +
       '<div><span style="display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#e8c97a;margin-bottom:.8rem">In the media</span>' +
       '<h3 style="font-size:1.35rem;font-weight:700;line-height:1.3;margin:0 0 1rem;color:#fff">Our farm in the press</h3>' +
@@ -2279,13 +2253,13 @@ function millResetIdx(card) {
       '</div><span style="font-size:.85rem;font-weight:700;color:#e8c97a">See the stories &rarr;</span></a>');
     el.innerHTML = cards.join('');
     }
-    draw(window.NANSEI_SETTINGS?.homepage || {});
-    document.addEventListener('nansei:settings', e => draw(e.detail?.homepage || {}));
+    draw(window.NANSEI_SETTINGS || {});
+    document.addEventListener('nansei:settings', e => draw(e.detail || {}));
   }).catch(function () { var s = document.getElementById('blog-section'); if (s) s.style.display = 'none'; });
 })();
 </script>
 
-<style>/* home page: only the main video and the list, no reels (the News page keeps them) */#homeVideos .nv-cards{display:none!important}#homeVideos .nv{padding:44px 0 48px}#homeVideos .nv-head{margin-bottom:22px}@media(max-width:560px){#homeVideos .nv{padding:32px 0 36px}#homeVideos .nv-head{margin-bottom:16px}#homeVideos .nv-more{margin-top:20px}}</style>
+<style>/* home page: only the main video and the list, no reels (the News page keeps them) */#homeVideos .nv-cards,#homeVideos .nv-reels{display:none!important}#homeVideos .nv{padding:44px 0 48px}#homeVideos .nv-head{margin-bottom:22px}@media(max-width:560px){#homeVideos .nv{padding:32px 0 36px}#homeVideos .nv-head{margin-bottom:16px}#homeVideos .nv-more{margin-top:20px}}</style>
 <div data-videos="section" id="homeVideos" data-limit="4" data-more="news.html#videos"></div>
 
 <section id="gallery" class="gm" aria-labelledby="gmTitle">
@@ -2503,7 +2477,7 @@ function millResetIdx(card) {
 <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-<script src="js/site-shell.js?v=20261219b" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261220a" data-part="footer"></script>
 
 <!-- ---------------------------------------
      JAVASCRIPT
@@ -2771,76 +2745,73 @@ const sectionMeta={
 };
 const SECTION_ORDER=['new','bestseller','rice','flowers','beverages','flour','other'];
 
-function sectionHTML(key,list){
-  const m=sectionMeta[key];
-  return `<div class="prod-section sr om-row" id="sec-${key}">
-    <div class="om-row-head">
-      <div>
-        <p class="om-kicker">Shop</p>
-        <h2 class="om-row-title">${m.label}</h2>
-        <p class="om-row-sub">${m.sub}</p>
-      </div>
-      <div class="om-row-acts">
-        <button type="button" class="om-viewall" onclick="filterProds('${key}')">View all (${list.length}) &rarr;</button>
-      </div>
-    </div>
-    <div class="hscroll-wrap">
-      <button class="scroll-btn left" aria-label="Scroll left" onclick="scrollRow('sec-${key}',-1)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-      <div class="prod-hscroll om-rail" id="hscroll-sec-${key}">
-        ${list.map((p,i)=>prodCardHTML(p,i)).join('')}
-      </div>
-      <button class="scroll-btn right" aria-label="Scroll right" onclick="scrollRow('sec-${key}',1)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
-    </div>
-  </div>`;
+/* ---- SHOP THE HARVEST: one grid, filtered by the bar above it ---- */
+let CUR_CAT='all';
+/* where "See all" goes for each chip: the shop page's own categories */
+const SHOP_LINK={rice:'rice',flowers:'flowers',flour:'flour',beverages:'beverages',other:'other'};
+const SHOP_NAME={rice:'rice',flowers:'dried flowers',flour:'flours',beverages:'drinks',other:'other products'};
+const HOME_LIMIT=10;   // the most cards the preview draws; CSS shows 2 rows of them (3 on phones)
+/* the collections the admin shows on Home (Website › Homepage), in that order */
+function homeRows(){
+  const rows=window.NANSEI_SETTINGS?.homepage?.productRows;
+  return (Array.isArray(rows)&&rows.length?rows:SECTION_ORDER).filter(k=>SECTION_ORDER.includes(k));
 }
-
-function renderSections(){
-  const wrap=document.getElementById('productSections');
-  const grid=document.getElementById('productGrid');
-  const empty=document.getElementById('emptyState');
-  if(!wrap)return;
-  if(grid){ grid.style.display='none'; grid.innerHTML=''; } // clear filtered cards so duplicate IDs don't exist
-  empty.style.display='none';
-  wrap.style.display='block';
-  const rows=window.NANSEI_SETTINGS?.homepage?.productRows || SECTION_ORDER;
-  wrap.innerHTML=rows.filter(key=>SECTION_ORDER.includes(key)).map(key=>{
-    const list=key==='new'?products.filter(p=>p.section==='new'):key==='bestseller'?products.filter(p=>p.section==='bestseller'):products.filter(p=>p.category===key);
-    return list.length?sectionHTML(key,list):'';
-  }).join('');
-  wrap.querySelectorAll('.sr').forEach(el=>srObserver.observe(el));
-  attachCarousel3D();
-  setTimeout(initScrollBtns, 100);
+const inCat=(p,cat)=>cat==='new'||cat==='bestseller'?p.section===cat:p.category===cat;
+function catList(cat){
+  if(cat!=='all') return products.filter(p=>inCat(p,cat));
+  const seen=new Set(), out=[];
+  homeRows().forEach(k=>products.filter(p=>inCat(p,k)).forEach(p=>{ const id=String(p.id); if(!seen.has(id)){ seen.add(id); out.push(p); } }));
+  return out;
 }
+function syncFilterBar(){
+  const bar=document.getElementById('sr-filters'); if(!bar) return;
+  const rows=homeRows();
+  rows.forEach(k=>{ const b=bar.querySelector('[data-cat="'+k+'"]'); if(b) bar.appendChild(b); });   // the admin's order
+  bar.querySelectorAll('.hv-chip').forEach(b=>{
+    const c=b.dataset.cat, n=catList(c).length;
+    b.hidden=c!=='all'&&(!rows.includes(c)||!n);
+    const nEl=b.querySelector('.hv-n'); if(nEl) nEl.textContent=n||'';
+    const on=c===CUR_CAT; b.classList.toggle('active',on); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  chipEdge();
+}
+function renderSections(){ CUR_CAT='all'; renderFlat(catList('all'),'all'); }
 document.addEventListener('nansei:settings',()=>{
-  const wrap=document.getElementById('productSections');
-  if(wrap && wrap.children.length && wrap.style.display!=='none') renderSections();
+  if(CUR_CAT===null) return;                      // a search is showing
+  if(CUR_CAT!=='all'&&!homeRows().includes(CUR_CAT)) CUR_CAT='all';
+  filterProds(CUR_CAT);
 });
 
+/* cat: 'all', a collection, or null for search results */
 function renderFlat(list,cat){
-  const wrap=document.getElementById('productSections');
   const grid=document.getElementById('productGrid');
   const empty=document.getElementById('emptyState');
   if(!grid)return;
-  if(wrap){ wrap.style.display='none'; wrap.innerHTML=''; } // clear old cards so duplicate IDs don't exist
-  if(!list.length){ grid.style.display='none'; empty.style.display='block'; return; }
+  CUR_CAT=cat;
+  syncFilterBar();
+  const search=cat===null;
+  const href='collection.html'+(SHOP_LINK[cat]?'?category='+SHOP_LINK[cat]:'');
+  // New and Best sellers have no page of their own, so they lead to every product
+  const name=SHOP_NAME[cat]||'products', total=SHOP_LINK[cat]?list.length:products.length;
+  const all=document.getElementById('hvAll'), more=document.getElementById('hvMore'), moreLink=document.getElementById('hvMoreLink');
+  if(all){ all.href=href; all.firstChild.nodeValue='See all '+name+' '; }
+  if(more){ more.hidden=search||total<=6; moreLink.href=href; moreLink.innerHTML='See more '+esc0(name)+' <span aria-hidden="true">&rarr;</span>'; }
+  grid.classList.toggle('hv-search',search);
+  if(!list.length){ grid.style.display='none'; grid.innerHTML=''; empty.style.display='block'; return; }
   empty.style.display='none';
-  const m=cat&&sectionMeta[cat]?sectionMeta[cat]:null;
-  const heading=m?`<div class="om-row-head" style="width:100%"><div><p class="om-kicker">Shop</p><h2 class="om-row-title">${m.label}</h2>
-    <p class="om-row-sub">${m.sub} &middot; <strong>${list.length} product${list.length!==1?'s':''}</strong></p></div>
-    <div class="om-row-acts"><button type="button" class="om-viewall" onclick="document.querySelectorAll('#filterTabs .fpill').forEach(p=>p.classList.remove('active'));renderSections()">Show everything &rarr;</button></div></div>`:'';
   grid.style.display='grid';
-  grid.style.gridTemplateColumns='repeat(auto-fill,minmax(220px,1fr))';
   grid.style.gap='18px';
   grid.style.overflow='visible';
   grid.style.padding='4px 0 12px';
-  grid.innerHTML=heading+list.map((p,i)=>prodCardHTML(p,i)).join('');
+  grid.innerHTML=(search?list:list.slice(0,HOME_LIMIT)).map((p,i)=>prodCardHTML(p,i)).join('');
   grid.querySelectorAll('.sr').forEach(el=>el.classList.add('is-visible'));
   attachCarousel3D();
 }
+const esc0=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* a fade on the right while more chips are hidden there */
+function chipEdge(){ const b=document.getElementById('sr-filters'); if(!b) return; b.classList.toggle('over',b.scrollWidth>b.clientWidth+1); b.classList.toggle('end',b.scrollLeft+b.clientWidth>=b.scrollWidth-2); }
+document.getElementById('sr-filters')?.addEventListener('scroll',chipEdge,{passive:true});
+addEventListener('resize',chipEdge);
 
 /* ---- QUANTITY CONFIG ---- */
 const QTY_CFG={
@@ -2986,17 +2957,16 @@ function toggleWish(id,btn){
 const deskCatMeta={all:{label:'All Products',sub:'All 16 farm-fresh certified products'},new:{label:'New Arrivals',sub:'Just landed — fresh from the farm'},bestseller:{label:'Best Sellers',sub:'Most loved by thousands of families'},rice:{label:'Rice Varieties',sub:'Heritage & traditional rice from Tamil Nadu'},flowers:{label:'Dried Flowers',sub:'Sun-dried, aromatic & medicinal flowers'},beverages:{label:'Beverages',sub:'Natural drinks crafted with pure ingredients'},flour:{label:'Flour Varieties',sub:'Hand-pounded & stone-ground flours'},other:{label:'Other Products',sub:'More goodness from nature'}};
 
 function deskCatClick(el,cat){
-  document.querySelectorAll('.fpill').forEach(i=>i.classList.remove('active'));
-  el.classList.add('active');
   filterProds(cat);
+  const bar=document.getElementById('sr-filters');
+  if(bar&&el&&bar.scrollWidth>bar.clientWidth) bar.scrollTo({left:Math.max(0,el.offsetLeft-(bar.clientWidth-el.offsetWidth)/2),behavior:'smooth'});
+  const f=document.getElementById('filterTabs'), head=document.querySelector('header.nsh-head');
+  const top=head?head.getBoundingClientRect().bottom:0;
+  if(f&&f.getBoundingClientRect().top<top) window.scrollTo({top:window.scrollY+f.getBoundingClientRect().top-top-8,behavior:'smooth'});
 }
 function filterProds(cat){
-  if(cat==='all'){renderSections();return;}
-  let list;
-  if(cat==='new') list=products.filter(p=>p.section==='new');
-  else if(cat==='bestseller') list=products.filter(p=>p.section==='bestseller');
-  else list=products.filter(p=>p.category===cat);
-  renderFlat(list,cat);
+  if(!cat||cat==='all'){ renderSections(); return; }
+  renderFlat(catList(cat),cat);
 }
 function searchMatches(q){
   const term=String(q||'').trim().toLowerCase();
@@ -3289,9 +3259,7 @@ function useCatalog(C){
   rerenderProducts();
 }
 function rerenderProducts(){
-  const wrap=document.getElementById('productSections'), grid=document.getElementById('productGrid');
-  if(grid&&grid.style.display==='grid'){ const a=document.querySelector('.fpill.active'); if(a) filterProds(a.dataset.cat); else renderSections(); }
-  else if(wrap) renderSections();
+  if(CUR_CAT===null){ if(typeof doSearch==='function') doSearch(); } else filterProds(CUR_CAT);
   syncCounters();
   setTimeout(initScrollBtns, 100);
 }
