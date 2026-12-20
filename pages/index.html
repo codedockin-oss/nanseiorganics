@@ -1019,6 +1019,12 @@ a .nansai-icon,
   .om-add{height:38px;font-size:.84rem}
   #productGrid{grid-template-columns:1fr 1fr!important;gap:12px!important}
 }
+#homeCategorySection .om-cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:720px;margin:22px auto 0;padding:0;overflow:visible}
+#homeCategorySection .om-cat-tile{flex:none;min-width:0;padding:10px;border:1px solid rgba(20,37,26,.09);border-radius:16px;background:#fff;box-shadow:0 5px 16px -14px rgba(15,34,24,.45);transition:border-color .25s,box-shadow .25s,transform .25s}
+#homeCategorySection .om-cat-tile:hover{border-color:rgba(184,146,42,.45);box-shadow:0 12px 24px -18px rgba(15,34,24,.4);transform:translateY(-2px)}
+#homeCategorySection .om-cat-img{aspect-ratio:1.8;border-radius:12px;margin-bottom:4px}
+#homeCategorySection .om-cat-tile b{font-size:.88rem}
+#homeCategorySection .om-cat-tile small{display:block;font-size:.7rem}
 </style>
 <style id="om-home-2">
 /* Organic Mandya card: white, thin border, square image, name, price, size + Add */
@@ -1153,12 +1159,12 @@ a .nansai-icon,
 #heroSection .slider-footer .timer-track,#heroSection .slider-footer>span{display:none!important}
 #heroSection .arrow-btn{display:flex!important;width:42px;height:42px;border-color:rgba(255,255,255,.34);background:rgba(10,16,11,.48)}
 #heroSection .arrow-btn:hover{background:#c9a84c;border-color:#c9a84c}
-#heroSection #dotList{gap:0!important;align-items:center}
-#heroSection .dot{width:22px!important;height:24px!important;transition:width .45s cubic-bezier(.2,.7,.2,1)}
-#heroSection .dot::before{width:6px!important;height:6px!important;border-radius:6px!important;background:rgba(255,255,255,.55)!important;transform:none!important;transition:width .45s cubic-bezier(.2,.7,.2,1),background .3s}
+#heroSection #dotList{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:0!important;align-items:center;justify-content:center}
+#heroSection .dot{width:17px!important;height:18px!important;transition:width .35s ease}
+#heroSection .dot::before{width:5px!important;height:5px!important;border-radius:6px!important;background:rgba(255,255,255,.56)!important;transform:none!important;transition:width .35s ease,background .25s}
 #heroSection .dot:hover::before{background:rgba(255,255,255,.9)!important}
-#heroSection .dot.active{width:36px!important}
-#heroSection .dot.active::before{width:22px!important;background:#e8c97a!important}
+#heroSection .dot.active{width:27px!important}
+#heroSection .dot.active::before{width:15px!important;background:#e8c97a!important}
 #heroSection .dot:focus-visible{outline:2px solid #e8c97a;outline-offset:1px;border-radius:12px}
 @media(max-width:768px){#heroSection .slider-footer{bottom:12px!important}
   #heroSection .arrow-btn{width:36px;height:36px;font-size:.72rem}
@@ -1284,9 +1290,14 @@ a .nansai-icon,
 </style>
 <section class="om-browse" id="homeCategorySection" aria-labelledby="omBrowseTitle">
   <div class="om-wrap">
-    <div class="nx-head"><div><p class="nx-eyebrow">Browse</p><h2 class="nx-title" id="omBrowseTitle">Shop by <span>category</span></h2></div>
-      <div class="nx-head-side"><a class="nx-link" href="collection.html?category=all">All products &rarr;</a></div></div>
-    <div class="om-cat-grid"><a class="om-cat-tile" href="collection.html?category=rice"><span class="om-cat-img"><img src="images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice.png" alt="" loading="lazy"/></span><b>Heritage Rice</b><small>7 varieties</small></a><a class="om-cat-tile" href="collection.html?category=flowers"><span class="om-cat-img"><img src="images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS.png" alt="" loading="lazy"/></span><b>Dried Flowers</b><small>Sun-dried at the farm</small></a><a class="om-cat-tile" href="collection.html?category=flour"><span class="om-cat-img"><img src="images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder.png" alt="" loading="lazy"/></span><b>Flours & Mixes</b><small>Stone-ground</small></a><a class="om-cat-tile" href="collection.html?category=beverages"><span class="om-cat-img"></span><b>Drinks</b><small>Rose milk, sherbet</small></a><a class="om-cat-tile" href="collection.html?category=other"><span class="om-cat-img"><img src="images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png" alt="" loading="lazy"/></span><b>Fig Powder & More</b><small>From our trees</small></a></div>
+    <div class="nx-head"><div><p class="nx-eyebrow">Browse</p><h2 class="nx-title" id="omBrowseTitle">Shop by <span>category</span></h2></div></div>
+    <div class="om-cat-grid">
+      <a class="om-cat-tile" href="collection.html?category=rice"><span class="om-cat-img"><img src="images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice.png" alt="" loading="lazy"/></span><b>Heritage Rice</b><small>7 varieties</small></a>
+      <a class="om-cat-tile" href="collection.html?category=flowers"><span class="om-cat-img"><img src="images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS.png" alt="" loading="lazy"/></span><b>Dried Flowers</b><small>Sun-dried at the farm</small></a>
+      <a class="om-cat-tile" href="collection.html?category=flour"><span class="om-cat-img"><img src="images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder.png" alt="" loading="lazy"/></span><b>Flours & Mixes</b><small>Stone-ground</small></a>
+      <a class="om-cat-tile" href="collection.html?category=beverages"><span class="om-cat-img"></span><b>Drinks</b><small>Rose milk, sherbet</small></a>
+      <a class="om-cat-tile" href="collection.html?category=other"><span class="om-cat-img"><img src="images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png" alt="" loading="lazy"/></span><b>Fig Powder & More</b><small>From our trees</small></a>
+    </div>
   </div>
 </section>
 <style>
