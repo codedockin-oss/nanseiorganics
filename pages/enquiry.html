@@ -5,14 +5,14 @@
 <style>
 .enquiry{max-width:620px;margin:48px auto;padding:0 20px}.enquiry h1{color:#193b2b;margin-bottom:18px}.enquiry label{display:grid;gap:5px;margin:14px 0;font-weight:600}.enquiry input,.enquiry select,.enquiry textarea{width:100%;padding:10px;border:1px solid #bbc4bb;border-radius:8px;font:inherit}.enquiry button{background:#193b2b;color:white;border:0;border-radius:8px;padding:11px 18px;cursor:pointer}.enquiry [role=status]{margin-top:14px}
 </style></head><body>
-<script src="js/site-shell.js?v=20261220a" data-part="header"></script>
+<script src="js/site-shell.js?v=20261220d" data-part="header"></script>
 <main class="enquiry"><h1>Contact the farm</h1><form id="enquiry">
 <label>Your name<input autocomplete="name" name="name" required maxlength="100"></label>
 <label>Email for our reply<input autocomplete="email" name="email" type="email" required maxlength="160"></label>
 <label>What is your enquiry about?<select name="type"><option>Product</option><option>Bulk order</option><option>Delivery</option><option>Other</option></select></label>
 <label>Message<textarea name="message" rows="5" required maxlength="2000"></textarea></label>
 <button type="submit">Send enquiry</button></form><p role="status" id="result"></p></main>
-<script src="js/site-shell.js?v=20261220a" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261220d" data-part="footer"></script>
 <script>
 document.getElementById('enquiry').onsubmit = async function (event) {
   event.preventDefault();

@@ -938,14 +938,14 @@
   }, 'Reviews');
 
   /* ═════════════════════ HOME PAGE CONTENT ═════════════════════ */
-  const websiteTabs = [['home','Homepage'],['newspage','News page'],['videos','Videos'],['faq','FAQs'],['testimonials','Testimonials'],['pages','Page text'],['promises','Footer promises'],['menu','Menus'],['seo','SEO & sharing'],['brand','Brand look']];
+  const websiteTabs = [['home','Homepage'],['newspage','News page'],['videos','Videos'],['faq','FAQs'],['testimonials','Testimonials'],['pages','Page text'],['menu','Menus'],['seo','SEO & sharing'],['brand','Brand look']];
   function websiteNav(tab) {
     return '<nav class="website-tabs" aria-label="Website settings">' + websiteTabs.map(([k,label]) =>
       '<a class="' + (k === tab ? 'on' : '') + '" href="#/homepage' + (k === 'home' ? '' : '?tab=' + k) + '">' + label + '</a>').join('') +
       '<a href="#/settings">Contact</a><a href="#/settings?s=delivery">Shipping &amp; payment</a><a href="#/settings?s=legal">Business &amp; legal</a><a href="#/settings?s=social">Footer</a></nav>';
   }
   async function websiteEditor(v, tab) {
-    if (['newspage', 'videos', 'promises'].includes(tab)) return contentEditor(v, tab);
+    if (['newspage', 'videos'].includes(tab)) return contentEditor(v, tab);
     const settings = await loadSettings(true), web = settings.effective.website || {};
     const lists = { menu:['label','Link label','href','Destination',12], faq:['question','Question','answer','Answer',30], testimonials:['name','Customer name','quote','Testimonial',16] };
     const spec = lists[tab];
@@ -984,7 +984,6 @@
   }
   /* ═════════════ WEBSITE › NEWS PAGE, VIDEOS, FOOTER PROMISES ═════════════
      Text and lists that used to be fixed in the pages. A list starts from what the site shows today. */
-  const PROMISES0 = [['Grown on our farm', 'Achankulam, near Srivilliputhur'], ['Free delivery', 'On orders above ₹999 (follows Shipping & payment)'], ['7-day replacement', 'For damaged or wrong items'], ['Secure payment', 'UPI, cards and net banking']];
   async function contentEditor(v, tab) {
     const [S, PR, feed] = await Promise.all([loadSettings(true), tab === 'videos' ? A.load('products').catch(() => []) : [], tab === 'newspage' ? NanseiPromotions.news() : null]);
     const ct = S.effective.content || {};
@@ -1026,12 +1025,6 @@
       onAdd = () => videoRow();
     }
 
-    if (tab === 'promises') {
-      const pr = ct.promises || [];
-      body = '<div class="card"><div class="card-h"><h2>Footer promises</h2></div><div class="card-b stack" id="cRows">' +
-        PROMISES0.map((d, i) => '<div class="hrow" style="grid-template-columns:minmax(0,1fr)"><div class="hf">' + inp('title', d[0], (pr[i] || {}).title, 60) + inp('text', d[1], (pr[i] || {}).text, 80) + '</div></div>').join('') +
-        '<p class="hint">The four short promises at the top of every page\'s footer. An empty box keeps the text shown in grey. The free-delivery line follows your delivery amount unless you write your own.</p></div></div>';
-    }
 
     v.innerHTML = A.head('Website', '', '<a class="btn" target="_blank" rel="noopener" href="' + (tab === 'newspage' ? 'news.html' : 'index.html') + '">View website ↗</a>') + websiteNav(tab) +
       '<div id="cf">' + body + '</div><div class="card-f"><button class="btn" id="siteDiscard">Discard edits</button><button class="btn pri" id="sitePublish">Save &amp; publish</button></div>';
@@ -1063,7 +1056,6 @@
         const bad = x.content.videos.findIndex(r => !r.title || !(r.youtube || r.video));
         if (bad >= 0) { A.toast('Video ' + (bad + 1) + ' needs a title and a YouTube or .mp4 link.', true); return; }
       }
-      if (tab === 'promises') x.content.promises = rows();
       try { await saveSettings(x); A.setDirty(null); A.toast(websiteTabs.find(t => t[0] === tab)[1] + ' saved. The shop shows it within a minute.'); } catch (er) { A.toast(er.message, true); }
     }
   }
