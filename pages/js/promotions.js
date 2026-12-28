@@ -42,6 +42,6 @@
     const story = id && stories.find(s => s.id === id);
     return story ? [story, ...stories.filter(s => s !== story)] : stories;
   }
-  const collections = [['new', 'New arrivals'], ['bestseller', 'Best sellers'], ['rice', 'Rice'], ['flowers', 'Dried flowers'], ['beverages', 'Beverages'], ['flour', 'Flour'], ['other', 'Other products']];
+  const collections = [['new', 'New arrivals'], ['bestseller', 'Best sellers'], ['rice', 'Rice'], ['kanji', 'Kanji mix'], ['flowers', 'Dried flowers'], ['beverages', 'Beverages'], ['flour', 'Flour'], ['biscuits', 'Biscuits'], ['other', 'Other products']];
   window.NanseiPromotions = { sections, slides, news, visible, featured, asset, collections };
 })();

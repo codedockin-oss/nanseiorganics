@@ -44,3 +44,10 @@ test('a product the admin switched off cannot be ordered', async () => {
   const OFF = { ...ROSE, _id: 'c'.repeat(24), legacyId: 9, name: 'Hibiscus Flower', isActive: false };
   await assert.rejects(buildOrder(order([{ product: 9, quantity: 1, price: 120 }]), ctx({ more: [OFF] })), /not available any more/);
 });
+
+test('a product that is coming soon (no size, no price) cannot be ordered at any price', async () => {
+  const more = [{ _id: 'c'.repeat(24), legacyId: 28, name: 'Karunguruvai Kanji Mix', isActive: true, price: 0, sizes: [] }];
+  await assert.rejects(buildOrder(order([{ product: 28, quantity: 1, price: 1 }]), ctx({ more })), e => e.status === 409 && /not on sale yet/.test(e.message));
+  delete more[0].price; more[0].soon = true;                    // the bundled list, before the catalogue is imported
+  await assert.rejects(buildOrder(order([{ product: 28, quantity: 1, price: 1 }]), ctx({ more })), /not on sale yet/);
+});

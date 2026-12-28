@@ -257,7 +257,7 @@ a .nansai-icon,
 }
 </style>
 
-<link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
 </head>
 <body class="font-sans bg-bg text-text-dark min-h-screen" style="font-family:'Inter',sans-serif;">
 
@@ -272,7 +272,7 @@ a .nansai-icon,
 <!-- ══════════════════════════════
   NAVIGATION
 ══════════════════════════════ -->
-<script src="js/site-shell.js?v=20261220d" data-part="header"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="header"></script>
 <section class="acct-hero" aria-labelledby="acctTitle">
   <div class="acct-hero-in">
     <nav class="acct-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>&bull;</span><span>My Account</span></nav>
@@ -344,7 +344,7 @@ a .nansai-icon,
 
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261220d" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="footer"></script>
 
 <!-- ══════════════════════════════
   JAVASCRIPT (unchanged logic)
@@ -416,7 +416,7 @@ function fmtDate(d){return d?new Date(d).toLocaleDateString('en-IN',{day:'numeri
 function imgOf(it){
   const im=it.product&&it.product.images&&it.product.images[0];
   const u=(im&&(im.url||im))||it.image||'';
-  return /^https?:\/\//.test(u)?(window.ikThumb?ikThumb(u,140):u):'images/photo-coming-soon.svg';
+  return /^https?:\/\/|^images\//.test(u)?(window.ikThumb?ikThumb(u,140):u):'images/photo-coming-soon.svg';
 }
 function productIdOf(it){const p=it.product;return p&&typeof p==='object'?(p._id||''):(p||'');}
 

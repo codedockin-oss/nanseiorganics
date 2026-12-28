@@ -11,12 +11,12 @@
 <link rel="icon" href="nansei_org_logo.svg"/>
 <script>
   window.API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') ? 'http://localhost:5000/api' : '/api';
-  window.ikThumb = function (u, w) { if (!u || u.indexOf('ik.imagekit.io') < 0 || /[?&]tr=/.test(u)) return u || ''; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'tr=w-' + w; };
+  window.ikThumb = function (u, w) { if (w <= 600 && /(^|\/)images\/products\/[\w-]+\.webp$/.test(u || '')) return u.replace(/(-(600|2000))?\.webp$/, '-600.webp'); if (!u || u.indexOf('ik.imagekit.io') < 0 || /[?&]tr=/.test(u)) return u || ''; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'tr=w-' + w; };
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
 <style>
 /* News — editorial layout in the shop's forest / gold / cream */
 body{margin:0;background:#fff;color:#1a2416}
@@ -165,10 +165,10 @@ body{margin:0;background:#fff;color:#1a2416}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script src="js/promotions.js?v=20261220b"></script>
+<script src="js/promotions.js?v=20261228a"></script>
 </head>
 <body>
-<script src="js/site-shell.js?v=20261220d" data-part="header"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="header"></script>
 
 <main id="main">
   <div class="nw">
@@ -214,7 +214,7 @@ body{margin:0;background:#fff;color:#1a2416}
   <p></p>
 </div>
 
-<script src="js/site-shell.js?v=20261220d" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="footer"></script>
 <script src="js/videos.js?v=20261220a"></script>
 <script>
 (function () {

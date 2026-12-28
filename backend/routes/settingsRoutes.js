@@ -127,7 +127,7 @@ function cleanSettings(b) {
       featuredStory: home.featuredStory === undefined ? undefined : text(home.featuredStory, 120),
       featuredVideo: home.featuredVideo === undefined ? undefined : text(home.featuredVideo, 80),
       productRows: home.productRows == null ? home.productRows : [...new Set((Array.isArray(home.productRows) ? home.productRows : [])
-        .filter(k => ['new','bestseller','rice','flowers','beverages','flour','other'].includes(k)))],
+        .filter(k => ['new','bestseller','rice','kanji','flowers','beverages','flour','biscuits','other'].includes(k)))],
       promotionCopy: home.promotionCopy === undefined ? undefined : Object.fromEntries(Object.entries(home.promotionCopy || {})
         .filter(([k]) => /^(categories|products|news|gallery|mill|promise|faq)(Title|Description)$/.test(k))
         .map(([k, v]) => [k, text(v, k.endsWith('Title') ? 120 : 300)])),

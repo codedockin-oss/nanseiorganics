@@ -24,7 +24,7 @@ const productSchema = new mongoose.Schema({
   category: {
     type: String,
     required: [true, 'Please provide product category'],
-    enum: ['rice', 'flowers', 'beverages', 'flour', 'other']
+    enum: ['rice', 'kanji', 'flowers', 'beverages', 'flour', 'biscuits', 'other']
   },
   images: [{
     url: {

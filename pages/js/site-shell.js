@@ -18,7 +18,7 @@
     var ON_HOME = PAGE === 'index.html' || PAGE === '';
 
     var CATS = [
-      ['rice', 'Heritage Rice'], ['flowers', 'Dried Flowers'], ['flour', 'Flours & Mixes'], ['beverages', 'Drinks'], ['other', 'Fig Powder & More']
+      ['rice', 'Heritage Rice'], ['kanji', 'Kanji Mix'], ['biscuits', 'Biscuits'], ['flowers', 'Dried Flowers'], ['flour', 'Flours & Mixes'], ['beverages', 'Drinks'], ['other', 'Fig & Flower Powders']
     ];
 
     var I = function (d, w) { return '<svg viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
@@ -405,15 +405,19 @@
        * The drop-down is a combobox: arrow keys move, Enter opens, Escape closes. */
       wireSearch: function () {
         var SYN = {
-          karuppu: ['black'], black: ['karuppu'], vellai: ['white'], white: ['vellai'],
+          karuppu: ['black'], black: ['karuppu', 'kalabatti'], vellai: ['white'], white: ['vellai'],
           arisi: ['rice'], rice: ['arisi', 'samba'], poo: ['flower'], flower: ['poo', 'flowers'], flowers: ['poo', 'flower'],
           maavu: ['flour'], flour: ['maavu', 'powder'], flours: ['flour', 'maavu'], podi: ['powder'], powder: ['podi', 'flour'],
           drink: ['beverages', 'milk', 'sherbet'], drinks: ['beverages', 'milk', 'sherbet'], juice: ['sherbet'],
           rose: ['paneer', 'panneer'], paneer: ['rose', 'panneer'], panneer: ['paneer', 'rose'],
           sangupoo: ['butterfly', 'pea'], butterfly: ['sangupoo'], seeraga: ['jeeraga', 'jeera'], jeera: ['seeraga'], jeeraga: ['seeraga'],
+          kanji: ['porridge', 'kanjee'], kanjee: ['kanji'], kanchi: ['kanji'], porridge: ['kanji'], biscuit: ['biscuits'], cookies: ['biscuits'], cookie: ['biscuits'],
+          // other common spellings of the rice names
+          kalabati: ['kalabatti'], kalabhat: ['kalabatti'], batti: ['kalabatti'], paati: ['kalabatti'], illupai: ['iluppai'], illuppai: ['iluppai'], illuppaipoo: ['iluppai'], karunkuruvai: ['karunguruvai'],
+          kichadi: ['kichili'], attur: ['athur'], aathur: ['athur'], mapillai: ['mappillai'], poongaar: ['poongar'], kauni: ['kavuni'], kouni: ['kavuni'],
           athi: ['fig'], fig: ['athi'], aavaram: ['avarampoo', 'avaram'], avarampoo: ['aavaram'], avaram: ['aavaram']
         };
-        var CAT_OF = { 'rice varieties': 'rice', 'dried flowers': 'flowers', 'flour varieties': 'flour', 'beverages': 'beverages', 'other products': 'other' };
+        var CAT_OF = { 'rice varieties': 'rice', 'dried flowers': 'flowers', 'flour varieties': 'flour', 'beverages': 'beverages', 'kanji mixes': 'kanji', 'biscuits': 'biscuits', 'other products': 'other' };
         var CAT_NAME = {}; CATS.forEach(function (c) { CAT_NAME[c[0]] = c[1]; });
         var RECENT = 'nsh_recent_search';
         var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0b80-\u0bff]+/g, ' ').trim(); };
@@ -456,11 +460,12 @@
             var img = String(p.image || '');
             if (/photo-coming-soon|images\.unsplash\.com/i.test(img)) img = '';
             if (img && window.NanseiCatalog && NanseiCatalog.media) img = NanseiCatalog.media(img);
+            if (/images\/products\/[\w-]+\.webp$/.test(img)) img = img.replace(/\.webp$/, '-600.webp');
             if (img.indexOf('ik.imagekit.io') >= 0 && !/[?&]tr=/.test(img)) img += (img.indexOf('?') >= 0 ? '&' : '?') + 'tr=w-120,h-120';
             return {
               id: p.id, name: p.name, cat: key, catName: CAT_NAME[key] || 'Products', image: img,
               price: prices.length ? Math.min.apply(null, prices) : Number(p.price) || 0, many: prices.length > 1,
-              soldOut: live.length > 0 && live.every(function (z) { return z.stock === 0; }),
+              soon: !!p.soon, soldOut: live.length > 0 && live.every(function (z) { return z.stock === 0; }),
               best: p.section === 'bestseller',
               _n: words(p.name), _nj: norm(p.name).replace(/ /g, ''),
               _c: words((CAT_NAME[key] || '') + ' ' + (p.category || '') + ' ' + key), _d: words((p.description || p.desc || '') + ' ' + (p.tagline || ''))
@@ -484,7 +489,7 @@
             }
             if (!hit) return 0;
             if (p._nj.indexOf(whole) === 0) total += 8; else if (p._nj.indexOf(whole) > 0) total += 4;
-            return total + (p.best ? 0.5 : 0) - (p.soldOut ? 3 : 0);
+            return total + (p.best ? 0.5 : 0) - (p.soldOut ? 3 : 0) - (p.soon ? 2 : 0);
           }
           /* weak matches (a word only in the description) drop out when strong name matches exist */
           var run = function (all) {
@@ -565,7 +570,7 @@
           var row = function (p, q) {
             return '<a class="nss-p" data-opt data-q="' + esc(input.value.trim()) + '" href="product.html?id=' + encodeURIComponent(p.id) + '">' +
               (p.image ? '<img src="' + esc(p.image) + '" alt="" width="48" height="48" loading="lazy" decoding="async"/>' : '<i aria-hidden="true">' + esc(p.name.charAt(0)) + '</i>') +
-              '<span class="nss-pt"><b>' + mark(p.name, q) + '</b><small>' + esc(p.catName) + (p.soldOut ? ' · Sold out' : '') + '</small></span>' +
+              '<span class="nss-pt"><b>' + mark(p.name, q) + '</b><small>' + esc(p.catName) + (p.soon ? ' · Coming soon' : p.soldOut ? ' · Sold out' : '') + '</small></span>' +
               (p.price ? '<span class="nss-pr">' + (p.many ? '<small>from</small>' : '') + money(p.price) + '</span>' : '') + '</a>';
           };
           function idle() {

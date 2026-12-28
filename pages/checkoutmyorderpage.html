@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-  <script>/* ImageKit photos: ask for a copy about twice the size it is shown at, instead of the full upload */window.ikThumb=function(u,w){if(!u||u.indexOf('ik.imagekit.io')<0||/[?&]tr=/.test(u))return u||'';return u+(u.indexOf('?')<0?'?':'&')+'tr=w-'+w;};</script>
+  <script>/* ImageKit photos: ask for a copy about twice the size it is shown at, instead of the full upload */window.ikThumb=function(u,w){if(w<=600&&/(^|\/)images\/products\/[\w-]+\.webp$/.test(u||''))return u.replace(/(-(600|2000))?\.webp$/,'-600.webp');if(!u||u.indexOf('ik.imagekit.io')<0||/[?&]tr=/.test(u))return u||'';return u+(u.indexOf('?')<0?'?':'&')+'tr=w-'+w;};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Nansei Organics Checkout</title>
   <meta name="robots" content="noindex" />
@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="js/config.js?v=20261113"></script>
 <script src="js/api.js?v=20261220a"></script>
-<script src="js/catalog.js?v=20261215a"></script>
+<script src="js/catalog.js?v=20261228a"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Razorpay Checkout SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -558,7 +558,7 @@ body{background:#f7f3ec}
 .ck-done-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .ck-done-actions .ck-btn{width:100%}
 </style>
-<link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
 </head>
 <body>
 
@@ -581,7 +581,7 @@ body{background:#f7f3ec}
 </div></div>
 
 <!-- ------------------ NAVBAR ------------------ -->
-<script src="js/site-shell.js?v=20261220d" data-part="header"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="header"></script>
 
 
 
@@ -936,7 +936,7 @@ body{background:#f7f3ec}
 </div>
 
 <!-- FOOTER -->
-<script src="js/site-shell.js?v=20261220d" data-part="footer"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="footer"></script>
 
 <div id="toast"></div>
 

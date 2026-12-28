@@ -127,6 +127,8 @@ async function buildOrder(body, ctx) {
       i.selectedQuantity = z.label;
       i.name = p.name;
       i.product = String(p._id);
+    } else if (Number(p.price) === 0 || p.soon) {
+      throw new OrderError(`${p.name} is not on sale yet. Please remove it from your cart.`, 409);
     } else if (Number(p.price) > 0 && i.price < Number(p.price) * MIN_PRICE_SHARE) {
       throw new OrderError(`The price of ${i.name} has changed. Please refresh the page and try again.`, 409);
     }

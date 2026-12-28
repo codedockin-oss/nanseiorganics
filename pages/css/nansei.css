@@ -275,6 +275,10 @@ img{max-width:100%}
 .om-card:hover .om-img .prod-img{transform:scale(1.04)}
 .om-card .om-tag{position:absolute;top:10px;left:10px;z-index:2;background:#2d5a3d;color:#fff;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px}
 .om-card .om-tag.om-new{background:#c9a84c;color:#0f2218}
+.om-card .om-tag.om-soon{background:#fffdf7;color:#0f2218;box-shadow:0 1px 4px rgba(15,34,24,.22)}
+.om-card .om-soon-note{margin:2px 0 4px;font-size:14px;font-weight:600;color:#5b6a5f}
+.om-card .om-look{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border:1.5px solid #0f2218;border-radius:12px;color:#0f2218;font-size:14px;font-weight:700;text-decoration:none;transition:background .2s,color .2s}
+.om-card .om-look:hover{background:#0f2218;color:#fff}
 .om-card .om-wish{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#f0f0f0;display:grid;place-items:center;cursor:pointer;box-shadow:none;transition:background .2s,transform .2s}
 .om-card .om-wish:hover{background:#e6ece7;transform:scale(1.08)}
 .om-card .om-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}

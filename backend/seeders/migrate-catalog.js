@@ -21,7 +21,7 @@ const Product = require('../models/Product');
 
 const APPLY = process.argv.includes('--apply');
 const RESET = process.argv.includes('--reset-sizes');
-const CATEGORY = { 'Rice Varieties': 'rice', 'Dried Flowers': 'flowers', 'Beverages': 'beverages', 'Flour Varieties': 'flour', 'Other Products': 'other' };
+const CATEGORY = { 'Rice Varieties': 'rice', 'Dried Flowers': 'flowers', 'Beverages': 'beverages', 'Flour Varieties': 'flour', 'Kanji Mixes': 'kanji', 'Biscuits': 'biscuits', 'Other Products': 'other' };
 const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]/g, '');
 // names the products were seeded with in the database (seed.js), so they are matched instead of duplicated
 const ALIASES = {

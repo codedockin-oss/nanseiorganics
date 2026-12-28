@@ -122,7 +122,14 @@ if (process.env.NODE_ENV !== 'test' && (!process.env.NODE_APP_INSTANCE || proces
     try { catalog = require('./data/catalog.json'); } catch (e) { /* no catalogue on this server */ }
     require('./utils/stockPhotos').replaceStockPhotos({ Product: require('./models/Product'), catalog })
       .then(list => { if (list.length) console.log('[Photos] replaced stock photos:', list.map(p => p.legacyId + ' ' + p.name + ' (' + p.photos + ')').join(', ')); })
-      .catch(err => console.warn('[Photos] stock photo clean-up failed:', err.message));
+      .catch(err => console.warn('[Photos] stock photo clean-up failed:', err.message))
+      // December 2026: the farm's product photos and the products that are coming soon (once, see utils/farmPhotos.js)
+      .then(() => {
+        const { db } = require('mongoose').connection;
+        return require('./utils/farmPhotos').applyFarmPhotos({ Product: require('./models/Product'), runs: db.collection('catalogruns'), catalog, db });
+      })
+      .then(done => { if (done) console.log('[Photos] farm photos first on: ' + done.photos.join(', ') + '. Added: ' + done.added.join(', ')); })
+      .catch(err => console.warn('[Photos] farm photo update failed, will try again on the next start:', err.message));
   });
 }
 

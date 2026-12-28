@@ -3,7 +3,7 @@
   'use strict';
   const { $, $$, esc, rupee, icon } = A;
 
-  const CATS = [['rice', 'Rice'], ['flowers', 'Dried flowers'], ['beverages', 'Drinks'], ['flour', 'Flour and mixes'], ['other', 'Other']];
+  const CATS = [['rice', 'Rice'], ['flowers', 'Dried flowers'], ['beverages', 'Drinks'], ['flour', 'Flour and mixes'], ['kanji', 'Kanji mix'], ['biscuits', 'Biscuits'], ['other', 'Fig and flower powders']];
   const catName = k => (CATS.find(c => c[0] === k) || [0, k || '—'])[1];
   const OPEN = ['Pending', 'Processing', 'Packed'];
   /** where an order stands with the courier: [label, badge class] */
@@ -32,7 +32,7 @@
   const soldOut = p => { const live = (p.sizes || []).filter(z => z.active !== false); return live.length > 0 && live.every(z => z.stock === 0); };
   const lowAt = p => p.lowStockAt != null ? p.lowStockAt : 5;
   const isLow = p => (p.sizes || []).some(z => z.active !== false && z.stock != null && z.stock > 0 && z.stock <= lowAt(p));
-  const priceRange = p => { const ps = (p.sizes || []).filter(z => z.active !== false).map(z => z.price); if (!ps.length) return rupee(p.price); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? rupee(a) : rupee(a) + ' – ' + rupee(b); };
+  const priceRange = p => { const ps = (p.sizes || []).filter(z => z.active !== false).map(z => z.price); if (!ps.length) return Number(p.price) > 0 ? rupee(p.price) : 'Coming soon'; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? rupee(a) : rupee(a) + ' – ' + rupee(b); };
   const productLink = p => 'product.html?id=' + encodeURIComponent(p.legacyId || p._id);
   const set = (o, path, v) => { const k = path.split('.'); let t = o; k.slice(0, -1).forEach(x => { if (!t[x] || typeof t[x] !== 'object') t[x] = {}; t = t[x]; }); t[k[k.length - 1]] = v; };
   const get = (o, path) => path.split('.').reduce((t, k) => (t == null ? undefined : t[k]), o);
@@ -507,7 +507,7 @@
     if (!P.shelfLife && fileCopy.shelfLife) P.shelfLife = fileCopy.shelfLife;
     if (!P.tagline && fileCopy.tagline) P.tagline = fileCopy.tagline;
     let IM = (P.images || []).map(i => ({ url: String((i && (i.url || i)) || ''), alt: (i && i.alt) || '' })).filter(i => i.url);
-    v.innerHTML = A.head(isNew ? 'Add product' : esc(P.name), isNew ? 'Fill in the name, photos and at least one size with a price.' : (isLive(P) ? '<span class="badge b-green">On the shop</span>' : '<span class="badge b-grey">Hidden</span>') + ' &nbsp;Last changed ' + A.ago(P.updatedAt),
+    v.innerHTML = A.head(isNew ? 'Add product' : esc(P.name), isNew ? 'Fill in the name, photos and sizes with prices. Without a price it shows as “Coming soon”.' : (isLive(P) ? '<span class="badge b-green">On the shop</span>' : '<span class="badge b-grey">Hidden</span>') + ' &nbsp;Last changed ' + A.ago(P.updatedAt),
       isNew ? '' : '<a class="btn" href="' + esc(productLink(P)) + '" target="_blank" rel="noopener">' + icon('ext') + 'View on shop</a><button class="btn" type="button" id="pDup">' + icon('copy') + 'Duplicate</button>', ['#/products', 'Products']) +
       '<form class="split" id="pf" onsubmit="return false" novalidate><div>' +
       '<div class="card"><div class="card-b form">' + field('name', 'Name', { full: true, max: 200, ph: 'Karunguruvai Rice' }) + field('tagline', 'One-line description', { full: true, max: 200, ph: 'Shown under the name on the product page', hint: 'Keep it to one short sentence.' }) +
@@ -515,7 +515,7 @@
       '<div class="card"><div class="card-h"><h2>Photos</h2><span class="sp"></span><button class="btn sm" type="button" id="imLib">' + icon('image') + 'From photo library</button><button class="btn sm" type="button" id="imUrl">Add by link</button></div><div class="card-b"><div class="photos" id="imGrid"></div><p class="hint" style="margin-top:10px">The first photo is used on product cards. Drag photos to change the order. Square photos with the pack in the centre look best; large photos are shrunk before upload.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Sizes, prices and stock</h2><span class="sp"></span><span class="small muted" id="presetHint"></span></div><div class="card-b" style="overflow-x:auto"><table class="sizes"><thead><tr><th>Size</th><th>Price ₹</th><th>MRP ₹</th><th></th><th>In stock</th><th>Code</th><th>On sale</th><th></th></tr></thead><tbody id="zRows"></tbody></table>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn sm" type="button" id="zAdd">' + icon('plus') + 'Add size</button><span id="zPresets" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>' +
-      '<p class="hint" style="margin-top:10px">Leave “In stock” empty for sizes you do not count. With a number, the shop stops selling that size at 0 and orders take stock off by themselves. The code is made for you if left empty; orders use it to match the size.</p></div></div>' +
+      '<p class="hint" style="margin-top:10px">Leave “In stock” empty for sizes you do not count. With a number, the shop stops selling that size at 0 and orders take stock off by themselves. The code is made for you if left empty; orders use it to match the size. With no size and price, the shop shows the product as “Coming soon”.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Product page</h2><span class="sp"></span><span class="small muted" id="dSrc"></span></div><div class="card-b form">' +
         '<div class="field full"><label>Highlights <span class="count-hint">2 to 4 short facts, shown under the price</span></label><div id="hlRows" class="hl-rows"></div><button class="btn sm" type="button" id="hlAdd" style="margin-top:8px">' + icon('plus') + 'Add highlight</button></div>' +
         field('d_stepsTitle', 'Steps heading', { max: 60, ph: 'How to cook' }) + field('shelfLife', 'Best before', { max: 80, ph: '6 months from packing', hint: 'Leave empty to say “printed on the pack”' }) +
@@ -545,7 +545,7 @@
     const zBody = $('#zRows');
     const zRow = z => { z = z || {}; const off = z.mrp && z.price && Number(z.mrp) > Number(z.price) ? Math.round((1 - z.price / z.mrp) * 100) + '% off' : ''; return '<tr><td><input class="in" data-z="label" placeholder="500 g" maxlength="30" value="' + esc(z.label || '') + '" aria-label="Size"/></td><td><input class="in" data-z="price" type="number" min="1" style="width:92px" value="' + esc(z.price ?? '') + '" aria-label="Price"/></td><td><input class="in" data-z="mrp" type="number" min="0" style="width:92px" value="' + esc(z.mrp ?? '') + '" aria-label="MRP"/></td><td class="off">' + off + '</td><td><input class="in" data-z="stock" type="number" min="0" style="width:86px" placeholder="—" value="' + esc(z.stock ?? '') + '" aria-label="In stock"/></td><td><input class="in" data-z="sku" placeholder="auto" maxlength="40" style="width:120px" value="' + esc(z.sku || '') + '" aria-label="Code"/></td><td><label class="switch"><input type="checkbox" data-z="active" ' + (z.active === false ? '' : 'checked') + ' aria-label="On sale"/><i></i></label></td><td style="white-space:nowrap"><button class="btn xs icon ghost" type="button" data-zm="-1" aria-label="Move up">' + icon('up', 14) + '</button><button class="btn xs icon ghost" type="button" data-zm="1" aria-label="Move down">' + icon('down', 14) + '</button><button class="btn xs icon ghost" type="button" data-zd aria-label="Remove size">' + icon('x', 14) + '</button></td></tr>'; };
     zBody.innerHTML = (P.sizes && P.sizes.length ? P.sizes : [{}]).map(zRow).join('');
-    const PRESETS = { rice: ['500 g', '1 kg', '2 kg', '5 kg'], flour: ['500 g', '1 kg', '2 kg'], flowers: ['50 g', '100 g', '250 g'], beverages: ['200 ml', '500 ml', '1 L'], other: ['100 g', '250 g', '500 g', '1 kg'] };
+    const PRESETS = { rice: ['500 g', '1 kg', '2 kg', '5 kg'], flour: ['500 g', '1 kg', '2 kg'], flowers: ['50 g', '100 g', '250 g'], beverages: ['200 ml', '500 ml', '1 L'], kanji: ['250 g', '500 g', '1 kg'], biscuits: ['100 g', '200 g', '250 g'], other: ['100 g', '250 g', '500 g', '1 kg'] };
     const drawPresets = () => { const have = $$('[data-z=label]', zBody).map(i => i.value.trim().toLowerCase()); const list = (PRESETS[$('#f-category').value] || []).filter(l => !have.includes(l.toLowerCase())); $('#zPresets').innerHTML = list.length ? '<span class="small muted">Quick add:</span>' + list.map(l => '<button class="btn xs" type="button" data-preset="' + esc(l) + '">' + esc(l) + '</button>').join('') : ''; };
     drawPresets();
     zBody.addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const p = Number($('[data-z=price]', tr).value), m = Number($('[data-z=mrp]', tr).value); $('.off', tr).textContent = m > p && p > 0 ? Math.round((1 - p / m) * 100) + '% off' : ''; if (e.target.dataset.z === 'label') drawPresets(); });
@@ -600,7 +600,8 @@
       if (!x.description) { A.toast('Add a description', true); $('#f-description').focus(); return; }
       if (IM.some(i => i.busy)) { A.toast('Wait for the photos to finish uploading', true); return; }
       const sizes = $$('tr', zBody).map(tr => { const o = {}; $$('[data-z]', tr).forEach(i => { o[i.dataset.z] = i.type === 'checkbox' ? i.checked : i.value.trim(); }); return o; }).filter(z => z.label || z.price);
-      if (!sizes.length) { A.toast('Add at least one size with a price', true); return; }
+      // a product that never had a price may stay "Coming soon"; one that is on sale needs a size
+      if (!sizes.length && !(isNew || !(P.sizes || []).length)) { A.toast('Add at least one size with a price', true); return; }
       const bad = sizes.find(z => !z.label || !(Number(z.price) >= 1)); if (bad) { A.toast((bad.label || 'A size') + ': give it a name and a price', true); return; }
       const lower = sizes.find(z => z.mrp && Number(z.mrp) < Number(z.price)); if (lower) { A.toast(lower.label + ': the MRP cannot be lower than the price', true); return; }
       const unitOf = l => /ml|\bl\b|litre/i.test(l) ? 'ml' : /pc|piece/i.test(l) ? 'piece' : 'g';

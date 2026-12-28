@@ -3,7 +3,8 @@
  *   1. the copy saved in this browser last time (instant)
  *   2. data/catalog.json published with the site (instant, works if the server is asleep or down)
  *   3. the live server (GET /api/products) — what the admin edits; replaces the above when it answers
- * Only products that have pack sizes are taken from the server, so nothing changes until the catalogue is migrated.
+ * Products with pack sizes are for sale. A product with no size and no price yet has soon = true: pages show it as
+ * "Coming soon", and it goes on sale by itself once the admin adds a size with a price.
  * The server re-checks every price when an order is placed, so a stale copy can never undercharge.
  *
  * Use:  NanseiCatalog.get(1)            -> product or null   (storefront number or database id)
@@ -11,10 +12,10 @@
  */
 (function () {
   if (window.NanseiCatalog) return;
-  var CACHE_KEY = 'ns_catalog_v3';
+  var CACHE_KEY = 'ns_catalog_v4';
   var local = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0 || location.protocol === 'file:';
   var API = window.API_BASE || (local ? 'http://localhost:5000/api' : '/api');
-  var CATEGORY = { rice: 'Rice Varieties', flowers: 'Dried Flowers', beverages: 'Beverages', flour: 'Flour Varieties', other: 'Other Products' };
+  var CATEGORY = { rice: 'Rice Varieties', flowers: 'Dried Flowers', beverages: 'Beverages', flour: 'Flour Varieties', kanji: 'Kanji Mixes', biscuits: 'Biscuits', other: 'Other Products' };
   var listeners = [];
   /* photos uploaded in the admin are served by the backend: /api/media/<id> */
   var ORIGIN = /^https?:\/\//i.test(API) ? API.replace(/\/api\/?$/, '') : '';
@@ -26,7 +27,7 @@
       id: p.legacyId, legacyId: p.legacyId, dbId: null, name: p.name, category: p.category,
       image: (p.images || [])[0] || '', images: p.images || [], description: p.description || '',
       sizes: (p.sizes || []).map(function (z) { return { sku: z.sku, label: z.label, amount: z.amount, unit: z.unit, price: z.price, mrp: z.mrp, stock: z.stock == null ? null : z.stock, active: z.active !== false }; }),
-      active: true, section: p.section || '', badge: p.badge || '',
+      active: true, soon: !!p.soon, section: p.section || '', badge: p.badge || '', tagline: p.tagline || '', details: p.details || null,
     };
   }
   function fromApi(p) {
@@ -37,12 +38,16 @@
       sizes: (p.sizes || []).filter(function (z) { return z.active !== false; }).map(function (z) {
         return { sku: z.sku, label: z.label, amount: z.amount, unit: z.unit, price: z.price, mrp: z.mrp, stock: z.stock == null ? null : z.stock, active: true };
       }),
-      active: p.isActive !== false, section: p.section || '', badge: p.badge || '', featured: !!p.isFeatured,
+      active: p.isActive !== false, soon: isSoon(p), section: p.section || '', badge: p.badge || '', featured: !!p.isFeatured,
       rating: Number(p.numReviews || 0) > 0 ? Number(p.rating || 0) : 0, reviews: p.numReviews || 0,
       tagline: p.tagline || '', details: p.details || null, shelfLife: p.shelfLife || '',
     };
   }
+  /* no pack size and no price yet */
+  function isSoon(p) { return !(p.sizes && p.sizes.length) && !(Number(p.price) > 0); }
   function publish(list, source) {
+    // what can be bought comes first; "coming soon" products follow
+    list = list.filter(function (p) { return !p.soon; }).concat(list.filter(function (p) { return p.soon; }));
     state.products = list; state.source = source;
     listeners.forEach(function (fn) { try { fn(api); } catch (e) { console.warn('catalog listener', e); } });
   }
@@ -55,6 +60,11 @@
     });
     return out.filter(function (p) { return p.active; });
   }
+
+  /* pages use both the short key and the full category name */
+  function isRice(p) { return p.category === 'rice' || p.category === CATEGORY.rice; }
+  function isKanji(p) { return p.category === 'kanji' || p.category === CATEGORY.kanji; }
+  function riceKey(p) { return String((p && p.name) || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\b(kanji|mix|rice)\b/g, '').replace(/[^a-z]/g, ''); }
 
   var api = window.NanseiCatalog = {
     get products() { return state.products; },
@@ -74,6 +84,15 @@
       return p.sizes.find(function (z) { return String(z.sku).toUpperCase() === k || String(z.label).toUpperCase().replace(/\s+/g, '') === k; }) || null;
     },
     media: media,
+    /** "Mani Samba Kanji Mix" belongs to "Mani Samba Rice": matched by name, so mixes added in the admin pair up too */
+    kanjiOf: function (rice) { return state.products.find(function (p) { return isKanji(p) && riceKey(p) === riceKey(rice); }) || null; },
+    riceOf: function (mix) { return state.products.find(function (p) { return isRice(p) && riceKey(p) === riceKey(mix); }) || null; },
+    /** the Rice listing: each rice followed by its own kanji mix, then the rices that are coming soon */
+    riceShelf: function (list) {
+      var rices = list.filter(isRice), out = [], used = [];
+      rices.forEach(function (r) { out.push(r); list.forEach(function (k) { if (isKanji(k) && riceKey(k) === riceKey(r)) { out.push(k); used.push(k); } }); });
+      return out.concat(list.filter(function (k) { return isKanji(k) && used.indexOf(k) < 0; }));
+    },
     onUpdate: function (fn) { listeners.push(fn); if (state.products.length || state.source === 'live') fn(api); },
     ready: null,
   };
@@ -81,7 +100,7 @@
   try { var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (Array.isArray(cached)) state.products = cached, state.source = 'saved'; } catch (e) { /* ignore */ }
 
   var snapshot = fetch('data/catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; })
-    .then(function (list) { return (list || []).filter(function (p) { return p.active !== false && p.sizes && p.sizes.length; }).map(fromSnapshot); }).catch(function () { return []; });
+    .then(function (list) { return (list || []).filter(function (p) { return p.active !== false && ((p.sizes && p.sizes.length) || p.soon); }).map(fromSnapshot); }).catch(function () { return []; });
 
   api.ready = snapshot.then(function (snap) {
     if (state.source !== 'saved' && snap.length) publish(snap, 'snapshot');
@@ -95,7 +114,7 @@
       var rows = d.products.slice();
       for (var page = 2; page <= d.pages; page++) rows.push(...(await readPage(page)).products);
       var managed = d.catalogManaged || rows.some(function (p) { return p.legacyId != null; });
-      var live = rows.filter(function (p) { return p.isActive !== false && p.sizes && p.sizes.some(function (z) { return z.active !== false; }); }).map(fromApi);
+      var live = rows.filter(function (p) { return p.isActive !== false && (isSoon(p) || (p.sizes && p.sizes.some(function (z) { return z.active !== false; }))); }).map(fromApi);
       var list = managed ? live : merge(snap, live);
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
       publish(list, 'live');

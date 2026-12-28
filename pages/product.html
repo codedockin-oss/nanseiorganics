@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <script>/* ImageKit photos: ask for a copy about twice the size it is shown at, instead of the full upload */window.ikThumb=function(u,w){if(!u||u.indexOf('ik.imagekit.io')<0||/[?&]tr=/.test(u))return u||'';return u+(u.indexOf('?')<0?'?':'&')+'tr=w-'+w;};</script>
+  <script>/* ImageKit photos: ask for a copy about twice the size it is shown at, instead of the full upload */window.ikThumb=function(u,w){if(w<=600&&/(^|\/)images\/products\/[\w-]+\.webp$/.test(u||''))return u.replace(/(-(600|2000))?\.webp$/,'-600.webp');if(!u||u.indexOf('ik.imagekit.io')<0||/[?&]tr=/.test(u))return u||'';return u+(u.indexOf('?')<0?'?':'&')+'tr=w-'+w;};</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nansei Organics</title>
   <meta name="description" content="Sizes, prices, cooking notes and reviews for Nansai Organics farm produce." />
@@ -1984,27 +1984,14 @@
 
       .main-img-zone {
         max-width: 100% !important;
-        aspect-ratio: unset !important;
-        height: min(72vw, 340px) !important;
+        aspect-ratio: 1 !important;
+        height: auto !important;
         border-radius: 18px !important;
       }
 
       .main-product-img {
         height: 100%;
         object-fit: cover;
-      }
-
-      #thumbsRow {
-        max-width: 100% !important;
-        margin-top: .6rem !important;
-        justify-content: flex-start !important;
-        gap: 8px !important;
-      }
-
-      #thumbsRow button {
-        width: 52px !important;
-        height: 52px !important;
-        border-radius: 10px !important;
       }
 
       /* -- INFO COLUMN -- */
@@ -3819,14 +3806,13 @@
     .pd-facts{position:static}
   }
 </style>
-<link rel="stylesheet" href="css/nansei.css?v=20261117-mobile-touch"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
 <style id="om-pdp">
 /* Organic Mandya-style product page, Nansei colours */
 body{background:#fff!important}
 #galleryCol .main-img-zone{background:#fff!important;border-radius:22px!important;border:1px solid #e5e7eb}
 /* product photos are finished square artwork: fill the square edge to edge */
 #galleryCol .main-product-img{object-fit:cover!important;padding:0!important;width:100%!important;height:100%!important}
-#thumbsRow button,#thumbsRow img{border-radius:12px!important}
 #infoCol{gap:18px!important;padding-top:28px!important}
 #pCategory{font-size:.74rem!important;letter-spacing:.14em!important;color:#6b7a6f!important;font-weight:700!important}
 #pTitle{font-size:clamp(1.7rem,3vw,2.3rem)!important;font-weight:700!important;line-height:1.15!important;color:#0f2218!important}
@@ -3859,6 +3845,23 @@ body{background:#fff!important}
   #pTitle{font-size:1.6rem!important}
   #variantBtns .var-btn{min-width:84px;padding:9px 12px!important}
 }
+
+.pd-soon{display:none;padding:18px 20px;border:1px solid rgba(201,168,76,.45);border-radius:16px;background:#fbf8f1}
+.pd-soon b{display:block;font-size:1.15rem;color:#0f2218}
+.pd-soon p{margin:4px 0 14px;color:#3d5a45;font-size:.95rem;line-height:1.5}
+.pd-soon a{display:flex;align-items:center;justify-content:center;height:50px;border-radius:12px;background:#0f2218;color:#fff;font-weight:700;text-decoration:none;transition:background .2s}
+.pd-soon a:hover{background:#2d5a3d}
+.pd-is-soon .pd-soon{display:block}
+.pd-is-soon #infoCol .info-2,.pd-is-soon #infoCol .info-3,.pd-is-soon #infoCol .info-4,.pd-is-soon #mobBar,.pd-is-soon .pd-pin,.pd-is-soon .pd-ask,.pd-is-soon #imgBadges{display:none!important}
+.pd-pair{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:1px solid rgba(15,34,24,.12);border-radius:16px;color:#0f2218;text-decoration:none;transition:border-color .2s,background .2s}
+.pd-pair[hidden]{display:none}
+.pd-pair:hover{border-color:#0f2218;background:#fbfaf6}
+.pd-pair img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
+.pd-pair span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pd-pair small{font-size:.76rem;font-weight:700;color:#8a6a1d}
+.pd-pair b{font-size:1rem;line-height:1.25}
+.pd-pair i{font-style:normal;font-size:.86rem;color:#5b6a5f}
+.pd-pair em{font-style:normal;font-size:1.1rem}
 </style>
 <style>
 .pd-verse{margin:18px 0 6px;padding:16px 18px;border-left:3px solid #c9a84c;background:#fbf7ec;border-radius:0 12px 12px 0}
@@ -3877,20 +3880,11 @@ body{background:#fff!important}
     style="background:var(--forest-deep);color:var(--cream);border-color:rgba(201,168,76,.25)">
   </div>
 
-  <!-- ---- LIGHTBOX ---- -->
-  <div id="lightbox" class="fixed inset-0 z-[999] flex items-center justify-center
-            opacity-0 pointer-events-none" style="background:rgba(10,16,11,.94)" onclick="closeLightbox()">
-    <button aria-label="Close photo" onclick="closeLightbox()" class="absolute top-5 right-6 text-3xl leading-none transition"
-      style="color:rgba(247,243,236,.7)" onmouseover="this.style.color='#e8c97a'"
-      onmouseout="this.style.color='rgba(247,243,236,.7)'">&times;</button>
-    <img id="lightboxImg" src="" alt="" class="max-w-[90vw] max-h-[90vh] rounded-2xl object-contain shadow-2xl"
-      onclick="event.stopPropagation()" />
-  </div>
-
   <!-- ---- NAVBAR ---- -->
-  <script src="js/catalog.js?v=20261215a"></script>
+  <script src="js/catalog.js?v=20261228a"></script>
+  <script src="js/photo-zoom.js?v=20261228a"></script>
   <script src="js/product-copy.js?v=20261209"></script>
-<script src="js/site-shell.js?v=20261220d" data-part="header"></script>
+<script src="js/site-shell.js?v=20261228a" data-part="header"></script>
 
   <!-- ---- BREADCRUMB ---- -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-1.5 text-xs flex-wrap"
@@ -3945,7 +3939,7 @@ body{background:#fff!important}
             </button>
           </div>
           <div class="main-img-zone relative overflow-hidden bg-forest-50"
-            style="aspect-ratio:1;background:#e8f5e9;border-radius:0;" onclick="openLightbox()">
+            style="aspect-ratio:1;background:#e8f5e9;border-radius:0;" id="mainZone">
 
             <!-- Category badge top-left -->
             <div class="absolute top-2.5 left-2.5 z-10" id="catBadge"></div>
@@ -3957,21 +3951,11 @@ body{background:#fff!important}
 
             <img id="mainImg" src="" alt="Product" class="main-product-img w-full h-full object-cover" />
 
-            <!-- Zoom hint -->
-            <div
-              class="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow pointer-events-none"
-              style="background:rgba(255,255,255,.82);backdrop-filter:blur(4px)">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-                <path d="M11 8v6M8 11h6" />
-              </svg>
-            </div>
           </div>
         </div><!-- /outer wrapper -->
 
         <!-- Thumbnails row -->
-        <div class="flex gap-2 mt-3 overflow-x-auto pb-1 px-4" id="thumbsRow"></div>
+        <div id="thumbsRow"></div>
       </div>
 
       <!-- -- RIGHT: INFO -- -->
@@ -4055,6 +4039,15 @@ body{background:#fff!important}
             Buy Now
           </button>
         </div>
+
+        <!-- shown instead of the price and buy buttons while a product has no price yet -->
+        <div class="pd-soon" id="pdSoon">
+          <b>Coming soon</b>
+          <p>This one is not on sale yet. Message us on WhatsApp and we will tell you when it is.</p>
+          <a id="pdSoonAsk" href="https://wa.me/919362794206" target="_blank" rel="noopener">Ask us on WhatsApp</a>
+        </div>
+
+        <a class="pd-pair" id="pdPair" hidden></a>
 
         <!-- Delivery and returns (numbers come from the admin's store settings) -->
         <div class="pd-ship" id="pdShip">
@@ -4303,7 +4296,7 @@ body{background:#fff!important}
       /* --- TOAST -------------------------------------------- */
       function nsShowToast(msg) {
         const t = document.getElementById('nsToast');
-        t.textContent = msg;
+        t.textContent = String(msg).replace(/\[\[icon:[^\]]*\]\]\s*/g, '');
         t.style.opacity = '1';
         t.style.transform = 'translateX(-50%) translateY(0)';
         clearTimeout(t._timer);
@@ -5034,7 +5027,7 @@ body{background:#fff!important}
   <!-- ---------------------------------------
      FOOTER
 --------------------------------------- -->
-  <script src="js/site-shell.js?v=20261220d" data-part="footer"></script>
+  <script src="js/site-shell.js?v=20261228a" data-part="footer"></script>
 
 
   <!-- ---------------- JS ---------------- -->
@@ -5042,8 +5035,8 @@ body{background:#fff!important}
     const products = [
       {
         id: 1, name: "Karunguruvai Rice", category: "Rice Varieties", price: 180, oldPrice: 220, rating: 0, reviews: 0, sold: 312, badge: "hot",
-        image: "images/Rice%20category/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice.png",
-        thumbs: ["images/Rice%20category/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice%20benefits.png", "images/Rice%20category/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice%20nutrition%20benefits.png"],
+        image: "images/products/karunguruvai-rice.webp",
+        thumbs: [],
         variants: ["500g", "1kg", "2kg", "5kg"],
         metaTitle: "Karunguruvai Rice – Benefits, Nutrition, Price & Traditional Uses",
         metaDesc: "",
@@ -5248,8 +5241,8 @@ body{background:#fff!important}
 
       {
         id: 6, name: "Iluppai Poo Samba Rice", category: "Rice Varieties", price: 195, oldPrice: 240, rating: 0, reviews: 0, sold: 158, badge: "new",
-        image: "images/Rice%20category/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice.png",
-        thumbs: ["images/Rice%20category/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20benefits.png", "images/Rice%20category/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20nutrition%20benefits.png"],
+        image: "images/products/iluppai-poo-samba-rice.webp",
+        thumbs: [],
         variants: ["500g", "1kg", "2kg"],
         tagline: "",
         desc: "",
@@ -5292,8 +5285,8 @@ body{background:#fff!important}
 
       {
         id: 7, name: "Vellai Kavuni (White Kavuni Rice)", category: "Rice Varieties", price: 190, oldPrice: 235, rating: 0, reviews: 0, sold: 196, badge: "new",
-        image: "images/Rice%20category/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice.png",
-        thumbs: ["images/Rice%20category/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20benefits.png", "images/Rice%20category/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20nutrition%20benefits.png"],
+        image: "images/products/vellai-kavuni-rice.webp",
+        thumbs: [],
         variants: ["500g", "1kg", "2kg"],
         tagline: "",
         desc: "",
@@ -5336,8 +5329,8 @@ body{background:#fff!important}
 
       {
         id: 8, name: "Paneer Rose (Fragrant Rose)", category: "Dried Flowers", price: 150, oldPrice: 190, rating: 0, reviews: 0, sold: 432, badge: "hot",
-        image: "https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose.png",
-        thumbs: ["https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose%20Properties.png?updatedAt=1780666108696"],
+        image: "images/products/paneer-rose.webp",
+        thumbs: [],
         variants: ["50", "100", "200", "500"],
         tagline: "",
         desc: "",
@@ -5424,7 +5417,7 @@ body{background:#fff!important}
 
       {
         id: 10, name: "Aavaram Flower", category: "Dried Flowers", price: 110, oldPrice: 145, rating: 0, reviews: 0, sold: 187, badge: "new",
-        image: "https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose.png",
+        image: "images/products/paneer-rose.webp",
         thumbs: [],
         variants: ["50", "100", "200"],
         tagline: "",
@@ -5468,8 +5461,8 @@ body{background:#fff!important}
 
       {
         id: 11, name: "Butterfly Pea Flower", category: "Dried Flowers", price: 180, oldPrice: 220, rating: 0, reviews: 0, sold: 281, badge: "hot",
-        image: "https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png",
-        thumbs: ["https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20BENEFITS.png?updatedAt=1780666108858", "https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20Properties.png?updatedAt=1780666106213"],
+        image: "images/products/butterfly-pea-lemon.webp",
+        thumbs: ["images/products/butterfly-pea-blue.webp"],
         variants: ["25", "50", "100", "200"],
         tagline: "",
         desc: "",
@@ -5556,7 +5549,7 @@ body{background:#fff!important}
 
       {
         id: 13, name: "Hibiscus Sherbet", category: "Beverages", price: 130, oldPrice: 165, rating: 0, reviews: 0, sold: 304, badge: "sale",
-        image: "https://ik.imagekit.io/bq9dscs4g/agro%20store/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png",
+        image: "images/products/butterfly-pea-lemon.webp",
         thumbs: [],
         variants: ["200ml", "500ml", "1000ml"],
         tagline: "",
@@ -5688,7 +5681,7 @@ body{background:#fff!important}
 
       {
         id: 16, name: "Country Fig Powder", category: "Other Products", price: 200, oldPrice: 250, rating: 0, reviews: 0, sold: 129, badge: "new",
-        image: "https://ik.imagekit.io/bq9dscs4g/agro%20store/Power%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png",
+        image: "images/products/country-fig-powder.webp",
         thumbs: [],
         variants: ["100g", "250g", "500g"],
         tagline: "",
@@ -5746,36 +5739,38 @@ body{background:#fff!important}
     }
 
     const LOCAL_PRODUCT_MEDIA = {
-      "karunguruvai rice": ["images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice.png","images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice%20benefits.png","images/product%20images/Rice%20category/Karunguruvai%20Rice/Karunguruvai%20Rice%20nutrition%20benefits.png"],
+      "karunguruvai rice": ["images/products/karunguruvai-rice.webp"],
       "karuppu kavuni (black kavuni rice)": ["images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice.png","images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice%20benefits.png","images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice%20nutrition%20benefits.png"],
       "karuppu kavuni rice": ["images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice.png","images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice%20benefits.png","images/product%20images/Rice%20category/Karuppu%20Kavuni%20Rice/Karuppu%20Kavuni%20Rice%20nutrition%20benefits.png"],
       "arubatham kuruvai rice": ["images/product%20images/Rice%20category/Arubatham%20Kuruvai%20Rice/Arubatham%20Kuruvai%20Rice.png","images/product%20images/Rice%20category/Arubatham%20Kuruvai%20Rice/Arubatham%20Kuruvai%20Rice%20benefits.png","images/product%20images/Rice%20category/Arubatham%20Kuruvai%20Rice/Arubatham%20Kuruvai%20Rice%20Nutrition.png"],
       "poongar rice": ["images/product%20images/Rice%20category/Poongar%20Rice/Poongar%20Rice.png","images/product%20images/Rice%20category/Poongar%20Rice/Poongar%20Rice%20benefits.png","images/product%20images/Rice%20category/Poongar%20Rice/Poongar%20Rice%20nutrition%20benefits.png"],
       "mappillai samba (mani samba) rice": ["images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE.png","images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE%20BENEFITS.png","images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE%20NUTRITION.png"],
       "mappillai samba rice": ["images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE.png","images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE%20BENEFITS.png","images/product%20images/Rice%20category/MAPPILLAI%20SAMBA%20RICE/MAPPILLAI%20SAMBA%20RICE%20NUTRITION.png"],
-      "iluppai poo samba rice": ["images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice.png","images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20benefits.png","images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20nutrition%20benefits.png"],
-      "iluppai poo samba white rice": ["images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice.png","images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20benefits.png","images/product%20images/Rice%20category/Iluppai%20Poo%20Samba%20White%20Rice/Iluppai%20Poo%20Samba%20White%20Rice%20nutrition%20benefits.png"],
-      "vellai kavuni (white kavuni rice)": ["images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20benefits.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20nutrition%20benefits.png"],
-      "white kavuni rice": ["images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20benefits.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20nutrition%20benefits.png"],
-      "vellai kavuni rice": ["images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20benefits.png","images/product%20images/Rice%20category/White%20Kavuni%20Rice/White%20Kavuni%20Rice%20nutrition%20benefits.png"],
-      "paneer rose (fragrant rose)": ["images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose.png","images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose%20Properties.png","images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose%20BENEFITS.png"],
-      "paneer rose": ["images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose.png","images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose%20Properties.png","images/product%20images/Flower%20category/DRIED%20Panner%20Rose/DRIED%20Panneer%20Rose%20BENEFITS.png"],
+      "iluppai poo samba rice": ["images/products/iluppai-poo-samba-rice.webp"],
+      "iluppai poo samba white rice": ["images/products/iluppai-poo-samba-rice.webp"],
+      "vellai kavuni (white kavuni rice)": ["images/products/vellai-kavuni-rice.webp"],
+      "white kavuni rice": ["images/products/vellai-kavuni-rice.webp"],
+      "vellai kavuni rice": ["images/products/vellai-kavuni-rice.webp"],
+      "paneer rose (fragrant rose)": ["images/products/paneer-rose.webp"],
+      "paneer rose": ["images/products/paneer-rose.webp"],
       "hibiscus flower": ["images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS.png","images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS%20PROPERTIES.png","images/product%20images/Flower%20category/DRIED%20HIBISCUS/DRIED%20HIBISCUS%20BENEFITS.png"],
-      "aavaram flower": ["images/product%20images/Flower%20category/Dried%20Avarampoo/DRIED%20Avarampoo.png","images/product%20images/Flower%20category/Dried%20Avarampoo/DRIED%20Avarampoo%20PROPERTIES.png","images/product%20images/Flower%20category/Dried%20Avarampoo/DRIED%20Avarampoo%20BENEFITS.png"],
-      "butterfly pea flower (sangu poo)": ["images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20Properties.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20BENEFITS.png"],
-      "butterfly pea flower": ["images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20Properties.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20BENEFITS.png"],
-      "sangupoo": ["images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20Properties.png","images/product%20images/Flower%20category/DRIED%20SANGUPOO/Dried%20SANGUPOO%20BENEFITS.png"],
+      "aavaram flower": ["images/products/aavaram-flower.webp"],
+      "butterfly pea flower (sangu poo)": ["images/products/butterfly-pea-lemon.webp","images/products/butterfly-pea-blue.webp"],
+      "butterfly pea flower": ["images/products/butterfly-pea-lemon.webp","images/products/butterfly-pea-blue.webp"],
+      "sangupoo": ["images/products/butterfly-pea-lemon.webp","images/products/butterfly-pea-blue.webp"],
       "black urad dal health mix powder": ["images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder.png","images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder%20PROPERTIES.png","images/product%20images/Powder%20category/black%20urad%20dal%20health%20mix%20powder/black%20urad%20dal%20health%20mix%20powder%20BENEFITS.png"],
-      "country fig powder": ["images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png","images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER%20PROPERTIES.png","images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER%20BENEFITS.png"],
-      "natural fig powder": ["images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER.png","images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER%20PROPERTIES.png","images/product%20images/Powder%20category/NATURAL%20FIG%20POWDER/NATURAL%20FIG%20POWDER%20BENEFITS.png"]
+      "country fig powder": ["images/products/country-fig-powder.webp"],
+      "natural fig powder": ["images/products/country-fig-powder.webp"]
     };
+    const OWN_FIRST = { 12: 'images/products/rose-milk.webp', 13: 'images/products/hibiscus-sherbet.webp' };
     products.forEach(function (p) {
       const media = LOCAL_PRODUCT_MEDIA[String(p.name || '').trim().toLowerCase()];
       if (media) { p.image = media[0]; p.thumbs = media.slice(1); }
+      if (OWN_FIRST[p.id]) p.image = OWN_FIRST[p.id];
     });
 
     /* --- STATE --- */
-    let currentProduct = null;
+    let currentProduct = null, gallery = null;
     let currentQtyVal = null;
     let itemQty = 1;
 
@@ -5795,14 +5790,14 @@ body{background:#fff!important}
       const cp = C.get(p.legacyId != null ? p.legacyId : p.id) || C.get(p.id);
       if (!cp) return false;
       const zs = (cp.sizes || []).filter(z => z.active !== false);
-      if (!zs.length) return false;
-      const before = JSON.stringify([p.sizes, p.image, p.thumbs, p.name]);
-      p.sizes = zs;
-      const z = defaultPack(p);
+      if (!zs.length && !cp.soon) return false;
+      const before = JSON.stringify([p.sizes, p.image, p.thumbs, p.name, p.soon]);
+      p.sizes = zs; p.soon = !!cp.soon;
+      const z = p.soon ? { price: 0 } : defaultPack(p);
       p.price = z.price; p.oldPrice = z.mrp || z.price;
       if (cp.name) p.name = cp.name;
-      if (C.source === 'live' && cp.images && cp.images.length) { p.image = cp.images[0]; p.thumbs = cp.images.slice(1); }
-      return before !== JSON.stringify([p.sizes, p.image, p.thumbs, p.name]);
+      if (cp.images && cp.images.length) { p.image = cp.images[0]; p.thumbs = cp.images.slice(1); }
+      return before !== JSON.stringify([p.sizes, p.image, p.thumbs, p.name, p.soon]);
     }
     function renderPacks(p) {
       const vb = document.getElementById('variantBtns');
@@ -5847,6 +5842,7 @@ body{background:#fff!important}
     }
 
     /* --- LOAD --- */
+    const CAT_LABEL = { rice: 'Rice Varieties', kanji: 'Kanji Mixes', biscuits: 'Biscuits', flowers: 'Dried Flowers', beverages: 'Beverages', flour: 'Flour Varieties', other: 'Other Products' };
     function mapApiProduct(p) {
       const localMedia = LOCAL_PRODUCT_MEDIA[String(p.name || '').trim().toLowerCase()];
       const apiImages = (p.images || []).map(img => img && (img.url || img)).filter(Boolean);
@@ -5855,9 +5851,10 @@ body{background:#fff!important}
         id: p._id,
         legacyId: p.legacyId != null ? p.legacyId : null,
         name: p.name,
-        category: p.category || 'Other Products',
+        category: CAT_LABEL[p.category] || p.category || 'Other Products',
         price: p.price || 0,
         oldPrice: p.oldPrice || p.price || 0,
+        soon: !(p.sizes || []).length && !(Number(p.price) > 0),
         rating: Number(p.numReviews || 0) > 0 ? Number(p.rating || 0) : 0,
         reviews: p.numReviews || 0,
         sold: p.sold || 0,
@@ -5895,8 +5892,8 @@ body{background:#fff!important}
         const cp = NanseiCatalog.get(id);
         if (cp) {
           const z = NanseiCatalog.defaultSize(cp) || {};
-          currentProduct = { id: Number(id), legacyId: Number(id), name: cp.name, category: cp.category, price: z.price || 0, oldPrice: z.mrp || z.price || 0, rating: 0, reviews: 0, sold: 0, badge: 'new',
-            image: cp.image || 'images/photo-coming-soon.svg', thumbs: (cp.images || []).slice(1), tagline: '', desc: cp.description || '', specs: {}, nutrition: {}, benefits: [], nutrients: [], howToUse: [], variants: [], sizes: (cp.sizes || []).filter(s => s.active !== false), reviewData: [] };
+          currentProduct = { id: Number(id), legacyId: Number(id), name: cp.name, category: cp.category, price: z.price || 0, oldPrice: z.mrp || z.price || 0, rating: 0, reviews: 0, sold: 0, badge: 'new', soon: !!cp.soon,
+            image: cp.image || 'images/photo-coming-soon.svg', thumbs: (cp.images || []).slice(1), tagline: cp.tagline || '', desc: cp.description || '', specs: {}, nutrition: {}, benefits: [], nutrients: [], howToUse: [], variants: [], sizes: (cp.sizes || []).filter(s => s.active !== false), reviewData: [] };
         }
       }
       if (!isStaticFallback) {
@@ -5928,6 +5925,7 @@ body{background:#fff!important}
         loadProduct._hooked = true;
         NanseiCatalog.onUpdate(C => {
           if (C.source === 'live' && !C.get(id)) { location.replace('collection.html'); return; }
+          try { renderRelated(); renderPair(currentProduct); } catch (e) { }
           const keep = selectedPack(), q = itemQty;
           if (!applyCatalog(C)) return;
           if (keep) currentProduct._keepSku = keep.sku;
@@ -5938,61 +5936,47 @@ body{background:#fff!important}
     }
 
     /* --- RENDER --- */
+    const CAT_SHOWN = { 'Other Products': 'Fig & flower powders' };
+    /* a rice points to the kanji mix made from it, and the mix back to its rice */
+    function renderPair(p) {
+      const el = document.getElementById('pdPair'), C = window.NanseiCatalog;
+      const mix = C && p.category === 'Rice Varieties' && C.kanjiOf(p), rice = C && p.category === 'Kanji Mixes' && C.riceOf(p), o = mix || rice;
+      el.hidden = !o; if (!o) return;
+      el.href = 'product.html?id=' + encodeURIComponent(o.id);
+      const z = o.soon ? null : C.defaultSize(o);
+      el.innerHTML = '<img src="' + pdEsc(PhotoZoom.small(o.image || 'images/photo-coming-soon.svg')) + '" alt="" width="64" height="64" decoding="async"/><span><small>' + (mix ? 'Also as a kanji mix' : 'Made with this rice') + '</small><b>' + pdEsc(o.name) + '</b><i>' + (z ? '\u20b9' + z.price + ' for ' + pdEsc(z.label) : 'Coming soon') + '</i></span><em aria-hidden="true">&rarr;</em>';
+    }
     function render() {
       const p = currentProduct;
-      const disc = Math.round((1 - p.price / p.oldPrice) * 100);
+      const disc = p.soon ? 0 : Math.round((1 - p.price / p.oldPrice) * 100);
+      document.body.classList.toggle('pd-is-soon', !!p.soon);
+      renderPair(p);
 
       document.title = p.name + ' | Nansei Organics';
       document.getElementById('breadcrumbName').textContent = p.name;
 
       // badge colors by category
-      const catColors = { "Rice Varieties": "#65a30d", "Dried Flowers": "#db2777", "Beverages": "#0891b2", "Flour Varieties": "#ca8a04", "Other Products": "#16a34a" };
+      const catColors = { "Rice Varieties": "#65a30d", "Dried Flowers": "#db2777", "Beverages": "#0891b2", "Flour Varieties": "#ca8a04", "Other Products": "#16a34a", "Kanji Mixes": "#8a6a1d", "Biscuits": "#8a6a1d" };
       const catColor = catColors[p.category] || '#4a8c5c';
 
       // Category badge top-right of image
       document.getElementById('catBadge').innerHTML =
         `<span class="text-[9px] font-black px-2 py-0.5 rounded-full text-white"
-           style="background:${catColor}">${p.category}</span>`;
+           style="background:${catColor}">${CAT_SHOWN[p.category] || p.category}</span>`;
 
-      // Main image
-      const mainImg = document.getElementById('mainImg');
-      const lightboxImg = document.getElementById('lightboxImg');
-      [mainImg, lightboxImg].forEach(img => {
-        if (p.image && !/images\.unsplash\.com/i.test(String(p.image))) { img.src = p.image; img.style.visibility = ''; }
-        else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
-      });
+      // Photos: main photo, thumbnails and zoom (js/photo-zoom.js)
+      gallery = gallery || PhotoZoom.mount({ zone: document.getElementById('mainZone'), img: document.getElementById('mainImg'), thumbs: document.getElementById('thumbsRow') });
+      gallery.show([p.image, ...(p.thumbs || [])].filter(u => u && !/images\.unsplash\.com/i.test(String(u))).slice(0, 8), p.name);
       const storyProductImg = document.getElementById('storyProductImg');
       if (storyProductImg) {
         storyProductImg.src = p.image;
         storyProductImg.alt = p.name;
       }
       document.getElementById('discBadge').textContent = disc + '% OFF';
-
-      // Thumbs
-      const thumbsRow = document.getElementById('thumbsRow');
-      thumbsRow.innerHTML = '';
-      const allImgs = [p.image, ...(p.thumbs || [])];
-      allImgs.slice(0, 5).forEach((img, i) => {
-        const btn = document.createElement('button');
-        btn.className = 'thumb-img shrink-0 rounded-lg overflow-hidden border-2 transition-all ' + (i === 0 ? 'active' : '');
-        btn.style.cssText = `width:52px;height:52px;border-color:${i === 0 ? 'var(--forest)' : '#e5e7eb'}`;
-        const thumb = document.createElement('img');
-        thumb.src = img;
-        thumb.alt = p.name + ' · photo ' + (i + 1);
-        thumb.className = 'w-full h-full object-cover';
-        thumb.loading = 'lazy';
-        btn.appendChild(thumb);
-        btn.onclick = () => {
-          document.getElementById('mainImg').src = img;
-          document.getElementById('lightboxImg').src = img;
-          document.querySelectorAll('.thumb-img').forEach(t => { t.classList.remove('active'); t.style.borderColor = '#e5e7eb'; });
-          btn.classList.add('active'); btn.style.borderColor = 'var(--forest)';
-        };
-        thumbsRow.appendChild(btn);
-      });
+      if (p.soon) document.getElementById('discBadge').style.display = 'none';
 
       // Info
-      document.getElementById('pCategory').textContent = p.category;
+      document.getElementById('pCategory').textContent = CAT_SHOWN[p.category] || p.category;
       document.getElementById('pTitle').textContent = p.name;
       document.getElementById('pTagline').textContent = (pdCopy(p) || {}).tagline || p.tagline || '';
 
@@ -6128,7 +6112,7 @@ body{background:#fff!important}
     }
     function pdRefreshPriceExtras() {
       const el = document.getElementById('pUnitEl');
-      if (!el || !currentProduct) return;
+      if (!el || !currentProduct || currentProduct.soon) return;
       const per = pdUnitLine();
       el.textContent = [per, '5% GST is added at checkout'].filter(Boolean).join(' · ');
       const sz = document.getElementById('pdFactSize');
@@ -6163,9 +6147,8 @@ body{background:#fff!important}
       const packer = [lg.businessName || 'Nansei Organics', ct.address || 'Tamil Nadu, India'].filter(Boolean).join(', ');
       const rows = [
         ['Product', c.generic || p.name],
-        ['Pack size', '<span id="pdFactSize"></span>'],
-        ['Price per kg / litre', '<span id="pdFactUnit"></span>'],
-        ['Ingredients', c.ingredients || p.name],
+        ...(p.soon ? [] : [['Pack size', '<span id="pdFactSize"></span>'], ['Price per kg / litre', '<span id="pdFactUnit"></span>']]),
+        ['Ingredients', c.ingredients || (p.soon ? 'Listed when it goes on sale' : p.name)],
         ['Country of origin', 'India'],
         ['Packed by', packer],
         ['FSSAI licence no.', lg.fssai || 'Printed on the pack'],
@@ -6212,6 +6195,8 @@ body{background:#fff!important}
     function pdUpdateAsk() {
       const a = document.getElementById('pdAsk');
       if (!a) return;
+      const soon = document.getElementById('pdSoonAsk'), nm = currentProduct ? currentProduct.name : 'this product';
+      if (soon) soon.href = 'https://wa.me/' + pdAskNumber + '?text=' + encodeURIComponent('Hi Nansei Organics, please tell me when ' + nm + ' is on sale (' + location.href.split('#')[0] + ')');
       const name = (window.currentProduct && window.currentProduct.name) || document.getElementById('pTitle').textContent || 'this product';
       a.href = 'https://wa.me/' + pdAskNumber + '?text=' + encodeURIComponent('Hi Nansei Organics, I have a question about ' + name + ' (' + location.href.split('#')[0] + ')');
     }
@@ -6402,6 +6387,7 @@ body{background:#fff!important}
 
     /* --- ADD TO CART --- */
     function addToCartFn() {
+      if (currentProduct && currentProduct.soon) return;
       const p = currentProduct;
       const cartItem = cartItemFromSelection();
       const label = cartItem.qtyLabel;
@@ -6432,6 +6418,7 @@ body{background:#fff!important}
 
     /* --- BUY NOW --- */
     function buyNow() {
+      if (currentProduct && currentProduct.soon) return;
       // Buy Now adds this item to the cart (keeping anything already in it) and goes to checkout
       const cartItem = cartItemFromSelection();
       const stock = cartItem._stock; delete cartItem._stock;
@@ -6477,16 +6464,6 @@ body{background:#fff!important}
       }
     }
 
-    /* --- LIGHTBOX --- */
-    function openLightbox() {
-      document.getElementById('lightbox').classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-    function closeLightbox() {
-      document.getElementById('lightbox').classList.remove('open');
-      document.body.style.overflow = '';
-    }
-
     /* --- BLOG DATA --- */
     const blogData = {};
 
@@ -6528,48 +6505,62 @@ body{background:#fff!important}
     function relCfg(p) { return REL_QTY_CFG[p.category] || { unit: 'pcs', options: [1, 2, 3, 5] }; }
     function relDefault(cfg) { const one = cfg.unit === 'ml' ? 1000 : 1; return cfg.options.includes(one) ? one : cfg.options[0]; }
     function relPrice(p, v, unit, old) { const b = old ? p.oldPrice : p.price; return unit === 'ml' ? Math.round(b * (v / 1000)) : Math.round(b * v); }
+    /* products for the related rows: the shared catalogue once it has loaded, so prices and sizes match the shop */
+    function relList() {
+      const C = window.NanseiCatalog;
+      if (!C || !C.products.length) return products;
+      return C.products.map(cp => {
+        const base = products.find(x => String(x.id) === String(cp.id)) || {}, z = C.defaultSize(cp) || { price: 0 };
+        return { id: cp.id, name: cp.name, category: cp.category, image: cp.image || base.image || 'images/photo-coming-soon.svg', badge: base.badge || cp.badge, soon: !!cp.soon, sizes: cp.sizes || [], price: z.price, oldPrice: z.mrp || z.price };
+      });
+    }
+    const relJs = id => typeof id === 'number' ? id : "'" + String(id).replace(/[^\w-]/g, '') + "'";
     function relCardHTML(p) {
-      const d = Math.round((1 - p.price / p.oldPrice) * 100);
+      const d = p.soon ? 0 : Math.round((1 - p.price / p.oldPrice) * 100);
       const wishIds = JSON.parse(localStorage.getItem('wishlist') || '[]');
       const isW = wishIds.includes(p.id) || wishIds.includes(String(p.id));
       const cfg = relCfg(p), q = relDefault(cfg);
-      const price = relPrice(p, q, cfg.unit), old = relPrice(p, q, cfg.unit, true);
-      const opts = cfg.options.map(v => `<option value="${v}"${v === q ? ' selected' : ''}>${relFmtQty(v, cfg.unit)}</option>`).join('');
+      let price = relPrice(p, q, cfg.unit), old = relPrice(p, q, cfg.unit, true);
+      let opts = cfg.options.map(v => `<option value="${v}"${v === q ? ' selected' : ''}>${relFmtQty(v, cfg.unit)}</option>`).join('');
+      if (packMode(p)) {
+        const dz = defaultPack(p); price = dz.price; old = dz.mrp || 0;
+        opts = p.sizes.map((z, i) => `<option value="${i}"${z === dz ? ' selected' : ''}${z.stock === 0 ? ' disabled' : ''}>${pdEsc(z.label)}${z.stock === 0 ? ' (sold out)' : ''}</option>`).join('');
+      }
       return `
-    <div class="rel-card om-card" onclick="if(!event.defaultPrevented)goToProduct(${p.id})">
+    <div class="rel-card om-card" onclick="if(!event.defaultPrevented)goToProduct(${relJs(p.id)})">
       <a class="om-img prod-img-wrap" href="product.html?id=${p.id}" onclick="event.stopPropagation()">
-        ${p.badge === 'new' ? '<span class="om-tag om-new">New</span>' : (d > 0 ? `<span class="om-tag">${d}% off</span>` : '')}
+        ${p.soon ? '<span class="om-tag om-soon">Coming soon</span>' : p.badge === 'new' ? '<span class="om-tag om-new">New</span>' : (d > 0 ? `<span class="om-tag">${d}% off</span>` : '')}
         ${p.image&&!/images\.unsplash\.com/i.test(String(p.image))?`<img class="prod-img" src="${ikThumb(p.image,400)}" alt="${p.name}" loading="lazy" width="400" height="400"/>`:''}
       </a>
-      <button type="button" id="relwish-${p.id}" class="om-wish rel-wish-btn ${isW ? 'liked' : ''}" aria-label="Save ${p.name} to wishlist" onclick="event.stopPropagation();relToggleWish(${p.id},this)">
+      <button type="button" id="relwish-${p.id}" class="om-wish rel-wish-btn ${isW ? 'liked' : ''}" aria-label="Save ${p.name} to wishlist" onclick="event.stopPropagation();relToggleWish(${relJs(p.id)},this)">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="${isW ? '#ef4444' : 'none'}" stroke="${isW ? '#ef4444' : '#0f2218'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 5.8-8.5 11.3-8.5 11.3z"/></svg>
       </button>
       <div class="om-body">
         <a class="om-name" href="product.html?id=${p.id}" onclick="event.stopPropagation()">${p.name}</a>
-        <div class="om-price"><span data-card-price>₹ ${price}.00</span>${old > price ? `<s data-card-old>₹ ${old}.00</s>` : '<s data-card-old></s>'}</div>
+        ${p.soon ? `<p class="om-soon-note">Not on sale yet</p><div class="om-actions"><a class="om-look" href="product.html?id=${p.id}" onclick="event.stopPropagation()">See details</a></div>` : `<div class="om-price"><span data-card-price>₹ ${price}.00</span>${old > price ? `<s data-card-old>₹ ${old}.00</s>` : '<s data-card-old></s>'}</div>
         <div class="om-actions" onclick="event.preventDefault();event.stopPropagation()">
-          <select class="om-size" aria-label="Choose size for ${p.name}" onchange="relSize(${p.id},this)">${opts}</select>
-          <button type="button" class="om-add" onclick="relAdd(${p.id},this)">Add</button>
-        </div>
+          <select class="om-size" aria-label="Choose size for ${p.name}" onchange="relSize(${relJs(p.id)},this)">${opts}</select>
+          <button type="button" class="om-add" onclick="relAdd(${relJs(p.id)},this)">Add</button>
+        </div>`}
       </div>
     </div>`;
     }
     function relSize(id, sel) {
-      const p = products.find(x => x.id === id); if (!p) return;
-      const cfg = relCfg(p), v = parseFloat(sel.value);
+      const p = relList().find(x => String(x.id) === String(id)); if (!p) return;
+      const cfg = relCfg(p), v = parseFloat(sel.value), z = packMode(p) ? p.sizes[v] : null;
       relQtyState[id] = { qty: v, unit: cfg.unit };
-      const card = sel.closest('.om-card'), price = relPrice(p, v, cfg.unit), old = relPrice(p, v, cfg.unit, true);
+      const card = sel.closest('.om-card'), price = z ? z.price : relPrice(p, v, cfg.unit), old = z ? (z.mrp || 0) : relPrice(p, v, cfg.unit, true);
       card.querySelector('[data-card-price]').textContent = '₹ ' + price + '.00';
       card.querySelector('[data-card-old]').textContent = old > price ? '₹ ' + old + '.00' : '';
     }
     function relAdd(id, btn) {
       relSize(id, btn.parentElement.querySelector('.om-size'));
-      const p = products.find(x => x.id === id); if (!p) return;
-      const { qty, unit } = relQtyState[id];
-      const totalPrice = relPrice(p, qty, unit), label = relFmtQty(qty, unit);
+      const p = relList().find(x => String(x.id) === String(id)); if (!p || p.soon) return;
+      const { qty, unit } = relQtyState[id], z = packMode(p) ? p.sizes[qty] : null;
+      const totalPrice = z ? z.price : relPrice(p, qty, unit), label = z ? z.label : relFmtQty(qty, unit);
       const cart = JSON.parse(localStorage.getItem('cart') || '[]');
       const ex = cart.find(i => String(i.id) === String(id) && i.qtyLabel === label);
-      if (ex) ex.qty += 1; else cart.push({ id, name: p.name, price: totalPrice, basePrice: p.price, image: p.image, qty: 1, qtyVal: qty, qtyLabel: label, unit, selectedQuantity: label, selectedUnit: unit, selectedPrice: totalPrice });
+      if (ex) ex.qty += 1; else cart.push({ id, name: p.name, price: totalPrice, basePrice: p.price, image: p.image, qty: 1, qtyVal: z ? z.amount || 1 : qty, qtyLabel: label, unit: z ? z.unit || '' : unit, sku: z ? z.sku : undefined, selectedQuantity: label, selectedUnit: z ? z.unit || '' : unit, selectedPrice: totalPrice });
       localStorage.setItem('cart', JSON.stringify(cart));
       updateCounters();
       showToast(p.name + ' ' + label + ' added to cart');
@@ -6581,16 +6572,17 @@ body{background:#fff!important}
       const curId = currentProduct.id;
       const curCat = currentProduct.category;
 
-      const sameCat = products.filter(p => p.category === curCat && p.id !== curId).slice(0, 10);
-      const fallback = products.filter(p => p.id !== curId).slice(0, 10);
-      const row1 = sameCat.length ? sameCat : fallback;
-      const newArr = products.filter(p => p.badge === 'new' && p.id !== curId).slice(0, 10);
-      const best = products.filter(p => p.badge === 'hot' && p.id !== curId).slice(0, 10);
+      const all = relList(), other = p => String(p.id) !== String(curId) && String(p.id) !== String(currentProduct.legacyId);
+      const sameCat = all.filter(p => p.category === curCat && other(p));
+      // small categories are topped up with things that can be bought now
+      const row1 = sameCat.concat(sameCat.length < 4 ? all.filter(p => !p.soon && p.category !== curCat && other(p)) : []).slice(0, 10);
+      const newArr = all.filter(p => p.badge === 'new' && !p.soon && other(p)).slice(0, 10);
+      const best = all.filter(p => p.badge === 'hot' && !p.soon && other(p)).slice(0, 10);
 
       document.getElementById('relScroll1').innerHTML = row1.length ? row1.map((p, i) => relCardHTML(p, i)).join('') : '<p style="color:var(--forest-sage);font-size:.8rem;padding:.5rem">No related products found.</p>';
       if (document.getElementById('relScroll2')) document.getElementById('relScroll2').innerHTML = newArr.length ? newArr.map((p, i) => relCardHTML(p, i)).join('') : '<p style="color:var(--forest-sage);font-size:.8rem;padding:.5rem">No new arrivals at the moment.</p>';
       if (document.getElementById('relScroll3')) document.getElementById('relScroll3').innerHTML = best.length ? best.map((p, i) => relCardHTML(p, i)).join('') : '<p style="color:var(--forest-sage);font-size:.8rem;padding:.5rem">No bestsellers found.</p>';
-      document.getElementById('relRow1Eyebrow').textContent = 'More in ' + curCat;
+      document.getElementById('relRow1Eyebrow').textContent = 'More in ' + (CAT_SHOWN[curCat] || curCat);
       document.getElementById('relRow1Title').textContent = 'You May Also Like';
       window.nansaiApplyIcons?.(document.getElementById('relatedSection'));
 
@@ -6769,7 +6761,7 @@ body{background:#fff!important}
     /* --- TOAST --- */
     function showToast(msg) {
       const t = document.getElementById('toast');
-      t.textContent = msg;
+      t.textContent = String(msg).replace(/\[\[icon:[^\]]*\]\]\s*/g, '');
       t.style.opacity = '1';
       t.style.transform = 'translateX(-50%) translateY(0)';
       clearTimeout(t._t);

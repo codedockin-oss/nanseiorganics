@@ -114,6 +114,8 @@ function cleanSizes(raw, legacyId) {
 }
 /** headline price / MRP / stock follow the sizes, so lists and old pages stay right */
 function summarise(update) {
+  // no sizes at all: the product has no price yet and the shop shows it as "Coming soon"
+  if (Array.isArray(update.sizes) && !update.sizes.length && !(Number(update.price) > 0)) { update.price = 0; update.stock = update.stock || 0; }
   const sizes = (update.sizes || []).filter(z => z.active);
   if (!sizes.length) return update;
   const first = sizes[0];

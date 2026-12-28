@@ -113,7 +113,7 @@ async function run() {
         description: { bsonType: 'string', maxLength: 2000 },
         price:       { bsonType: 'number', minimum: 0 },
         oldPrice:    { bsonType: 'number', minimum: 0 },
-        category:    { bsonType: 'string', enum: ['rice','flowers','beverages','flour','other'] },
+        category:    { bsonType: 'string', enum: ['rice','kanji','flowers','beverages','flour','biscuits','other'] },
         images: {
           bsonType: 'array',
           items: {

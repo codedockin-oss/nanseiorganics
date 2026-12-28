@@ -31,6 +31,7 @@ async function recordTransfer(input, deps) {
         if (!p || p.isActive === false) throw new OrderError('This product is currently unavailable.', 409);
         const z = (p.sizes || []).find(z => z.active !== false && z.sku === i.sku);
         if ((p.sizes?.length || i.sku) && !z) throw new OrderError('Choose an available pack size for ' + p.name + '.', 409);
+        if (!z && !(Number(p.price) > 0)) throw new OrderError(p.name + ' has no price yet.', 409);
         return { ...i, name: p.name, selectedQuantity: z?.label || '1', price: z?.price ?? p.price };
       });
       const rules = await deps.rules();
