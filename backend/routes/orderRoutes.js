@@ -124,6 +124,9 @@ function paidOrderDeps() {
   };
 }
 
+/** Razorpay refuses anything under ₹1 */
+const MIN_PAISE = 100;
+
 const safeEqualHex = (a, b) => {
   const x = Buffer.from(String(a || ''), 'utf8'), y = Buffer.from(String(b || ''), 'utf8');
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
@@ -143,14 +146,15 @@ router.post('/razorpay/create', optionalAuth, async (req, res) => {
     if (orderPayload && req.user && req.user.id) {
       const doc = await buildOrder(orderPayload, guardContext('Razorpay'));
       const amount = Math.round(doc.totalPrice * 100);
+      if (!(amount >= MIN_PAISE)) return res.status(400).json({ success: false, message: 'Online payments start at ₹1' });
       const rzpOrder = await rzp.orders.create({ amount, currency: 'INR', receipt: 'nso_' + Date.now(), notes: { user: String(req.user.id) } });
       await require('../models/PendingPayment').create({ rzpOrderId: rzpOrder.id, user: req.user.id, payload: orderPayload, amount: rzpOrder.amount });
       return res.json({ success: true, data: { orderId: rzpOrder.id, amount: rzpOrder.amount, currency: rzpOrder.currency, keyId: process.env.RAZORPAY_KEY_ID, total: doc.totalPrice } });
     }
 
-    const amount = Number(req.body && req.body.amount);
-    if (!amount || amount <= 0) return res.status(400).json({ success: false, message: 'Valid amount (in ₹) is required' });
-    const rzpOrder = await rzp.orders.create({ amount: Math.round(amount * 100), currency, receipt: 'rcpt_' + Date.now() });
+    const amount = Math.round(Number(req.body && req.body.amount) * 100);
+    if (!(amount >= MIN_PAISE)) return res.status(400).json({ success: false, message: 'Valid amount (₹1 or more) is required' });
+    const rzpOrder = await rzp.orders.create({ amount, currency, receipt: 'rcpt_' + Date.now() });
     res.json({ success: true, data: { orderId: rzpOrder.id, amount: rzpOrder.amount, currency: rzpOrder.currency, keyId: process.env.RAZORPAY_KEY_ID } });
   } catch (err) {
     if (err instanceof OrderError || err.status === 409) return res.status(err.status || 400).json({ success: false, message: err.message });
