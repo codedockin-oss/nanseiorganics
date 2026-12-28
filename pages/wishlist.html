@@ -426,7 +426,7 @@ a .nansai-icon,
 }
 </style>
 
-<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228c"/>
 </head>
 <body>
 <script src="js/site-shell.js?v=20261228a" data-part="header"></script>
@@ -877,7 +877,7 @@ function addToWishlistFromRec(id, btn){
     saveWishlist();
     if(typeof WishlistAPI!=='undefined'&&localStorage.getItem('nansai_token'))WishlistAPI.add(String(id)).catch(()=>{});
     showToast('[[icon:heart]] Added to wishlist!');
-    btn.textContent='[[icon:heart]] Saved!';
+    btn.querySelector('svg')?.setAttribute('fill','#b83232'); btn.querySelector('svg')?.setAttribute('stroke','#b83232');
     btn.style.color='#ef4444';
     setTimeout(()=>renderWishlist(),600);
   }

@@ -216,7 +216,7 @@
         '<span class="frf-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 6.8v10.4c0 .7.8 1.1 1.4.7l7.5-5.2a.9.9 0 0 0 0-1.4l-7.5-5.2c-.6-.4-1.4 0-1.4.7Z" fill="currentColor"/></svg></span>' +
         '<div class="frf-info"><span class="frf-kicker frf-tag"></span><b class="frf-title"></b><span class="frf-cta">Watch reel <span aria-hidden="true">&rarr;</span></span></div>' +
       '</div>' +
-      '<button type="button" class="frf-tab" aria-label="Show farm reels"><span class="frf-dot"></span>Reels</button>';
+      '<button type="button" class="frf-tab" aria-label="Show farm reels"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.2 1.2 7 5 3.2 8.8"/></svg></button>';
     document.body.appendChild(box);
     var card = box.querySelector('.frf-card'), v = box.querySelector('video'), bars = [].slice.call(box.querySelectorAll('.frf-bars i'));
     function setClip(n, autoplay) {

@@ -244,13 +244,18 @@ img{max-width:100%}
 .frf-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--nx-serif);font-size:1rem;line-height:1.15;font-weight:600;margin-top:5px;text-shadow:0 1px 8px rgba(0,0,0,.18)}
 .frf-cta{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#fff}
 .frf-cta span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--nx-gold-lt);color:var(--nx-forest);font-size:.74rem;line-height:1}
-.frf-tab{position:absolute;left:-18px;bottom:0;display:flex;align-items:center;gap:9px;padding:12px 17px 12px 23px;border:1px solid rgba(232,201,122,.5);border-left:0;border-radius:0 999px 999px 0;background:linear-gradient(135deg,#1b3a2b,#0d1d14);color:#fffdf7;font-weight:700;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:0 12px 28px rgba(10,25,16,.34),0 1px 0 rgba(255,255,255,.12) inset;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateX(-110%);transition:transform .45s cubic-bezier(.2,.9,.25,1.15),box-shadow .25s,border-color .25s;pointer-events:auto;white-space:nowrap}
+/* folded reels: a small arrow on the screen edge; the area that takes a tap is larger than it looks */
+.frf-tab{position:absolute;left:calc(var(--frf-x,22px) * -1);bottom:0;width:40px;height:48px;padding:0;border:0;background:none;cursor:pointer;transform:translateX(-110%);transition:transform .45s cubic-bezier(.22,1,.36,1);pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.frf-tab::before{content:'';position:absolute;left:0;top:7px;width:18px;height:34px;box-sizing:border-box;border:1px solid rgba(232,201,122,.55);border-left:0;border-radius:0 17px 17px 0;background:#0f2218;box-shadow:0 2px 8px rgba(10,25,16,.22);transition:width .25s,background .2s}
+.frf-tab svg{position:absolute;left:4px;top:19px;width:10px;height:10px;fill:none;stroke:#e8c97a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 .frf.folded .frf-tab{transform:none}
-.frf-tab:hover{background:linear-gradient(135deg,#294c38,#12281b);border-color:rgba(232,201,122,.8);box-shadow:0 15px 32px rgba(10,25,16,.42),0 1px 0 rgba(255,255,255,.16) inset}
-.frf-dot{width:8px;height:8px;border-radius:50%;background:var(--nx-gold);box-shadow:0 0 0 0 rgba(201,168,76,.6);animation:frfPulse 2s infinite}
+.frf-tab:hover::before{width:23px;background:#1b3a2b}
+.frf-tab:hover svg{transform:translateX(3px)}
+.frf-tab:focus-visible{outline:none}
+.frf-tab:focus-visible::before{outline:2px solid #c9a84c;outline-offset:2px}
 @keyframes frfPulse{70%{box-shadow:0 0 0 8px rgba(201,168,76,0)}100%{box-shadow:0 0 0 0 rgba(201,168,76,0)}}
 @media(max-width:900px){
-  .frf{left:12px;bottom:calc(var(--frf-mb,84px) + env(safe-area-inset-bottom,0px))}
+  .frf{--frf-x:12px;left:12px;bottom:calc(var(--frf-mb,84px) + env(safe-area-inset-bottom,0px))}
   .frf-card{width:116px;border-radius:17px}
   .frf-info{padding:9px 9px 10px}
   .frf-kicker{font-size:.46rem;letter-spacing:.1em}
@@ -260,9 +265,8 @@ img{max-width:100%}
   .frf-play{width:38px;height:38px;top:45%}
   .frf-play svg{width:17px;height:17px}
   .frf-x{top:15px;right:7px;width:29px;height:29px;font-size:1rem}
-  .frf-tab{left:-10px;padding:9px 12px 9px 16px;font-size:.74rem}
 }
-@media(max-width:360px){.frf{left:9px}.frf-card{width:104px;border-radius:15px}.frf-info{padding:8px}.frf-title{font-size:.7rem}.frf-kicker{font-size:.43rem}}
+@media(max-width:360px){.frf{--frf-x:9px;left:9px}.frf-card{width:104px;border-radius:15px}.frf-info{padding:8px}.frf-title{font-size:.7rem}.frf-kicker{font-size:.43rem}}
 @media print{.frf{display:none}}
 
 /* ---------- SHARED PRODUCT CARD (home, product page, wishlist): Organic Mandya pattern ---------- */
@@ -273,14 +277,21 @@ img{max-width:100%}
 .om-card .om-img.prod-img-wrap{display:block;width:100%!important;height:auto!important;aspect-ratio:1/1!important;background:#fff;position:relative;overflow:hidden!important;border-radius:0!important;flex-shrink:0;transition:none}
 .om-card .om-img .prod-img{width:100%!important;height:100%!important;object-fit:cover!important;padding:0!important;border-radius:0!important;transition:transform .45s}
 .om-card:hover .om-img .prod-img{transform:scale(1.04)}
-.om-card .om-tag{position:absolute;top:10px;left:10px;z-index:2;background:#2d5a3d;color:#fff;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px}
+.om-card .om-tag{position:absolute;top:8px;left:8px;z-index:2;background:#2d5a3d;color:#fff;font-size:10px;font-weight:700;line-height:1;letter-spacing:.02em;padding:4px 7px;border-radius:999px;pointer-events:none}
 .om-card .om-tag.om-new{background:#c9a84c;color:#0f2218}
-.om-card .om-tag.om-soon{background:#fffdf7;color:#0f2218;box-shadow:0 1px 4px rgba(15,34,24,.22)}
+.om-card .om-tag.om-soon{background:#fffdf7;color:#0f2218}
 .om-card .om-soon-note{margin:2px 0 4px;font-size:14px;font-weight:600;color:#5b6a5f}
 .om-card .om-look{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border:1.5px solid #0f2218;border-radius:12px;color:#0f2218;font-size:14px;font-weight:700;text-decoration:none;transition:background .2s,color .2s}
 .om-card .om-look:hover{background:#0f2218;color:#fff}
-.om-card .om-wish{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#f0f0f0;display:grid;place-items:center;cursor:pointer;box-shadow:none;transition:background .2s,transform .2s}
-.om-card .om-wish:hover{background:#e6ece7;transform:scale(1.08)}
+/* the heart looks small (26px) but the area that takes a tap stays 42px */
+.om-card .om-wish{position:absolute;top:0;right:0;z-index:3;width:42px;height:42px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.om-card .om-wish::before{content:'';position:absolute;inset:8px;border-radius:50%;background:rgba(255,253,247,.92);transition:background .2s,transform .2s}
+.om-card .om-wish svg{position:relative;width:13px;height:13px;stroke-width:2;transition:transform .2s}
+.om-card .om-wish:hover{background:none;transform:none}
+.om-card .om-wish:hover::before{background:#fff;transform:scale(1.1)}
+.om-card .om-wish:active svg{transform:scale(.85)}
+.om-card .om-wish:focus-visible{outline:none}
+.om-card .om-wish:focus-visible::before{outline:2px solid #0f2218;outline-offset:2px}
 .om-card .om-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .om-card .om-name{font-size:15px;font-weight:700;line-height:1.35;color:#0f2218;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .om-card .om-name:hover{color:#2d5a3d}
@@ -306,7 +317,7 @@ img{max-width:100%}
   .om-card .om-add{flex:1;height:40px;font-size:13.5px}
 }
 
-.om-card .om-x{position:absolute;top:10px;right:10px;z-index:3;width:32px;height:32px;border-radius:50%;border:0;background:#f0f0f0;color:#0f2218;font-size:1.2rem;line-height:1;display:grid;place-items:center;cursor:pointer}
+.om-card .om-x{position:absolute;top:8px;right:8px;z-index:3;width:26px;height:26px;border-radius:50%;border:0;background:#f0f0f0;color:#0f2218;font-size:1rem;line-height:1;display:grid;place-items:center;cursor:pointer}
 .om-card .om-x:hover{background:#fbeeee;color:#b83232}
 .om-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:18px!important}
 @media(max-width:900px){.om-grid{grid-template-columns:1fr 1fr!important;gap:12px!important}}

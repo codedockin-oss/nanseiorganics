@@ -11,10 +11,10 @@
     ['faq', 'Questions and answers', '#faq', 'showFaq', '#faqTitle']
   ];
   const slides = [
-    { title: '25 Acres of naturally grown goodness', eyebrow: 'With Nansai', description: 'Pure, farm-direct organic products from Tamil Nadu - grown in living soil, harvested for healthy lives.', button: 'Explore products', href: '#products', mediaType: 'video', media: 'https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4?updatedAt=1781177427392' },
-    { title: '22 years of organic farming', eyebrow: 'Organic Products', description: 'Heritage rice varieties, dried flowers, and natural beverages. Certified. Lab-tested. Direct from the farm.', button: 'Shop now', href: '#products' },
-    { title: 'Cultivated in Living Soil, Harvested for Healthy Lives.', eyebrow: 'With Nansai', description: 'Zero chemicals. Zero compromise. 9 internationally recognised certifications.', button: 'Our promise', href: '#why-section' },
-    { title: 'Paddy · Banana Fig · Herbs', eyebrow: 'Our Harvest', description: '25 acres of certified organic land seven crop varieties, 200+ farming families.', button: 'View products', href: '#products', media: 'https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?updatedAt=1775668143591' }
+    { title: '25 Acres of naturally grown goodness', mediaType: 'video', media: 'https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4?updatedAt=1781177427392' },
+    { title: '22 years of organic farming', media: 'https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%209.49.35%20AM.jpeg?tr=cm-extract,x-1850,y-500,w-2150,h-1250:w-1800,q-75' },
+    { title: 'Cultivated in Living Soil, Harvested for Healthy Lives.', media: 'https://ik.imagekit.io/ueorokkbc/images/field.jpeg' },
+    { title: 'Paddy · Banana Fig · Herbs', media: 'https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?updatedAt=1775668143591' }
   ];
   const asset = u => /^\/api\/media\//.test(u || '') && /^https?:/.test(window.API_BASE) ? window.API_BASE.replace(/\/api\/?$/, '') + u : u || '';
   async function news() {

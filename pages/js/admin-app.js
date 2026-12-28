@@ -1071,10 +1071,7 @@
     v.innerHTML = A.head('Website', '', '<a class="btn" href="index.html" target="_blank" rel="noopener">' + icon('ext') + 'View this page</a>') + websiteNav('home') +
       '<div id="hf">' +
       '<div class="card"><div class="card-h"><h2>Hero</h2><span class="sp"></span>' + sw('homepage.showHero', 'Show') + '</div><div class="card-b form">' +
-      field('homepage.heroEyebrow', 'Small line above the title', { max: 80 }) + field('homepage.heroCtaText', 'Button text', { max: 50 }) +
       field('homepage.heroTitle', 'Title', { max: 120 }) + field('homepage.heroEmphasis', 'Highlighted word', { max: 60 }) +
-      field('homepage.heroDescription', 'Description', { full: true, area: true, rows: 3, max: 300 }) +
-      field('homepage.heroCtaHref', 'Button link', { full: true, max: 300, ph: '#products or collection.html?category=rice' }) +
       field('homepage.heroMediaType', 'Background', { options: [['video', 'Video'], ['image', 'Photo']] }) +
       '<div class="field"><label for="f-homepage.heroMediaUrl">Background link</label><div style="display:flex;gap:6px"><input class="in" data-f="homepage.heroMediaUrl" id="f-homepage.heroMediaUrl" maxlength="500" style="flex:1" placeholder="https://…"/><button class="btn" type="button" id="heroPick">Choose photo</button></div><p class="hint">A photo from your library, or a direct https:// link to an .mp4 video.</p></div>' +
       '</div></div>' +
@@ -1147,8 +1144,11 @@
     async function save() {
       const x = collect(root);
       x.homepage.promoSlides = rows('slideRows');
+      // the built-in slides, left as they are, stay built in (they keep their gold words and video start)
+      const plain = l => JSON.stringify(l.map(s => [s.title, s.eyebrow, s.description, s.button, s.href, s.media].map(k => k || '').concat(s.mediaType || 'image')));
+      if (plain(x.homepage.promoSlides) === plain(NanseiPromotions.slides)) x.homepage.promoSlides = null;
       x.homepage.productRows = $$('#collectionRows [data-collection]').filter(el => $('input', el).checked).map(el => el.dataset.collection);
-      const incomplete = x.homepage.promoSlides.findIndex(s => !s.title || !!s.button !== !!s.href);
+      const incomplete = (x.homepage.promoSlides || []).findIndex(s => !s.title || !!s.button !== !!s.href);
       if (incomplete >= 0) { A.toast('Slide ' + (incomplete + 2) + ' needs a headline and a matching button label and link.', true); return; }
       x.announcement.items = rows('annRows').filter(i => i.text);
       x.homepage.gallery = rows('galRows').filter(g => g.image);

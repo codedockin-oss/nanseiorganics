@@ -7,9 +7,9 @@
 <title>Nansei Organics — Heritage Rice, Dried Flowers &amp; Flours from Our Farm</title>
   <meta name="description" content="Heritage rice such as Karunguruvai, Mappillai Samba, Karuppu Kavuni and Poongar, plus sun-dried flowers, flours and drinks, grown on our farm in Achankulam near Srivilliputhur, Tamil Nadu." />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@400;600;700;900&family=Roboto:wght@500;700&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228c"/>
 <script src="js/config.js?v=20261113"></script>
-<script src="js/farm-reels.js?v=20261209" defer></script>
+<script src="js/farm-reels.js?v=20261228b" defer></script>
 <script src="js/auth.js?v=20261113"></script>
 <script src="js/api.js?v=20261220a"></script>
 <script src="js/cart.js?v=20261113"></script>
@@ -238,22 +238,19 @@ body { font-family:'Inter',sans-serif; background:#f7f3ec; color:var(--text-dk);
 .animate-marquee { animation:marquee 35s linear infinite; }
 
 /* ---------------------------------------
-   PARALLAX HERO SLIDER � 3D CAROUSEL
+   HERO SLIDER
 --------------------------------------- */
-.slider-shell { position:relative; width:100%; overflow:hidden; perspective:1200px; perspective-origin:50% 50%; }
-#track { display:flex; height:100%; transform-style:preserve-3d; transition:none; }
+.slider-shell { position:relative; width:100%; overflow:hidden; }
+#track { height:100%; }
 .slide {
   position:absolute; top:0; left:0; width:100%; height:100%;
-  overflow:hidden; transform-origin:center center;
-  transition:transform .85s cubic-bezier(.77,0,.18,1), opacity .85s cubic-bezier(.77,0,.18,1);
-  opacity:0; pointer-events:none;
-  backface-visibility:hidden;
+  overflow:hidden; opacity:0; pointer-events:none; background:#0f2218;
 }
-.slide.active  { opacity:1; pointer-events:all; transform:translateX(0) rotateY(0deg) scale(1); z-index:3; }
-.slide.prev    { opacity:.45; transform:translateX(-72%) rotateY(38deg) scale(.82); z-index:2; }
-.slide.next    { opacity:.45; transform:translateX(72%) rotateY(-38deg) scale(.82); z-index:2; }
-.slide.far-prev{ opacity:.15; transform:translateX(-110%) rotateY(55deg) scale(.68); z-index:1; }
-.slide.far-next{ opacity:.15; transform:translateX(110%) rotateY(-55deg) scale(.68); z-index:1; }
+/* the new slide is drawn over the old one, from the right */
+.slide.was { opacity:1; z-index:2; }
+.slide.active { opacity:1; pointer-events:auto; z-index:3; }
+.moved .slide.active { animation:slideIn .9s cubic-bezier(.65,0,.2,1); }
+@keyframes slideIn { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0); } }
 .slide-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; transition:transform 7s ease; }
 .slide.active img.slide-bg { transform:scale(1.02); }
 video.slide-bg { transform:none!important; transition:none!important; }
@@ -487,19 +484,6 @@ video.slide-bg { transform:none!important; transition:none!important; }
 
   /* -- HERO SLIDER -- */
   #sliderShell { height: clamp(260px, 58vw, 380px) !important; }
-  /* The layered 3D preview slides overlap the active copy at phone widths. */
-  #track .slide { transition: opacity .35s ease !important; }
-  #track .slide:not(.active) {
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transform: none !important;
-  }
-  #track .slide.active {
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
   .slide-content { padding: 1rem 1rem 1rem 1.4rem !important; justify-content: flex-end !important; padding-bottom: 3.5rem !important; }
   .slide-title { font-size: clamp(1.25rem, 5.5vw, 1.7rem) !important; margin-bottom: .4rem; }
   .slide-desc { font-size: .72rem !important; max-width: 100% !important; margin-bottom: .75rem; line-height: 1.55; color:rgba(255,255,255,.92) !important; text-shadow:0 1px 3px rgba(0,0,0,.85); }
@@ -979,10 +963,6 @@ a .nansai-icon,
 .om-img{position:relative;background:#eef3ee;aspect-ratio:1;display:grid;place-items:center;border-radius:0!important;overflow:hidden}
 .om-img .prod-img{width:86%;height:86%;object-fit:contain;transition:transform .45s}
 .om-card:hover .om-img .prod-img{transform:scale(1.05)}
-.om-tag{position:absolute;top:12px;left:12px;z-index:3;background:#2d5a3d;color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:20px}
-.om-tag.om-new{background:#c9a84c;color:#0f2218}
-.om-wish{position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(15,34,24,.12);transition:transform .2s}
-.om-wish:hover{transform:scale(1.1)}
 .om-info{padding:14px 14px 16px!important;display:flex;flex-direction:column;gap:4px;flex:1}
 .om-cat{font-size:.72rem;font-weight:600;color:#6b7a6f;text-transform:capitalize}
 .om-name{font-size:1rem;font-weight:700;color:#1a2416;line-height:1.3;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
@@ -1068,10 +1048,6 @@ a .nansai-icon,
 .om-card .om-img.prod-img-wrap{display:block;width:100%!important;height:auto!important;aspect-ratio:1/1!important;background:#fff;position:relative;overflow:hidden!important;border-radius:0!important;flex-shrink:0;transition:none}
 .om-card .om-img .prod-img{width:100%!important;height:100%!important;object-fit:cover!important;padding:0!important;border-radius:0!important;transition:transform .45s}
 .om-card:hover .om-img .prod-img{transform:scale(1.04)}
-.om-card .om-tag{position:absolute;top:10px;left:10px;z-index:2;background:#2d5a3d;color:#fff;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px}
-.om-card .om-tag.om-new{background:#c9a84c;color:#0f2218}
-.om-card .om-wish{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#f0f0f0;display:grid;place-items:center;cursor:pointer;box-shadow:none;transition:background .2s,transform .2s}
-.om-card .om-wish:hover{background:#e6ece7;transform:scale(1.08)}
 .om-card .om-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .om-card .om-name{font-size:15px;font-weight:700;line-height:1.35;color:#0f2218;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .om-card .om-name:hover{color:#2d5a3d}
@@ -1161,7 +1137,7 @@ a .nansai-icon,
   .gm-1{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
 }
 </style>
-<script src="js/promotions.js?v=20261228a"></script>
+<script src="js/promotions.js?v=20261228b"></script>
 
 </head>
 <body>
@@ -1188,7 +1164,6 @@ a .nansai-icon,
 --------------------------------------- -->
 <style>
 /* Hero: keep slide arrows and a compact dot navigation visible. */
-#heroSection .slide-cta{display:none!important}
 #heroSection .slider-footer{display:flex!important;left:50%!important;right:auto!important;bottom:18px!important;transform:translateX(-50%);width:auto!important;padding:7px 10px!important;gap:0!important;justify-content:center;background:rgba(10,16,11,.46)!important;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);border:1px solid rgba(255,255,255,.16);border-radius:30px}
 #heroSection .slider-footer .timer-track,#heroSection .slider-footer>span{display:none!important}
 #heroSection .arrow-btn{display:flex!important;width:42px;height:42px;border-color:rgba(255,255,255,.34);background:rgba(10,16,11,.48)}
@@ -1207,39 +1182,43 @@ a .nansai-icon,
   #heroSection .dot.active::before{width:13px!important}
   #heroSection .arrow-btn{width:36px;height:36px;font-size:.72rem}
   #slide0-sound-btn{left:auto!important;right:14px!important;top:14px!important;bottom:auto!important}}
+/* the photo and one headline; the small line, description and button show only on slides written in the admin */
+#heroSection .slide-overlay{background:linear-gradient(90deg,rgba(15,34,24,.8) 0%,rgba(15,34,24,.55) 32%,rgba(15,34,24,.08) 64%,rgba(15,34,24,0) 78%),linear-gradient(0deg,rgba(15,34,24,.45) 0%,rgba(15,34,24,0) 34%)}
+#heroSection .slide-content{padding:0 0 44px clamp(74px,6vw,110px)}
+#heroSection .eyebrow{gap:10px;margin:0 0 10px;font-size:14px;font-weight:600;letter-spacing:.01em;text-transform:none;color:#e8c97a}
+#heroSection .eyebrow span,#heroSection .eyebrow:empty,#heroSection .slide-desc:empty{display:none}
+#heroSection .eyebrow::before{content:'';display:block;flex:none;width:26px;height:2px;background:#c9a84c}
+#heroSection .slide-title{margin:0 0 12px;max-width:15.5em;font-size:clamp(30px,3.7vw,56px);line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+#heroSection .slide-title em{font-style:normal;color:#e8c97a}
+#heroSection .slide-desc{margin:0 0 20px;max-width:27em;font-size:clamp(14px,1.2vw,17px);font-weight:500;line-height:1.5;color:rgba(255,255,255,.88)}
+#heroSection .slide-cta{min-height:44px;padding:0 24px;border:0;border-radius:999px;background:#c9a84c;color:#0f2218;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:none}
+#heroSection .slide-cta::before{display:none}
+#heroSection .slide-cta:hover{background:#e8c97a;color:#0f2218}
+#heroSection .slide-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#heroSection .arrow-btn{border-radius:50%}
+#heroSection .at-field{object-position:50% 14%}#heroSection .at-beds{object-position:50% 60%}
+#heroSection .slide.active img.slide-bg{animation:slowZoom 9s ease-out both}
+@keyframes slowZoom{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media(max-width:768px){
+  #heroSection .slide-overlay{background:linear-gradient(0deg,rgba(15,34,24,.9) 0%,rgba(15,34,24,.5) 45%,rgba(15,34,24,0) 85%)}
+  #heroSection .slide-content{padding:0 18px 50px!important}
+  #heroSection .eyebrow{font-size:12.5px!important;margin-bottom:5px}
+  #heroSection .slide-title{font-size:clamp(19px,6.2vw,36px)!important;margin-bottom:5px}
+  #heroSection .slide-desc{font-size:13px!important;line-height:1.4;margin-bottom:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:none}
+  #heroSection .slide-cta{min-height:36px;padding:0 16px!important;font-size:13px!important}
+  #heroSection .arrow-btn{top:auto;bottom:9px;transform:none;width:32px!important;height:32px!important}
+}
+@media(prefers-reduced-motion:reduce){.moved .slide.active,#heroSection .slide.active img.slide-bg{animation:none}}
 </style>
 <section class="parallax-section" id="heroSection" style="background:#0a100b;">
   <div class="slider-shell" id="sliderShell" style="height:clamp(220px,34vw,460px);">
 
-    <!-- Floating organic leaves over the slider -->
-    <div class="hero-leaf" style="top:14%;left:7%;opacity:.5;animation:leafFloat1 5.5s ease-in-out infinite;">
-      <svg width="52" height="52" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(74,140,92,.5)"/><path d="M10 54 C10 54 24 12 54 10" stroke="rgba(74,140,92,.3)" stroke-width="1" fill="none"/></svg>
-    </div>
-    <div class="hero-leaf" style="top:22%;right:14%;opacity:.38;animation:leafDrift 8s ease-in-out infinite;animation-delay:1.8s;">
-      <svg width="38" height="38" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(201,168,76,.45)" transform="rotate(50 32 32)"/></svg>
-    </div>
-    <div class="hero-leaf" style="bottom:28%;left:6%;opacity:.32;animation:leafFloat2 7s ease-in-out infinite;animation-delay:2.5s;">
-      <svg width="44" height="44" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(143,188,154,.45)" transform="rotate(-25 32 32)"/></svg>
-    </div>
-    <div class="hero-leaf" style="top:48%;right:8%;opacity:.28;animation:leafDrift 10s ease-in-out infinite;animation-delay:.7s;">
-      <svg width="58" height="58" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(74,140,92,.3)" transform="rotate(130 32 32)"/></svg>
-    </div>
-    <div class="hero-leaf" style="bottom:18%;right:28%;opacity:.35;animation:leafFloat1 9s ease-in-out infinite;animation-delay:3.2s;">
-      <svg width="32" height="32" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(232,201,122,.42)" transform="rotate(200 32 32)"/></svg>
-    </div>
-    <div class="hero-leaf" style="top:65%;left:28%;opacity:.22;animation:leafFloat2 11s ease-in-out infinite;animation-delay:4s;">
-      <svg width="26" height="26" viewBox="0 0 64 64" fill="none"><path d="M10 54 C10 54 24 12 54 10 C54 10 50 40 10 54Z" fill="rgba(143,188,154,.4)" transform="rotate(75 32 32)"/></svg>
-    </div>
-
     <div id="track">
       <div class="slide active" id="slide-0">
         <video class="slide-bg" id="slide0-video" autoplay muted playsinline poster="https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4/ik-thumbnail.jpg" src="https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4?updatedAt=1781177427392" style="width:100%;height:100%;object-fit:cover;"></video>
-        <div class="slide-overlay"></div><div class="slide-accent"></div>
+        <div class="slide-overlay"></div>
         <div class="slide-content">
-          <p class="eyebrow" id="homeHeroEyebrow"><span></span>With Nansai</p>
           <h2 class="slide-title" id="homeHeroTitle">Experience the Root of <em id="homeHeroEmphasis">Nature</em></h2>
-          <p class="slide-desc" id="homeHeroDescription">Pure, farm-direct organic products from Tamil Nadu — grown in living soil, harvested for healthy lives.</p>
-          <button class="slide-cta" id="homeHeroCta" data-href="#products" onclick="goHomeHeroCta()">Explore Products →</button>
         </div>
         <button aria-label="Sound on or off" id="slide0-sound-btn" onclick="toggleSlide0Sound()" style="position:absolute;bottom:4.5rem;left:1rem;z-index:20;width:2rem;height:2rem;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(5,12,6,.55);backdrop-filter:blur(6px);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;" title="Toggle sound">
           <!-- muted icon (default) -->
@@ -1247,47 +1226,32 @@ a .nansai-icon,
         </button>
       </div>
       <div class="slide" id="slide-video-1">
-        <video class="slide-bg" autoplay muted loop playsinline poster="https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4/ik-thumbnail.jpg" src="https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4?updatedAt=1781177427392"></video>
-        <div class="slide-overlay"></div><div class="slide-accent"></div>
+        <video class="slide-bg" data-from="19.5" muted loop playsinline preload="metadata" src="https://ik.imagekit.io/bq9dscs4g/agro%20store/videos/slide%20video.mp4?updatedAt=1781177427392"></video>
+        <div class="slide-overlay"></div>
         <div class="slide-content">
-          <p class="eyebrow"><span></span>With Nansai</p>
           <h2 class="slide-title">25 Acres of naturally grown<br/><em>goodness</em></h2>
-          <p class="slide-desc">Pure, farm-direct organic products from Tamil Nadu — grown in living soil, harvested for healthy lives.</p>
-          <button class="slide-cta" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Explore Products →</button>
         </div>
       </div>
       <div class="slide" id="slide-1">
-        <div class="parallax-bg-layer" id="pbg-1" style="background-image:url('');"></div>
-        <div class="slide-overlay"></div><div class="slide-accent"></div>
+        <img class="slide-bg at-field" src="https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%209.49.35%20AM.jpeg?tr=cm-extract,x-1850,y-500,w-2150,h-1250:w-1400,q-75" srcset="https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%209.49.35%20AM.jpeg?tr=cm-extract,x-1850,y-500,w-2150,h-1250:w-800,q-75 800w, https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%209.49.35%20AM.jpeg?tr=cm-extract,x-1850,y-500,w-2150,h-1250:w-1400,q-75 1400w, https://ik.imagekit.io/ueorokkbc/images/WhatsApp%20Image%202026-06-11%20at%209.49.35%20AM.jpeg?tr=cm-extract,x-1850,y-500,w-2150,h-1250:w-2000,q-75 2000w" sizes="(max-width:768px) 125vw, 100vw" alt="" loading="lazy" decoding="async"/>
+        <div class="slide-overlay"></div>
         <div class="slide-content">
-          <p class="eyebrow"><span></span>Organic Products</p>
           <h2 class="slide-title">22 years of<br/><em>organic farming</em></h2>
-          <p class="slide-desc">Heritage rice varieties, dried flowers, and natural beverages. Certified. Lab-tested. Direct from the farm.</p>
-          <button class="slide-cta" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Shop Now →</button>
         </div>
-        <span class="ghost-num">02</span>
       </div>
       <div class="slide" id="slide-2">
-        <div class="parallax-bg-layer" id="pbg-2" style="background-image:url('');"></div>
-        <div class="slide-overlay"></div><div class="slide-accent"></div>
+        <img class="slide-bg at-beds" src="https://ik.imagekit.io/ueorokkbc/images/field.jpeg?tr=w-1280,q-75" srcset="https://ik.imagekit.io/ueorokkbc/images/field.jpeg?tr=w-800,q-75 800w, https://ik.imagekit.io/ueorokkbc/images/field.jpeg?tr=w-1280,q-75 1280w" sizes="(max-width:768px) 125vw, 100vw" alt="" loading="lazy" decoding="async"/>
+        <div class="slide-overlay"></div>
         <div class="slide-content">
-          <p class="eyebrow"><span></span>With Nansai</p>
-          <h2 class="slide-title">Cultivated in Living Soil,<br/>Harvested for <em>Healthy Lives.</em></h2>
-          <p class="slide-desc">Zero chemicals. Zero compromise. 9 internationally recognised certifications.</p>
-          <button class="slide-cta" onclick="document.getElementById('why-section').scrollIntoView({behavior:'smooth'})">Our Promise →</button>
+          <h2 class="slide-title">Cultivated in Living Soil,<br/>Harvested for <em>Healthy&nbsp;Lives.</em></h2>
         </div>
-        <span class="ghost-num">03</span>
       </div>
       <div class="slide" id="slide-3">
-        <div class="parallax-bg-layer" id="pbg-3" style="background-image:url('https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?updatedAt=1775668143591');"></div>
-        <div class="slide-overlay"></div><div class="slide-accent"></div>
+        <img class="slide-bg at-figs" src="https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?tr=w-1400,q-75" srcset="https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?tr=w-800,q-75 800w, https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?tr=w-1400,q-75 1400w, https://ik.imagekit.io/bq9dscs4g/agro%20store/WhatsApp%20Image%202026-03-30%20at%204.03.01%20PM.jpeg?tr=w-2000,q-75 2000w" sizes="(max-width:768px) 125vw, 100vw" alt="" loading="lazy" decoding="async"/>
+        <div class="slide-overlay"></div>
         <div class="slide-content">
-          <p class="eyebrow"><span></span>Our Harvest</p>
           <h2 class="slide-title">Paddy · Banana Fig · Herbs</h2>
-          <p class="slide-desc">25 acres of certified organic land seven crop varieties, 200+ farming families.</p>
-          <button class="slide-cta" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">View Products →</button>
         </div>
-        <span class="ghost-num">04</span>
       </div>
     </div>
 
@@ -1305,12 +1269,6 @@ a .nansai-icon,
       <span style="font-size:.6rem;font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.38);white-space:nowrap;">
         <strong id="currIdx" style="font-family:'Cormorant Garamond',serif;font-size:.88rem;color:rgba(255,255,255,.72);">01</strong> / 05
       </span>
-    </div>
-
-    <!-- Scroll indicator -->
-    <div style="position:absolute;bottom:4.2rem;right:1.8rem;z-index:15;display:flex;flex-direction:column;align-items:center;gap:5px;animation:scrollBounce 2.2s ease-in-out infinite;">
-      <span style="font-size:.52rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.35);">Scroll</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </div>
 
   </div>
@@ -2615,15 +2573,11 @@ function applyHomepageSettings(st){
       else el.innerHTML = el.originalCopy;
     });
   });
-  const eyebrow=document.getElementById('homeHeroEyebrow'),title=document.getElementById('homeHeroTitle'),description=document.getElementById('homeHeroDescription'),cta=document.getElementById('homeHeroCta');
-  if(eyebrow&&st.heroEyebrow){const text=[...eyebrow.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);if(text)text.textContent=st.heroEyebrow;}
+  const title=document.getElementById('homeHeroTitle');
   if(title&&st.heroTitle){const emphasis=document.getElementById('homeHeroEmphasis');const text=[...title.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);if(text)text.textContent=st.heroTitle+' ';if(emphasis&&st.heroEmphasis)emphasis.textContent=st.heroEmphasis;}
-  if(description&&st.heroDescription)description.textContent=st.heroDescription;
-  if(cta){if(st.heroCtaText)cta.textContent=st.heroCtaText;cta.dataset.href=st.heroCtaHref||'#products';}
   const slide=document.getElementById('slide-0'),video=document.getElementById('slide0-video');
   if(slide&&st.heroMediaUrl){let url=String(st.heroMediaUrl);if(/^api\/media\/[a-f0-9]{24}$/i.test(url))url=window.NanseiCatalog?NanseiCatalog.media('/'+url):'/'+url;if(st.heroMediaType==='image'){if(video)video.style.display='none';slide.style.backgroundImage='linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.15)),url("'+url.replace(/["\\]/g,'')+'")';slide.style.backgroundSize='cover';slide.style.backgroundPosition='center';}else if(video){slide.style.backgroundImage='';video.style.display='';if(video.getAttribute('src')!==url){video.src=url;video.load();}}}
 }
-function goHomeHeroCta(){const href=document.getElementById('homeHeroCta')?.dataset.href||'#products';if(href.charAt(0)==='#'){document.querySelector(href)?.scrollIntoView({behavior:'smooth'});return;}window.location.href=href;}
 if(window.NANSEI_SETTINGS){ applyAnnouncements(window.NANSEI_SETTINGS); applyStoreFacts(window.NANSEI_SETTINGS); }
 document.addEventListener('nansei:settings',e=>applyStoreFacts(e.detail));
 document.addEventListener('nansei:settings',e=>applyAnnouncements(e.detail));
@@ -3027,13 +2981,13 @@ function toggleWish(id,btn){
   const svg=btn?.querySelector('svg');
   if(idx>-1){
     wishlist.splice(idx,1);
-    if(svg){ svg.setAttribute('fill','none'); svg.setAttribute('stroke','#9ca3af'); }
+    if(svg){ svg.setAttribute('fill','none'); svg.setAttribute('stroke','#0f2218'); }
     if(btn){ btn.style.transform='scale(1.3)'; setTimeout(()=>btn.style.transform='scale(1)',200); }
     showToast('Removed from wishlist');
     if(typeof WishlistAPI!=='undefined'&&localStorage.getItem('nansai_token'))WishlistAPI.remove(String(id)).catch(()=>{});
   } else {
     wishlist.push(id);
-    if(svg){ svg.setAttribute('fill','#ef4444'); svg.setAttribute('stroke','#ef4444'); }
+    if(svg){ svg.setAttribute('fill','#b83232'); svg.setAttribute('stroke','#b83232'); }
     if(btn){ btn.style.transform='scale(1.4)'; setTimeout(()=>btn.style.transform='scale(1)',250); }
     showToast('Added to wishlist!');
     if(typeof WishlistAPI!=='undefined'&&localStorage.getItem('nansai_token'))WishlistAPI.add(String(id)).catch(()=>{});
@@ -3153,27 +3107,24 @@ function toggleSlide0Sound(){
     :'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>';
 }
 
-/* ---- HERO SLIDER � 3D CAROUSEL ---- */
+/* ---- HERO SLIDER ---- */
 (function(){
-  const DUR=5000;
+  const DUR=6500;
   let cur=0, pct=0, rafId=null, lastTS=null, slide0Paused=true;
   let slides=Array.from(document.querySelectorAll('#heroSection .slide'));
   let dots=Array.from(document.querySelectorAll('#dotList .dot')), TOTAL=slides.length;
   const originalSlides=slides.slice(1).map(el=>el.cloneNode(true));
-  let slideKey;
+  let slideKey, was=-1;
   const fill=document.getElementById('timerFill');
   const idxEl=document.getElementById('currIdx');
+  const shell=document.getElementById('sliderShell');
   if(!slides.length) return;
 
   function setClasses(){
     slides.forEach((s,i)=>{
-      s.classList.remove('active','prev','next','far-prev','far-next');
-      const diff=((i-cur)+TOTAL)%TOTAL;
-      if(diff===0)           s.classList.add('active');
-      else if(diff===1)      s.classList.add('next');
-      else if(diff===TOTAL-1)s.classList.add('prev');
-      else if(diff===2)      s.classList.add('far-next');
-      else                   s.classList.add('far-prev');
+      s.classList.toggle('active',i===cur); s.classList.toggle('was',i===was&&was!==cur);
+      s.inert=i!==cur;   // links on hidden slides cannot be tabbed to
+      const v=i&&s.querySelector('video'); if(v){ if(i===cur){ if(v.dataset.from) v.currentTime=+v.dataset.from; v.play().catch(()=>{}); } else v.pause(); }
     });
     dots.forEach((d,i)=>d.classList.toggle('active',i===cur));
     if(idxEl) idxEl.textContent=String(cur+1).padStart(2,'0');
@@ -3185,7 +3136,9 @@ function toggleSlide0Sound(){
       const v=document.getElementById('slide0-video');
       if(v){ v.onended=null; v.ontimeupdate=null; }
     }
-    cur=((i%TOTAL)+TOTAL)%TOTAL;
+    const next=((i%TOTAL)+TOTAL)%TOTAL;
+    if(next!==cur){ was=cur; shell.classList.add('moved'); }
+    cur=next;
     setClasses();
     resetTimer();
   }
@@ -3225,18 +3178,11 @@ function toggleSlide0Sound(){
   document.addEventListener('keydown',e=>{ const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return; /* don't change slides while typing */ if(e.key==='ArrowLeft')goTo(cur-1); if(e.key==='ArrowRight')goTo(cur+1); });
 
   let tx=0;
-  const shell=document.getElementById('sliderShell');
   shell.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
   shell.addEventListener('touchend',e=>{ const d=e.changedTouches[0].clientX-tx; if(Math.abs(d)>45) goTo(cur+(d<0?1:-1)); });
   shell.addEventListener('mouseenter',()=>cancelAnimationFrame(rafId));
   shell.addEventListener('mouseleave',()=>{ lastTS=null; rafId=requestAnimationFrame(tick); });
 
-  // Click prev/next slides to navigate
-  document.getElementById('track').addEventListener('click',e=>{
-      const s=e.target.closest('.slide'); if(!s || e.target.closest('a,button'))return;
-      if(s.classList.contains('prev')||s.classList.contains('far-prev')) goTo(cur-1);
-      else if(s.classList.contains('next')||s.classList.contains('far-next')) goTo(cur+1);
-  });
   function applySlides(home) {
     const configs=home?.promoSlides;
     const key=JSON.stringify([configs || null,home?.heroMediaType,home?.heroMediaUrl]);
@@ -3244,7 +3190,7 @@ function toggleSlide0Sound(){
     slideKey=key;
     const extra=Array.isArray(configs)?configs.map(s=>{
       const el=document.createElement('div');el.className='slide';
-      el.innerHTML='<div class="slide-overlay"></div><div class="slide-accent"></div><div class="slide-content"><p class="eyebrow"></p><h2 class="slide-title"></h2><p class="slide-desc"></p></div>';
+      el.innerHTML='<div class="slide-overlay"></div><div class="slide-content"><p class="eyebrow"></p><h2 class="slide-title"></h2><p class="slide-desc"></p></div>';
       const content=el.querySelector('.slide-content');
       content.querySelector('.eyebrow').textContent=s.eyebrow || '';
       content.querySelector('h2').textContent=s.title;
@@ -3259,7 +3205,7 @@ function toggleSlide0Sound(){
     }):originalSlides.map(el=>el.cloneNode(true));
     slides.slice(1).forEach(el=>el.remove());
     document.getElementById('track').append(...extra);
-    slides=[slides[0],...extra];TOTAL=slides.length;
+    slides=[slides[0],...extra];TOTAL=slides.length;was=-1;shell.classList.remove('moved');
     const list=document.getElementById('dotList');
     dots=slides.map((_,i)=>{const b=document.createElement('button');b.className='dot';b.dataset.i=i;b.setAttribute('aria-label','Go to slide '+(i+1));return b;});
     list.replaceChildren(...dots);
@@ -3275,10 +3221,6 @@ function toggleSlide0Sound(){
 // parallax config (used by onScroll)
 function onScroll(){
   const scrollY=window.scrollY;
-  [0,1,2,3].forEach(i=>{
-    const pbg=document.getElementById('pbg-'+i);
-    if(pbg) pbg.style.transform=`translateY(${scrollY*0.12}px)`;
-  });
   // Mid section parallax
   const mid=document.getElementById('midParallax');
   const midBg=document.getElementById('midBgLayer');

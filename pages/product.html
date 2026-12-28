@@ -472,40 +472,9 @@
       text-transform: uppercase;
     }
 
-    .rel-wish-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #fff;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
-      z-index: 10;
-      transition: transform .2s;
-    }
-
-    .rel-wish-btn:hover {
-      transform: scale(1.15);
-    }
-
-    .rel-wish-btn.liked svg {
-      fill: #ef4444;
-      stroke: #ef4444;
-    }
-
-    .rel-wish-btn svg {
-      width: 14px;
-      height: 14px;
-      stroke: #9ca3af;
-      fill: none;
-      stroke-width: 2;
-    }
+    /* size and place come from css/nansei.css (.om-wish) */
+    .rel-wish-btn svg { stroke: #0f2218; fill: none; }
+    .rel-wish-btn.liked svg { fill: #b83232; stroke: #b83232; }
 
     .rel-body {
       padding: .75rem;
@@ -3806,7 +3775,7 @@
     .pd-facts{position:static}
   }
 </style>
-<link rel="stylesheet" href="css/nansei.css?v=20261228a"/>
+<link rel="stylesheet" href="css/nansei.css?v=20261228c"/>
 <style id="om-pdp">
 /* Organic Mandya-style product page, Nansei colours */
 body{background:#fff!important}
@@ -6438,8 +6407,8 @@ body{background:#fff!important}
       Wish.toggle(id).then(added => {
         if (added) {
           btn.classList.add('liked');
-          btn.querySelector('svg').setAttribute('fill', '#ef4444');
-          btn.querySelector('svg').setAttribute('stroke', '#ef4444');
+          btn.querySelector('svg').setAttribute('fill', '#b83232');
+          btn.querySelector('svg').setAttribute('stroke', '#b83232');
           btn.style.background = '#fff5f5';
           showToast('[[icon:heart]] Added to wishlist!');
         } else {
@@ -6533,7 +6502,7 @@ body{background:#fff!important}
         ${p.image&&!/images\.unsplash\.com/i.test(String(p.image))?`<img class="prod-img" src="${ikThumb(p.image,400)}" alt="${p.name}" loading="lazy" width="400" height="400"/>`:''}
       </a>
       <button type="button" id="relwish-${p.id}" class="om-wish rel-wish-btn ${isW ? 'liked' : ''}" aria-label="Save ${p.name} to wishlist" onclick="event.stopPropagation();relToggleWish(${relJs(p.id)},this)">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="${isW ? '#ef4444' : 'none'}" stroke="${isW ? '#ef4444' : '#0f2218'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 5.8-8.5 11.3-8.5 11.3z"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="${isW ? '#b83232' : 'none'}" stroke="${isW ? '#b83232' : '#0f2218'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 5.8-8.5 11.3-8.5 11.3z"/></svg>
       </button>
       <div class="om-body">
         <a class="om-name" href="product.html?id=${p.id}" onclick="event.stopPropagation()">${p.name}</a>
@@ -6595,7 +6564,7 @@ body{background:#fff!important}
           const svg = btn.querySelector('svg');
           if (isW) {
             btn.classList.add('liked');
-            svg.setAttribute('fill', '#ef4444'); svg.setAttribute('stroke', '#ef4444');
+            svg.setAttribute('fill', '#b83232'); svg.setAttribute('stroke', '#b83232');
           } else {
             btn.classList.remove('liked');
             svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#9ca3af');
@@ -6620,7 +6589,7 @@ body{background:#fff!important}
       Wish.toggle(id).then(added => {
         if (added) {
           btn.classList.add('liked');
-          svg.setAttribute('fill', '#ef4444'); svg.setAttribute('stroke', '#ef4444');
+          svg.setAttribute('fill', '#b83232'); svg.setAttribute('stroke', '#b83232');
           showToast('[[icon:heart]] Added to wishlist!');
         } else {
           btn.classList.remove('liked');
