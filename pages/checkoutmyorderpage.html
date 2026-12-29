@@ -495,6 +495,24 @@ body{background:#f7f3ec}
 .ck-pay input{margin-top:3px;accent-color:#1a3a2a;width:18px;height:18px;flex-shrink:0}
 .ck-pay b{display:block;font-size:.95rem;color:#0f2218}
 .ck-pay small{display:block;font-size:.82rem;color:#5b6f60;margin-top:2px}
+/* the Razorpay box stands apart from the rest of the form, so the payment step reads as the secure part */
+.ck-rzp{border:1.5px solid #1a3a2a;border-radius:12px;background:#fff;overflow:hidden}
+.ck-rzp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px}
+.ck-rzp-dot{width:18px;height:18px;border:1.5px solid #1a3a2a;border-radius:50%;background:#1a3a2a;box-shadow:inset 0 0 0 2.5px #fff;flex-shrink:0}
+.ck-rzp-name{height:24px;width:auto;display:block}
+.ck-rzp-marks{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ck-rzp-marks img{width:41px;height:26px;display:block}
+.ck-rzp-marks span{font-size:.78rem;color:#5b6f60;white-space:nowrap}
+.ck-rzp-note{margin:0;padding:12px 16px;border-top:1px solid rgba(26,58,42,.12);background:#f6f9f6;font-size:.84rem;line-height:1.5;color:#4d6152}
+.ck-notice{margin:0 0 14px;padding:14px 16px;border:1px solid #c9a84c;border-left-width:4px;border-radius:10px;background:#fffdf7;font-size:.86rem;line-height:1.55;color:#33453a}
+.ck-notice[hidden]{display:none}
+.ck-notice b{display:block;font-size:.95rem;color:#0f2218}
+.ck-notice p{margin:4px 0 0}
+.ck-notice a{color:#2d5a3d;font-weight:600}
+.ck-notice code{font:600 .84rem/1.4 inherit;font-family:inherit;color:#0f2218;overflow-wrap:anywhere}
+.ck-secured{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;font-size:.8rem;color:#4d6152}
+.ck-secured svg{width:15px;height:15px;fill:none;stroke:#0f2218;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ck-secured img{height:15px;width:auto;display:block}
 /* summary */
 .ck-side{position:sticky;top:84px}
 .ck-summary{background:#fff;border:1px solid rgba(26,58,42,.12);border-radius:12px;padding:20px 22px}
@@ -541,6 +559,11 @@ body{background:#f7f3ec}
   .ck-mbar div{display:flex;flex-direction:column;font-size:.75rem;color:#5b6f60}
   .ck-mbar b{font-size:1.15rem;color:#0f2218}
   .ck-mbar .ck-btn{flex:1;max-width:240px}
+  .ck-mbar{flex-wrap:wrap;row-gap:6px}
+  .ck-mbar .ck-secured{flex:0 0 100%;flex-direction:row;margin:0;font-size:.75rem}
+  .ck-rzp-head{row-gap:14px}
+  .ck-rzp-marks{margin-left:0;flex-basis:100%}
+}
 }
 #ordersPage.active ~ .ck-mbar,body.ck-orders .ck-mbar{display:none}
 /* overlays */
@@ -568,9 +591,10 @@ body{background:#f7f3ec}
 <!-- ------------------ SUCCESS OVERLAY ------------------ -->
 <div id="successOverlay"><div class="ck-done" role="dialog" aria-modal="true" aria-labelledby="ckDoneH">
   <h2 id="ckDoneH">Thank you, your order is placed</h2>
-  <p>Your order number</p>
+  <p id="ckDoneNoLabel">Your order number</p>
   <span class="ck-ordno" id="successOrderId"></span>
   <p id="ckDonePay"></p>
+  <p id="ckDonePayId" style="overflow-wrap:anywhere" hidden></p>
   <p>We will email you when it is packed and again when it ships, with a tracking link.</p>
   <span id="successDelivDate" hidden></span>
   <div class="ck-done-actions">
@@ -680,11 +704,20 @@ body{background:#f7f3ec}
         <!-- 3. Payment -->
         <section class="ck-card" aria-labelledby="ckPayH">
           <div class="ck-card-head"><h2 id="ckPayH"><span class="ck-num">3</span>Payment</h2></div>
-          <div class="ck-pay-list" role="radiogroup" aria-label="Payment method">
-            <label class="ck-pay" id="gwRazorpay">
-              <input type="radio" name="ckPay" value="razorpay" checked onchange="selectGateway('razorpay')"/>
-              <span><b>Pay online with Razorpay</b><small>UPI, debit or credit card, net banking or wallets. Your order is confirmed as soon as the payment goes through.</small></span>
-            </label>
+          <div class="ck-notice" id="ckPayNotice" role="alert" tabindex="-1" hidden></div>
+          <div class="ck-rzp" id="gwRazorpay">
+            <div class="ck-rzp-head">
+              <span class="ck-rzp-dot" aria-hidden="true"></span>
+              <img class="ck-rzp-name" src="images/pay/razorpay.svg" alt="Razorpay" width="114" height="24"/>
+              <div class="ck-rzp-marks">
+                <img src="images/pay/upi.svg" alt="UPI" width="41" height="26"/>
+                <img src="images/pay/visa.svg" alt="Visa" width="41" height="26"/>
+                <img src="images/pay/mastercard.svg" alt="Mastercard" width="41" height="26"/>
+                <img src="images/pay/rupay.svg" alt="RuPay" width="41" height="26"/>
+                <span>+ more</span>
+              </div>
+            </div>
+            <p class="ck-rzp-note">After you tap Pay, Razorpay's secure window opens to finish the payment.</p>
           </div>
         </section>
       </div>
@@ -716,10 +749,10 @@ body{background:#f7f3ec}
           </div>
 
           <button type="button" class="ck-btn ck-pay-btn" id="btnPayNow" onclick="initiateRazorpay()">Pay ₹0 securely</button>
+          <p class="ck-secured"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Secured by</span><img src="images/pay/razorpay.svg" alt="Razorpay" width="71" height="15"/></p>
           <ul class="ck-facts">
-            <li>Online payments are handled by Razorpay. We never see your card or UPI details.</li>
             <li>Questions about your order? <a href="https://wa.me/919362794206" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
-            <li><a href="refund-policy.html">Returns and refunds</a></li>
+            <li>Cancel before we dispatch for a full refund. <a href="refund-policy.html">Refund policy</a></li>
           </ul>
         </div>
       </aside>
@@ -730,6 +763,7 @@ body{background:#f7f3ec}
   <div class="ck-mbar" id="stickyPayWrap">
     <div><span>Total</span><b id="ckBarTotal">₹0</b></div>
     <button type="button" class="ck-btn" id="ckBarBtn" onclick="initiateRazorpay()">Pay securely</button>
+    <p class="ck-secured"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Secured by</span><img src="images/pay/razorpay.svg" alt="Razorpay" width="71" height="15"/></p>
   </div>
 </div><!-- /checkoutPage -->
 
@@ -949,7 +983,7 @@ window.API_BASE = isLocal ? 'http://localhost:5000/api' : '/api'; // same-origin
 
 // -- RAZORPAY CONFIGURATION --
 const RZP_MERCHANT_NAME = 'NANSEI Organics';
-const RZP_MERCHANT_LOGO = '';
+const RZP_MERCHANT_LOGO = new URL('nansei-pay-logo.png', location.href).href;   // shown at the top of the Razorpay window
 let _rzpKeyId = ''; // set from backend response � leave empty until you add real keys
 
 // -- AUTH TOKEN HELPERS --
@@ -1563,9 +1597,10 @@ function checkoutLoginLink() {
   sessionStorage.setItem('nansei_pending_delivery', JSON.stringify({ address, expires: Date.now() + 30 * 60000 }));
   return 'login.html?next=checkoutmyorderpage.html%23resume';
 }
+let _payReceived = false;   // paid, but the order could not be confirmed on this page
 let _payBusy = false;   // one payment at a time: a second tap must not open a second Razorpay order
 async function initiateRazorpay() {
-  if (_payBusy) return;
+  if (_payBusy || _payReceived) return;
   if (!cart.length) { showToast('&#128722; Your cart is empty.'); return; }
   if (!_getTok()) {
     window.location.href = checkoutLoginLink();
@@ -1585,9 +1620,9 @@ async function initiateRazorpay() {
   const phone = (addr?.phone || '').replace(/[^0-9]/g, '').slice(-10);
 
   _payBusy = true;
+  ckPayNotice();
   updatePayButtons();
   const btn = document.getElementById('btnPayNow');
-  if (btn) { btn.disabled = true; btn.innerHTML = `<svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 1 1-6.219-8.56" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg> Opening Gateway...`; }
 
   if (selectedGateway === 'payu') {
     setTimeout(() => {
@@ -1615,39 +1650,40 @@ async function initiateRazorpay() {
   } catch(e) {
     console.error('Razorpay order creation failed:', e.message);
     if (btn) { btn.disabled = false; _resetPayBtn(); }
-    showToast(e.userMessage ? '&#9888; ' + e.userMessage : '&#10060; Could not start the payment. Please check your connection and try again.');
+    ckPayNotice('The payment did not start', [ckEsc(e.userMessage || 'Please check your connection and try again.'), 'No money has been taken and your cart is saved.']);
     return;
   }
 
   // Step 2: Open Razorpay checkout
+  let failed = false;
   const options = {
     key: _rzpKeyId,
     amount: rzpAmount, // paise, exactly what the server asked Razorpay for
     currency: 'INR',
     name: RZP_MERCHANT_NAME,
-    description: 'Order from NANSEI Organics - ' + cart.length + ' item' + (cart.length > 1 ? 's' : ''),
+    description: cart.length + ' item' + (cart.length > 1 ? 's' : '') + ' from nanseiorg.in',
     image: RZP_MERCHANT_LOGO || '',
     order_id: rzpOrderId, // REQUIRED for signature verification
     prefill: {
       name: addr?.name || '',
-      email: '',
+      email: _shopperEmail(),
       contact: phone ? '+91' + phone : '',
     },
     notes: {
-      address: addr?.line || '',
-      items: cart.map(c => c.name).join(', '),
+      // Razorpay accepts at most 256 characters in each note
+      address: String(addr?.line || '').slice(0, 250),
+      items: cart.map(c => c.name).join(', ').slice(0, 250),
     },
     theme: {
-      color: '#2d5a3d',
+      color: '#0f2218',
       backdrop_color: 'rgba(13,26,15,0.7)',
     },
     modal: {
+      confirm_close: true,   // a stray tap must not close a payment that is being approved
       ondismiss: function () {
-        if (btn) {
-          btn.disabled = false;
-          _resetPayBtn();
-        }
-      showToast('Payment cancelled. Try again when ready.');
+        _resetPayBtn();
+        if (!failed) ckPayNotice('Payment not completed', ['No order has been placed and your cart is saved.', 'If you already approved the payment, check <a href="account.html">My orders</a> before paying again.']);
+        ckShowPayNotice();
       }
     },
     handler: function (response) {
@@ -1659,15 +1695,19 @@ async function initiateRazorpay() {
   try {
     const rzp = new Razorpay(options);
     rzp.on('payment.failed', function (response) {
-      if (btn) { btn.disabled = false; _resetPayBtn(); }
-      showToast('&#10060; Payment failed: ' + (response.error?.description || 'Please try again.'));
+      // Razorpay keeps its window open for another try; this message is waiting on the page if the shopper closes it
+      failed = true;
+      _resetPayBtn();
+      ckPayNotice('The payment did not go through', [ckEsc(response.error?.description || 'Your bank or UPI app did not approve it.'),
+        'Your cart is saved, so you can try again or use another way to pay.',
+        'If money has left your account, your bank normally returns it within 5–7 working days. If it does not, <a href="' + CK_WHATSAPP + '" target="_blank" rel="noopener">message us on WhatsApp</a>.']);
     });
     rzp.open();
   } catch (err) {
     // Razorpay not loaded or invalid key — show processing simulation
     console.warn('Razorpay load error:', err);
     if (btn) { btn.disabled = false; _resetPayBtn(); }
-    showToast('&#9888; The payment window could not open. Please try again.');
+    ckPayNotice('The payment window could not open', ['No money has been taken. Please refresh the page and try again.']);
   }
 }
 
@@ -1703,6 +1743,7 @@ function _razorpayOrderPayload() {
 }
 
 async function _onRazorpaySuccess(response) {
+  ckPayNotice();
   _showProcessingOverlay('Verifying Payment', 'Confirming with Razorpay', true);
   const orderPayload = _razorpayOrderPayload();
 
@@ -1724,10 +1765,15 @@ async function _onRazorpaySuccess(response) {
     else { problem = verifyData.message || ''; pendingSave = verifyRes.status === 202; }
   } catch (e) { /* network error: handled below */ }
   _hideProcessingOverlay();
-  if (saved) { _finishOrder(saved.orderNumber || (saved._id || '').slice(-8) || response.razorpay_payment_id); return; }
-  if (pendingSave) { _finishOrder(response.razorpay_payment_id); showToast(problem); return; }
+  if (saved) { _finishOrder(saved.orderNumber || (saved._id || '').slice(-8) || response.razorpay_payment_id, response.razorpay_payment_id); return; }
+  if (pendingSave) { _finishOrder(response.razorpay_payment_id); document.getElementById('ckDonePay').textContent = problem; return; }
+  // The money is in but the order is not confirmed on this page: never invite a second payment.
+  _payReceived = true;
   _resetPayBtn();
-  showToast('&#9888; ' + (problem || ('We received your payment but could not confirm the order. Please contact us with payment ID ' + response.razorpay_payment_id + '.')));
+  ckPayNotice('We have your payment, please do not pay again', [
+    problem ? ckEsc(problem) : 'We could not confirm the order on this page. It should appear in <a href="account.html">My orders</a> in a few minutes.',
+    'Payment ID: <code>' + ckEsc(response.razorpay_payment_id) + '</code>',
+    'If the order does not appear, <a href="' + CK_WHATSAPP + '?text=' + encodeURIComponent('My payment ID is ' + response.razorpay_payment_id + ' but I cannot see my order.') + '" target="_blank" rel="noopener">send us this ID on WhatsApp</a>.']);
 }
 
 function _hideProcessingOverlay() {
@@ -1783,7 +1829,7 @@ async function _doPlaceOrder() {
   } else {
     _saveLocalOrder(oid, dstr, sub, disc, gst, total, addr, now, d);
   }
-  _finishOrder(oid, dstr);
+  _finishOrder(oid);
 }
 
 function _finishOrder(oid, dstr) {
@@ -2353,7 +2399,8 @@ function updatePayButtons() {
   else if (!signedIn) label = 'Sign in to place your order';
   else if (selectedGateway === 'cod') label = 'Place order · pay ' + rupee(total) + ' on delivery';
   else label = 'Pay ' + rupee(total) + ' securely';
-  if (_payBusy) { label = 'Opening payment…'; disabled = true; }
+  if (_payBusy) { label = 'Opening Razorpay…'; disabled = true; }
+  if (_payReceived) { label = 'Payment received'; disabled = true; }
   [document.getElementById('btnPayNow'), document.getElementById('ckBarBtn')].forEach(b => {
     if (!b) return;
     b.disabled = disabled;
@@ -2361,6 +2408,22 @@ function updatePayButtons() {
   });
 }
 function _resetPayBtn() { _payBusy = false; updatePayButtons(); }
+
+/* what happened to a payment stays on the page until the next try (a toast is gone before it is read) */
+const CK_WHATSAPP = 'https://wa.me/919362794206';
+function ckPayNotice(title, lines) {
+  const n = document.getElementById('ckPayNotice');
+  n.hidden = !title;
+  n.innerHTML = title ? '<b>' + ckEsc(title) + '</b>' + lines.map(l => '<p>' + l + '</p>').join('') : '';
+  if (title) ckShowPayNotice();
+}
+function ckShowPayNotice() {
+  const n = document.getElementById('ckPayNotice');
+  if (!n.hidden) { n.scrollIntoView({ block: 'center' }); n.focus({ preventScroll: true }); }
+}
+function _shopperEmail() {
+  try { return (JSON.parse(localStorage.getItem('nansai_user') || 'null') || {}).email || ''; } catch (e) { return ''; }
+}
 
 function selectGateway(id) {
   selectedGateway = 'razorpay';   // online payment only
@@ -2468,7 +2531,8 @@ function _showProcessingOverlay(title, sub, manual) {
   document.getElementById('processingOverlay').classList.add('show');
   if (!manual) (async () => { try { await _doPlaceOrder(); } finally { _hideProcessingOverlay(); } })();
 }
-function _finishOrder(oid) {
+function _finishOrder(oid, payId) {
+  _payBusy = false;
   const t = calcTotal();
   window._lastOrder = { cart: cart.slice(), totals: t };
   const cod = selectedGateway === 'cod';
@@ -2477,7 +2541,11 @@ function _finishOrder(oid) {
   document.getElementById('successOrderId').textContent = '#' + oid;
   document.getElementById('ckDonePay').textContent = cod
     ? 'Please keep ' + rupee(t.total) + ' ready. You can pay by cash or UPI when the parcel arrives.'
-    : 'We have received your payment of ' + rupee(t.total) + '.';
+    : 'We have received your payment of ' + rupee(t.total) + ' through Razorpay.';
+  // while the order is still being saved the only number to give is the payment's own
+  document.getElementById('ckDoneNoLabel').textContent = payId ? 'Your order number' : 'Your payment ID';
+  const pid = document.getElementById('ckDonePayId');
+  pid.hidden = !payId; pid.textContent = payId ? 'Payment ID: ' + payId : '';
   document.getElementById('successOverlay').classList.add('show');
   renderCartStep(); updateSummary(); updateOrdersBadge();
 }
