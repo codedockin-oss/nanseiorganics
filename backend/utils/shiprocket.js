@@ -4,6 +4,8 @@
  *
  * Needed env vars (all optional — with no credentials the store simply behaves as before):
  *   SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD   an API user created in Shiprocket → Settings → API
+ *   SHIPROCKET_PASSWORD_B64                  the same password in base64; the deploy writes this one, because a
+ *                                            "#" in a plain .env value cuts off the rest of it
  *   SHIPROCKET_PICKUP_LOCATION               pickup address nickname in Shiprocket (default "Primary")
  *   SHIPROCKET_AUTO_SHIP                     "false" = book only on admin request, unless overridden in settings
  *   SHIPROCKET_WEBHOOK_TOKEN                 secret you also enter in Shiprocket's webhook settings
@@ -24,7 +26,11 @@ const TOKEN_TTL_MS = 8 * 24 * 60 * 60 * 1000;      // tokens live 10 days; refre
 
 function _setFetch(fn) { fetchImpl = fn; token = null; tokenAt = 0; }
 
-const isConfigured = () => !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
+const apiEmail = () => String(process.env.SHIPROCKET_EMAIL || '').trim();
+const apiPassword = () => (process.env.SHIPROCKET_PASSWORD_B64
+  ? Buffer.from(process.env.SHIPROCKET_PASSWORD_B64, 'base64').toString('utf8')
+  : String(process.env.SHIPROCKET_PASSWORD || '')).trim();
+const isConfigured = () => !!(apiEmail() && apiPassword());
 // Paid orders always go to Shiprocket on their own; this only decides whether the courier is booked too.
 const autoShipEnabled = () => isConfigured() && String(process.env.SHIPROCKET_AUTO_SHIP || 'false').toLowerCase() === 'true';
 function bookingOptions(settings = {}) {
@@ -61,7 +67,7 @@ async function http(method, path, body, authed = true, retry = true) {
 }
 
 async function login() {
-  const data = await http('POST', '/auth/login', { email: process.env.SHIPROCKET_EMAIL, password: process.env.SHIPROCKET_PASSWORD }, false);
+  const data = await http('POST', '/auth/login', { email: apiEmail(), password: apiPassword() }, false);
   if (!data.token) throw new Error('Shiprocket: login did not return a token');
   token = data.token; tokenAt = Date.now();
 }

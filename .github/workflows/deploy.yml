@@ -19,8 +19,9 @@ jobs:
         env:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SHIPROCKET_PASSWORD: ${{ secrets.SHIPROCKET_PASSWORD }}
         with:
-          envs: ADMIN_EMAIL,ADMIN_PASSWORD
+          envs: ADMIN_EMAIL,ADMIN_PASSWORD,SHIPROCKET_PASSWORD
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
@@ -58,7 +59,6 @@ jobs:
             ADMIN_PHONE=${{ secrets.ADMIN_PHONE }}
             ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
             SHIPROCKET_EMAIL=${{ secrets.SHIPROCKET_EMAIL }}
-            SHIPROCKET_PASSWORD=${{ secrets.SHIPROCKET_PASSWORD }}
             SHIPROCKET_PICKUP_LOCATION=Primary
             SHIPROCKET_AUTO_SHIP=false
             SHIPROCKET_WEBHOOK_TOKEN=${{ secrets.SHIPROCKET_WEBHOOK_TOKEN }}
@@ -75,6 +75,8 @@ jobs:
             TWILIO_AUTH_TOKEN=${{ secrets.TWILIO_AUTH_TOKEN }}
             TWILIO_PHONE_NUMBER=${{ secrets.TWILIO_PHONE_NUMBER }}
             ENVEOF
+            # Base64, because a # in a plain .env value cuts off the rest of the password
+            echo "SHIPROCKET_PASSWORD_B64=$(printf '%s' "$SHIPROCKET_PASSWORD" | base64 -w0)" | sudo tee -a /var/www/nansei/backend/.env > /dev/null
 
             # Install new dependencies if any
             cd /var/www/nansei/backend

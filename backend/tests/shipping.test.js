@@ -426,3 +426,17 @@ test('the Shiprocket page link only ever points to https', () => {
   delete process.env.SHIPROCKET_PANEL_URL;
   assert.equal(sr.panelUrl('x'), 'https://app.shiprocket.in/seller/orders/new');
 });
+
+test('the Shiprocket password reaches Shiprocket whole, whatever characters it has', async () => {
+  const dotenv = require('dotenv'), keep = { ...process.env }, sent = [];
+  sr._setFetch(async (_url, o) => { sent.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ({ token: 't' }) }; });
+  try {
+    for (const password of ['ab#cd$1&e', '#start', '"quoted"', "it's", 'plain']) {
+      delete process.env.SHIPROCKET_PASSWORD;
+      Object.assign(process.env, dotenv.parse('SHIPROCKET_PASSWORD_B64=' + Buffer.from(password).toString('base64') + '\nNEXT=1\n'));
+      assert.equal(sr.isConfigured(), true);
+      await sr.verifyConnection();
+      assert.equal(sent.pop().password, password);
+    }
+  } finally { delete process.env.SHIPROCKET_PASSWORD_B64; process.env.SHIPROCKET_PASSWORD = keep.SHIPROCKET_PASSWORD; sr._setFetch((...a) => fetch(...a)); }
+});

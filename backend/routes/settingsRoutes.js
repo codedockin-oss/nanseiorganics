@@ -206,7 +206,7 @@ router.get('/status', protect, admin, async (req, res) => {
   res.json({ success: true, data: {
     payments: { razorpay: has('RAZORPAY_KEY_ID') && has('RAZORPAY_KEY_SECRET'), mode: /^rzp_live_/.test(keyId) ? 'live' : /^rzp_test_/.test(keyId) ? 'test' : '', webhook: has('RAZORPAY_WEBHOOK_SECRET') },
     email: { configured: sendEmail.isConfigured(), provider: has('RESEND_API_KEY') ? 'Resend' : (has('EMAIL_USER') ? 'SMTP' : ''), from: (from.match(/<([^>]+)>/) || [0, from])[1] || '', adminCopy: has('ADMIN_EMAIL') },
-    shipping: { shiprocket: has('SHIPROCKET_EMAIL') && has('SHIPROCKET_PASSWORD'), autoShip: courier.automatic, webhook: has('SHIPROCKET_WEBHOOK_TOKEN'), pickup: courier.pickup },
+    shipping: { shiprocket: require('../utils/shiprocket').isConfigured(), autoShip: courier.automatic, webhook: has('SHIPROCKET_WEBHOOK_TOKEN'), pickup: courier.pickup },
     google: { signIn: has('GOOGLE_CLIENT_ID') },
     webhooks: { razorpay: '/api/orders/razorpay/webhook', shiprocket: '/api/shipping/webhook' },
   } });
