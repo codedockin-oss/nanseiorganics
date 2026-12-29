@@ -59,3 +59,23 @@ test('cancelling an order restores its pack stock once, in the same transaction 
   assert.equal((await invoke(orders,'/:id/cancel','put',request)).statusCode,400);
   assert.deepEqual(ops,[2]);
 });
+
+test('the admin list names who can open the panel, marks the server-set owner and carries no secrets', async t => {
+  const users = require('../routes/userRoutes'), User = require('../models/User');
+  const before = process.env.ADMIN_EMAIL; process.env.ADMIN_EMAIL = ' Owner@Example.com ';
+  t.after(() => { if (before === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = before; });
+  let fields = '';
+  t.mock.method(User, 'find', query => { assert.deepEqual(query, { role: 'admin' }); return { select: s => { fields = s; return { sort: () => ({ lean: async () => [{ _id: '1', email: 'owner@example.com' }, { _id: '2', email: 'helper@example.com' }] }) }; } }; });
+  const res = await invoke(users, '/admins', 'get', {});
+  assert.deepEqual(res.body.data.map(a => a.setOnServer), [true, false]);
+  assert.ok(!/password|token|hash/i.test(fields));
+});
+
+test('an admin cannot remove their own access, and giving or removing access is logged as such', async t => {
+  const users = require('../routes/userRoutes'), log = [];
+  assert.equal((await invoke(users, '/:id/role', 'put', { params: { id: 'me' }, user: { id: 'me' }, body: { role: 'customer' } })).statusCode, 400);
+  t.mock.method(mongoose.model('StoreActivity'), 'create', async data => log.push(data));
+  const res = Object.assign(new EventEmitter(), { statusCode: 200 });
+  desk.recordAdminChange({ path: '/users/000000000000000000000001/role', method: 'PUT', user: { role: 'admin', name: 'Owner' }, body: { role: 'admin' } }, res, () => {}); res.emit('finish');
+  assert.equal(log[0].action, 'Admin access changed');
+});

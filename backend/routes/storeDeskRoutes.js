@@ -63,7 +63,7 @@ function recordAdminChange(req, res, next) {
     if (req.user?.role !== 'admin' || res.statusCode >= 300 || (parts[0] === 'desk' && req.method !== 'PATCH')) return;
     if (parts[0] === 'shipping' && (parts[1] === 'connection' || parts[1] === 'lookup')) return;
     const courierAction = { ship:'Shipment booked',cancel:'Courier cancellation requested',refresh:'Tracking refreshed' };
-    const action = parts[0] === 'shipping' ? courierAction[parts[2]] : areas[parts[0]] + ' ' + verbs[req.method];
+    const action = parts[0] === 'shipping' ? courierAction[parts[2]] : parts[0] === 'users' && parts[2] === 'role' ? 'Admin access changed' : areas[parts[0]] + ' ' + verbs[req.method];
     if (!action) return;
     Activity.create({ actor: req.user.name || req.user.email, action,
       item: parts.slice(1).join(' / ') || areas[parts[0]] }).catch(err => console.error('[Activity] Could not record change:', err.name));

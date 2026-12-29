@@ -69,10 +69,11 @@ async function run() {
         if (req.method() === 'PUT') { settings = merge(defaults(),cleanSettings(body)); data.effective = settings; }
         else data.data = publicSettings(settings);
       }
+      if (endpoint === '/settings/emails') data.data = {configured:false,off:[],emails:[]};
       if (endpoint === '/settings/status') data.data = {shipping:{shiprocket:true,pickup:'Farm'},webhooks:{shiprocket:'/api/shipping/webhook'}};
       if (endpoint === '/shipping/connection') { checks++; data.message = 'Shiprocket accepted the API credentials.'; }
       if (endpoint === '/shipping/order1/label') data.url = 'https://example.org/label.pdf';
-      if (endpoint === '/shipping/order1/ship') order.shiprocketShipmentId = '654';
+      if (endpoint === '/shipping/order1/ship') Object.assign(order,{shiprocketOrderId:'321',shiprocketShipmentId:'654'});
       if (endpoint === '/shipping/order1/ship') { booking = true; order.trackingNumber = 'TESTAWB'; data.message = 'Shipment booked · AWB TESTAWB'; }
       if (endpoint === '/desk/enquiries') data.data = enquiries;
       if (endpoint === '/desk/enquiries/enquiry1') enquiries[0].status = body.status;
@@ -81,7 +82,7 @@ async function run() {
   });
   const visit = async route => { await page.goto(PAGES_URL + 'admin-panel.html#/' + route, {waitUntil:'domcontentloaded'}); };
   try {
-    await visit('orders'); await page.waitForSelector('a[href="#/new-order"]'); await page.click('a[href="#/new-order"]'); await page.waitForSelector('#manualForm');
+    await visit('orders'); await page.waitForSelector('#view a[href="#/new-order"]'); await page.click('#view a[href="#/new-order"]'); await page.waitForSelector('#manualForm');
     await page.evaluate(() => {
       const f = document.querySelector('#manualForm');
       Object.entries({email:'buyer@example.com',fullName:'Test Buyer',phone:'9876543210',addressLine1:'10 Farm Road',city:'Chennai',state:'Tamil Nadu',pincode:'600001',receipt:'123456781234',amount:'90'}).forEach(([k,v]) => f.elements[k].value = v);
@@ -90,10 +91,12 @@ async function run() {
     await page.waitForFunction(() => document.querySelector('#manualResult')?.textContent.includes('105'));
     assert.equal(product.sizes[0].stock,4);
     await page.evaluate(() => { const f=document.querySelector('#manualForm'); f.elements.amount.value='105'; f.requestSubmit(); });
-    await page.waitForSelector('#oShip'); assert.equal(product.sizes[0].stock,3);
-    await page.click('#oShip'); await page.click('#srBtn'); await page.waitForFunction(() => document.body.innerText.includes('TESTAWB')); assert.ok(booking);
-    await page.waitForSelector('#getLabel'); await page.click('#getLabel');
-    await page.waitForSelector('a[href="https://example.org/label.pdf"]');
+    await page.waitForSelector('#oBook'); assert.equal(product.sizes[0].stock,3);
+    await page.click('#oBook'); await page.waitForFunction(() => document.body.innerText.includes('TESTAWB')); assert.ok(booking);
+    await page.waitForSelector('#getLabel');
+    await page.evaluate(() => { window.open = () => ({ location: { set href(url) { window.labelUrl = url; } }, close() {} }); });
+    await page.click('#getLabel');
+    await page.waitForFunction(() => window.labelUrl === 'https://example.org/label.pdf');
     await visit('settings?s=connections'); await page.waitForSelector('#testShiprocket'); await page.click('#testShiprocket');
     await page.waitForFunction(() => document.querySelector('#shipConnectionResult')?.textContent.includes('accepted')); assert.equal(checks,1);
     await visit('enquiries'); await page.waitForSelector('#enquiryTable tbody tr'); await page.click('#enquiryTable tbody tr');

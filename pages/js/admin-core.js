@@ -50,6 +50,8 @@
     } catch (e) {
       throw new Error(e.name === 'AbortError' ? 'The server took too long to answer. If it was asleep, try again in a few seconds.' : 'Cannot reach the server. Check the connection and try again.');
     } finally { clearTimeout(t); }
+    // checking the current password also answers 401: that is a wrong password, not an ended session
+    if (res.status === 401 && opt.keepSession) throw new Error(data.message || 'That was not accepted.');
     if (res.status === 401) { A.signOut(true); throw new Error('Your session has ended. Please sign in again.'); }
     if (res.status === 403) throw new Error('This account is not allowed to do that.');
     if (!res.ok || data.success === false) throw new Error(data.message || 'Something went wrong (' + res.status + ')');
@@ -289,7 +291,7 @@
     const v = $('#view'); v.className = 'view'; v.innerHTML = '<div class="card"><div class="card-b"><span class="skel" style="width:40%;margin-bottom:12px"></span><span class="skel" style="width:70%;margin-bottom:12px"></span><span class="skel" style="width:55%"></span></div></div>';
     document.title = (routes[name].title || 'Admin') + ' — Nansei admin';
     window.scrollTo(0, 0);
-    try { await routes[name].fn(v, parts.slice(1), new URLSearchParams(location.hash.split('?')[1] || '')); }
+    try { await routes[name].fn(v, parts.slice(1), new URLSearchParams(location.hash.split('?')[1] || '')); A.showTab($('.website-tabs', v)); }
     catch (e) { v.innerHTML = '<div class="card"><div class="empty"><b>This page could not load</b>' + esc(e.message) + '<br><button class="btn" type="button" onclick="location.reload()">Try again</button></div></div>'; }
   }
   A.refresh = render;
@@ -310,11 +312,11 @@
   A.table = function (cfg) {
     const st = { tab: cfg.tab || (cfg.tabs ? cfg.tabs[0][0] : 'all'), q: cfg.q || '', sort: cfg.sort || null, dir: cfg.dir || 'asc', page: 1, sel: new Set() };
     const el = cfg.el;
-    el.innerHTML = '<div class="card ix">' + (cfg.tabs ? '<div class="tabs" role="tablist"></div>' : '') +
+    el.innerHTML = '<div class="card ix' + (cfg.cls ? ' ix-' + cfg.cls : '') + '">' + (cfg.tabs ? '<div class="tabs" role="tablist"></div>' : '') +
       '<div class="ix-bar"><div class="search">' + A.icon('search', 15) + '<input class="in" type="search" placeholder="' + esc(cfg.placeholder || 'Search') + '" aria-label="Search" value="' + esc(st.q) + '"/></div>' + (cfg.tools || '') + '</div>' +
       '<div class="bulk" hidden></div><div class="tbl"><table><thead></thead><tbody></tbody></table></div><div class="pager"></div></div>';
     const tabsEl = $('.tabs', el), body = $('tbody', el), head = $('thead', el), bulkEl = $('.bulk', el), pager = $('.pager', el), si = $('.search input', el);
-    const per = cfg.perPage || 50;
+    const per = cfg.perPage || 25;
     function filtered() {
       let list = cfg.rows();
       if (cfg.tabs) { const t = cfg.tabs.find(x => x[0] === st.tab); if (t && t[2]) list = list.filter(t[2]); }
@@ -336,7 +338,7 @@
       const allOn = rows.length && rows.every(r => st.sel.has(cfg.key(r)));
       head.innerHTML = '<tr>' + (cfg.bulk ? '<th class="chk"><input type="checkbox" aria-label="Select all on this page" ' + (allOn ? 'checked' : '') + ' data-all/></th>' : '') +
         cfg.cols.map(c => '<th class="' + (c.num ? 'num ' : '') + (c.sort ? 'sort ' : '') + (c.cls || '') + '"' + (c.sort ? ' data-k="' + c.k + '"' + (st.sort === c.k ? ' data-dir="' + st.dir + '"' : '') + ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.dir === 'asc' ? 'ascending' : 'descending') : 'none') + '"' : '') + '>' + esc(c.label) + '</th>').join('') + '</tr>';
-      body.innerHTML = rows.length ? rows.map(r => { const k = cfg.key(r); return '<tr class="' + (cfg.onOpen ? 'rowlink ' : '') + (st.sel.has(k) ? 'sel' : '') + '" data-key="' + esc(k) + '">' + (cfg.bulk ? '<td class="chk"><input type="checkbox" aria-label="Select" ' + (st.sel.has(k) ? 'checked' : '') + ' data-sel/></td>' : '') + cfg.cols.map(c => '<td class="' + (c.num ? 'num ' : '') + (c.cls || '') + '">' + c.html(r) + '</td>').join('') + '</tr>'; }).join('')
+      body.innerHTML = rows.length ? rows.map(r => { const k = cfg.key(r); return '<tr class="' + (cfg.onOpen ? 'rowlink ' : '') + (st.sel.has(k) ? 'sel' : '') + '" data-key="' + esc(k) + '">' + (cfg.bulk ? '<td class="chk"><input type="checkbox" aria-label="Select" ' + (st.sel.has(k) ? 'checked' : '') + ' data-sel/></td>' : '') + cfg.cols.map(c => '<td data-c="' + c.k + '" class="' + (c.num ? 'num ' : '') + (c.cls || '') + '">' + c.html(r) + '</td>').join('') + '</tr>'; }).join('')
         : '<tr><td colspan="' + (cfg.cols.length + (cfg.bulk ? 1 : 0)) + '">' + (cfg.rows().length ? '<div class="empty"><b>Nothing matches</b>Try another tab or search.</div>' : (cfg.empty || '<div class="empty"><b>Nothing here yet</b></div>')) + '</td></tr>';
       pager.innerHTML = '<span>' + (list.length ? ((st.page - 1) * per + 1) + '–' + Math.min(list.length, st.page * per) + ' of ' + list.length : '0 results') + '</span>' + (pages > 1 ? '<div><button class="btn sm icon" type="button" data-pg="-1" aria-label="Previous page" ' + (st.page <= 1 ? 'disabled' : '') + '>' + A.icon('left') + '</button><span>Page ' + st.page + ' of ' + pages + '</span><button class="btn sm icon" type="button" data-pg="1" aria-label="Next page" ' + (st.page >= pages ? 'disabled' : '') + '>' + A.icon('right') + '</button></div>' : '');
       if (cfg.bulk) {
@@ -386,6 +388,23 @@
     return ok;
   };
 
+  /** bring the chosen tab into view in a strip that scrolls sideways (phones) */
+  A.showTab = nav => { const on = nav && $('.on', nav); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 16; };
+
+  /** print a sheet on its own, without the panel around it */
+  A.print = function (title, html) {
+    const old = $('#printFrame'); if (old) old.remove();
+    const f = document.createElement('iframe'); f.id = 'printFrame'; f.title = title; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    f.onload = () => { const w = f.contentWindow; w.focus(); w.print(); };
+    f.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' +
+      ':root{color-scheme:light}@page{margin:14mm}*{box-sizing:border-box}body{font:14px/1.45 Quicksand,"Segoe UI",sans-serif;color:#111;background:#fff;margin:0}h1{font-size:19px;margin:0 0 10px}h2{font-size:15px;margin:0}' +
+      'table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #ccc;vertical-align:top}th{font-size:12px}.q{text-align:right;width:60px;font-weight:700}' +
+      '.pick{margin-bottom:22px}.slip{border:1px solid #999;border-radius:6px;padding:14px;margin-bottom:14px;break-inside:avoid}.top{display:flex;justify-content:space-between;gap:20px}.top p{margin:4px 0 0}.box{display:inline-block;width:13px;height:13px;border:1.5px solid #333;margin-right:8px;vertical-align:-2px}' +
+      '</style></head><body>' + html + '</body></html>';
+    document.body.appendChild(f);
+  };
+
   /* ───────── CSV download ───────── */
   A.csv = function (name, header, rows) {
     const cell = v => {
@@ -400,7 +419,8 @@
 
   /* ───────── bar chart (SVG) ───────── */
   A.barChart = function (el, data, fmt) {   // data: [{label, value, sub, prev?}] — prev is drawn as a line (the period before)
-    const W = 600, H = 210, pad = 26, hasPrev = data.some(d => d.prev != null), max = Math.max(1, ...data.map(d => Math.max(d.value, d.prev || 0)));
+    // drawn at its real width, so the labels keep their shape on phones
+    const W = Math.max(260, el.clientWidth || 600), H = 210, pad = 34, hasPrev = data.some(d => d.prev != null), max = Math.max(1, ...data.map(d => Math.max(d.value, d.prev || 0)));
     const step = (W - pad) / data.length, bw = Math.min(34, step * 0.62);
     const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); return Math.ceil(v / p) * p; };
     const top = nice(max);
@@ -430,7 +450,7 @@
   };
 
   /* ───────── search palette (Ctrl K) ───────── */
-  const PAGES = [['Home', '#/', 'home'], ['Orders', '#/orders', 'bag'], ['Products', '#/products', 'box'], ['Add a product', '#/products/new', 'plus'], ['Stock', '#/inventory', 'stock'], ['Customers', '#/customers', 'users'], ['Coupons', '#/coupons', 'tag'], ['Reviews', '#/reviews', 'star'], ['Home page content', '#/homepage', 'home'], ['News', '#/news', 'book'], ['Add a news update', '#/news/new', 'edit'], ['Store settings', '#/settings', 'gear'], ['Delivery and payment settings', '#/settings?s=delivery', 'truck'], ['Legal details (GSTIN, FSSAI)', '#/settings?s=legal', 'gear']];
+  const PAGES = [['Home', '#/', 'home'], ['Orders', '#/orders', 'bag'], ['Products', '#/products', 'box'], ['Add a product', '#/products/new', 'plus'], ['Prices', '#/products/prices', 'tag'], ['New order', '#/new-order', 'plus'], ['Stock', '#/inventory', 'stock'], ['Customers', '#/customers', 'users'], ['Promo codes', '#/coupons', 'tag'], ['Enquiries', '#/enquiries', 'msg'], ['Pictures', '#/pictures', 'image'], ['Admin access and password', '#/settings?s=access', 'users'], ['Reviews', '#/reviews', 'star'], ['Home page content', '#/homepage', 'home'], ['News', '#/news', 'book'], ['Add a news update', '#/news/new', 'edit'], ['Store settings', '#/settings', 'gear'], ['Delivery and payment settings', '#/settings?s=delivery', 'truck'], ['Legal details (GSTIN, FSSAI)', '#/settings?s=legal', 'gear']];
   let palItems = [], palOn = 0;
   async function palDraw() {
     const q = $('#palIn').value.trim().toLowerCase();
@@ -484,7 +504,7 @@
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
-  const KEYS = [['g h', 'Home', '#/'], ['g o', 'Orders', '#/orders'], ['g p', 'Products', '#/products'], ['g s', 'Stock', '#/inventory'], ['g c', 'Customers', '#/customers'], ['g n', 'News', '#/news'], ['g k', 'Coupons', '#/coupons'], ['g ,', 'Settings', '#/settings']];
+  const KEYS = [['g h', 'Home', '#/'], ['g o', 'Orders', '#/orders'], ['g p', 'Products', '#/products'], ['g s', 'Stock', '#/inventory'], ['g c', 'Customers', '#/customers'], ['g n', 'News', '#/news'], ['g k', 'Promo codes', '#/coupons'], ['g ,', 'Settings', '#/settings']];
   A.shortcuts = () => A.modal('Keyboard shortcuts', '<div class="kv" style="grid-template-columns:120px 1fr">' +
     [['Ctrl K', 'Search everything'], ['/', 'Search in the list on this page'], ['Ctrl S', 'Save changes'], ['Esc', 'Close a panel or dialog'], ['?', 'Show this list']].concat(KEYS.map(k => [k[0], 'Go to ' + k[1]])).map(([k, d]) => '<dt>' + k.split(' ').map(x => '<kbd>' + esc(x) + '</kbd>').join(' then ') + '</dt><dd>' + esc(d) + '</dd>').join('') + '</div>',
     '<button class="btn pri" type="button" data-v="1">Done</button>');

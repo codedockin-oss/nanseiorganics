@@ -21,7 +21,10 @@
     Pending: ['Placed', 'b-amber'], Processing: ['Confirmed', 'b-blue'], Packed: ['Packed', 'b-gold'],
     Shipped: ['Shipped', 'b-green'], Delivered: ['Delivered', 'b-forest'], Cancelled: ['Cancelled', 'b-red'], Refunded: ['Refunded', 'b-grey'],
   };
-  const statusBadge = s => { const x = ST[s] || [s || '—', 'b-grey']; return '<span class="badge ' + x[1] + '">' + esc(x[0]) + '</span>'; };
+  /** the Orders tab an order is found under, matching the word its badge shows */
+  const STAGE_TAB = { 'To ship': 'toship', 'Awaiting pickup': 'booked', 'On the way': 'Shipped', Delivered: 'Delivered', Cancelled: 'Cancelled', Refunded: 'Cancelled', 'Payment pending': 'unpaid' };
+  const PRESETS = { rice: ['500 g', '1 kg', '2 kg', '5 kg'], flour: ['500 g', '1 kg', '2 kg'], flowers: ['50 g', '100 g', '250 g'], beverages: ['200 ml', '500 ml', '1 L'], kanji: ['250 g', '500 g', '1 kg'], biscuits: ['100 g', '200 g', '250 g'], other: ['100 g', '250 g', '500 g', '1 kg'] };
+  const unitOf = l => /ml|\bl\b|litre/i.test(l) ? 'ml' : /pc|piece/i.test(l) ? 'piece' : 'g';
   const payBadge = o => o.isPaid ? '<span class="badge b-green">Paid</span>' : o.paymentMethod === 'COD' ? (o.orderStatus === 'Delivered' ? '<span class="badge b-amber">COD not marked paid</span>' : '<span class="badge b-grey">Cash on delivery</span>') : (o.orderStatus === 'Cancelled' ? '<span class="badge b-grey">Unpaid</span>' : '<span class="badge b-red">Payment pending</span>');
   const custName = o => (o.user && (o.user.name || o.user.email)) || (o.shippingAddress && o.shippingAddress.fullName) || 'Guest';
   const itemCount = o => (o.items || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
@@ -32,6 +35,7 @@
   const soldOut = p => { const live = (p.sizes || []).filter(z => z.active !== false); return live.length > 0 && live.every(z => z.stock === 0); };
   const lowAt = p => p.lowStockAt != null ? p.lowStockAt : 5;
   const isLow = p => (p.sizes || []).some(z => z.active !== false && z.stock != null && z.stock > 0 && z.stock <= lowAt(p));
+  const noPrice = p => !(p.sizes || []).some(z => z.active !== false && Number(z.price) > 0) && !(Number(p.price) > 0);
   const priceRange = p => { const ps = (p.sizes || []).filter(z => z.active !== false).map(z => z.price); if (!ps.length) return Number(p.price) > 0 ? rupee(p.price) : 'Coming soon'; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? rupee(a) : rupee(a) + ' – ' + rupee(b); };
   const productLink = p => 'product.html?id=' + encodeURIComponent(p.legacyId || p._id);
   const set = (o, path, v) => { const k = path.split('.'); let t = o; k.slice(0, -1).forEach(x => { if (!t[x] || typeof t[x] !== 'object') t[x] = {}; t = t[x]; }); t[k[k.length - 1]] = v; };
@@ -42,6 +46,8 @@
   function fill(root, obj) { $$('[data-f]', root).forEach(el => { const v = get(obj, el.dataset.f); if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v; if (el.tagName === 'SELECT' && el.selectedIndex < 0 && el.options.length) el.selectedIndex = 0; }); }
   /** mark the page as changed when any field inside root changes */
   function watch(root, handlers) { const on = () => A.setDirty(handlers); root.addEventListener('input', on); root.addEventListener('change', on); }
+
+  A.shop = { CATS, catName, PRESETS, unitOf, noPrice, isLive };   // used by the pages in admin-desk.js
 
   /* shared store settings: a save always sends the whole record (the server replaces it) */
   let SETTINGS = null;
@@ -146,12 +152,14 @@
       [outN, 'Sizes sold out', 'Customers cannot buy these until you add stock', '#/inventory?tab=out', 't-red', 'stock'],
       [lowN, 'Sizes running low', 'At or below the warning level you set', '#/inventory?tab=low', 't-amber', 'stock'],
       [noReply, 'Reviews without a reply', 'A short answer helps other shoppers', '#/reviews?tab=noreply', 't-green', 'msg'],
+      [PR.filter(p => isLive(p) && noPrice(p)).length, 'Products without a price', 'They show as “Coming soon” and cannot be bought', '#/products/prices', 't-gold', 'tag'],
       [PR.filter(p => isLive(p) && needsPhotos(p)).length, 'Products without photos', 'The shop shows "photo coming soon" for them. Upload your own photos.', '#/products?tab=photos', 't-amber', 'image'],
     ].filter(t => t[0] > 0);
     if (ok(st) && !legal.fssai) todo.push(['', 'Add your FSSAI licence number', 'Food sellers in India show it on the site and on packs', '#/settings?s=legal', 't-gold', 'gear']);
     const cs = ok(conn) ? conn.value.data || {} : null;
     if (cs && !(cs.payments || {}).razorpay) todo.unshift(['', 'Online payments are not set up', 'Connect Razorpay to accept payments at checkout', '#/settings?s=connections', 't-red', 'card']);
     else if (cs && (cs.payments || {}).mode === 'test') todo.unshift(['', 'Razorpay is in test mode', 'Payments are not real until you switch to live keys', '#/settings?s=connections', 't-amber', 'card']);
+    if (cs && !(cs.shipping || {}).shiprocket) todo.push(['', 'Shiprocket is not connected', 'Couriers cannot be booked from here yet', '#/settings?s=connections', 't-amber', 'truck']);
     if (cs && !(cs.email || {}).configured) todo.push(['', 'Order emails are not set up', 'Customers get no confirmation email yet', '#/settings?s=connections', 't-amber', 'msg']);
 
     // chart: this period, with the previous period as a line
@@ -170,7 +178,7 @@
     });
 
     // breakdowns for the period
-    const byStatus = Object.keys(ST).map(k => [k, cur.filter(o => o.orderStatus === k).length]).filter(x => x[1]);
+    const byStatus = Object.keys(STAGE_TAB).map(k => { const l = cur.filter(o => stage(o)[0] === k); return [k, l.length, l[0]]; }).filter(x => x[1]);
     const sold = {};
     cur.filter(counted).forEach(o => (o.items || []).forEach(i => { const k = i.name; sold[k] = sold[k] || { name: k, qty: 0, rev: 0, image: i.image }; sold[k].qty += Number(i.quantity) || 0; sold[k].rev += (Number(i.price) || 0) * (Number(i.quantity) || 0); }));
     const best = Object.values(sold).sort((a, b) => b.rev - a.rev).slice(0, 5), topRev = best.length ? best[0].rev : 1;
@@ -204,20 +212,20 @@
       kpi('Orders', S.orders, S.orders, P.orders, P.orders, '#/orders') +
       kpi('Average order', rupee(Math.round(S.aov)), S.aov, P.aov, rupee(Math.round(P.aov))) +
       kpi('New customers', S.cust, S.cust, P.cust, P.cust, '#/customers') + '</div>' +
-      '<div class="split" style="margin-bottom:16px"><div class="card"><div class="card-h trend-head"><h2>Trend</h2><select class="sel sm" id="trendMetric" aria-label="Trend metric"><option value="sales">Sales value</option><option value="orders">Order volume</option></select><span class="sp"></span><div class="legend"><span><i style="background:#2d5a3d"></i>This period</span><span><i style="background:#c9a84c;height:3px;vertical-align:3px"></i>Period before</span></div></div><div class="card-b"><div class="chart" id="revChart"></div></div></div>' +
-      '<div class="card"><div class="card-h"><h2>Needs attention</h2><span class="sp"></span>' + (todo.length ? '<small>' + todo.length + '</small>' : '') + '</div>' +
-      (todo.length ? todo.map(t => '<a class="todo" href="' + t[3] + '"><i class="' + t[4] + '">' + icon(t[5]) + '</i><div><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + (t[0] !== '' ? '<em>' + t[0] + '</em>' : '') + '</a>').join('') : '<div class="empty"><b>All caught up</b>No issues found in the available data.</div>') + '</div></div>' +
-      '<div class="grid g3" style="margin-bottom:16px">' +
-      '<div class="card"><div class="card-h"><h2>Top products</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (best.length ? best.map(b => '<div class="bar-row"><span class="small"><b>' + esc(b.name) + '</b> · ' + A.plural(b.qty, 'pack') + '</span><b class="small tab-nums">' + rupee(b.rev) + '</b><span class="track"><i style="width:' + Math.max(4, Math.round(b.rev / topRev * 100)) + '%"></i></span></div>').join('') : '<p class="muted small" style="padding:10px 0">No sales in this period yet.</p>') + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Orders by status</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (byStatus.length ? byStatus.map(([k, n]) => '<a class="bar-row" href="#/orders?tab=' + k + '" style="text-decoration:none;color:inherit"><span class="small">' + statusBadge(k) + '</span><b class="small">' + n + '</b><span class="track"><i style="width:' + Math.round(n / cur.length * 100) + '%;background:' + (k === 'Cancelled' || k === 'Refunded' ? '#d9a3a3' : '#2d5a3d') + '"></i></span></a>').join('') : '<p class="muted small" style="padding:10px 0">No orders in this period.</p>') +
-      '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Stock to watch</h2><span class="sp"></span><a class="btn xs" href="#/inventory?tab=low">Stock</a></div><div class="card-b tight">' + (watch.length ? watch.sort((a, b) => a[1].stock - b[1].stock).slice(0, 6).map(([pp, z]) => '<div class="line-item"><img class="thumb" src="' + esc(A.firstImg(pp)) + '" alt=""/><div style="flex:1;min-width:0"><a href="#/products/' + esc(pp._id) + '"><b class="small">' + esc(pp.name) + '</b></a><div class="q">' + esc(z.label) + '</div></div>' + (z.stock > 0 ? '<span class="badge b-amber">' + z.stock + ' left</span>' : '<span class="badge b-red">Sold out</span>') + '</div>').join('') : '<p class="muted small" style="padding:10px 0">Nothing is running low. Only sizes with a stock count are watched.</p>') + '</div></div></div>' +
-      '<div class="split"><div class="card"><div class="card-h"><h2>Latest orders</h2><span class="sp"></span><a class="btn sm" href="#/orders">All orders</a></div><div class="tbl"><table><tbody>' +
-      (O.slice(0, 7).map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><b>' + esc(o.orderNumber || '—') + '</b><div class="muted small">' + esc(custName(o)) + '</div></td><td class="small muted hide-sm">' + A.ago(o.createdAt) + '</td><td>' + statusBadge(o.orderStatus) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty"><b>No orders yet</b>New orders appear here as they come in.</div></td></tr>') +
+      '<div class="split dash"><div><div class="card d-trend"><div class="card-h trend-head"><h2>Trend</h2><select class="sel sm" id="trendMetric" aria-label="Trend metric"><option value="sales">Sales value</option><option value="orders">Order volume</option></select><span class="sp"></span><div class="legend"><span><i style="background:#2d5a3d"></i>This period</span><span><i style="background:#c9a84c;height:3px;vertical-align:3px"></i>Period before</span></div></div><div class="card-b"><div class="chart" id="revChart"></div></div></div>' +
+      '<div class="card d-latest"><div class="card-h"><h2>Latest orders</h2><span class="sp"></span><a class="btn sm" href="#/orders">All orders</a></div><div class="tbl"><table><tbody>' +
+      (O.slice(0, 7).map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><a class="plain" href="#/orders/' + esc(o._id) + '"><b>' + esc(o.orderNumber || '—') + '</b></a><div class="muted small">' + esc(custName(o)) + '</div></td><td class="small muted hide-sm">' + A.ago(o.createdAt) + '</td><td>' + stageBadge(o) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty"><b>No orders yet</b>New orders appear here as they come in.</div></td></tr>') +
       '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-h"><h2>News</h2></div><div class="card-b stack">' +
-      '<div class="line-item"><div class="sp"><b>' + esc(newsSummary) + '</b><div class="q">' + (ok(news) ? A.plural(drafts, 'draft') : '') + '</div></div><a class="btn sm" href="#/news/new">' + icon('plus', 14) + 'Add news</a></div>' +
-      '</div></div></div>';
+      '<div class="grid g2 d-two">' +
+      '<div class="card"><div class="card-h"><h2>Top products</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (best.length ? best.map(b => '<div class="bar-row"><span class="small"><b>' + esc(b.name) + '</b> · ' + A.plural(b.qty, 'pack') + '</span><b class="small tab-nums">' + rupee(b.rev) + '</b><span class="track"><i style="width:' + Math.max(4, Math.round(b.rev / topRev * 100)) + '%"></i></span></div>').join('') : '<p class="muted small" style="padding:10px 0">No sales in this period yet.</p>') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Orders by status</h2><span class="sp"></span><small>This period</small></div><div class="card-b tight">' + (byStatus.length ? byStatus.map(([k, n, first]) => '<a class="bar-row" href="#/orders?tab=' + STAGE_TAB[k] + '" style="text-decoration:none;color:inherit"><span class="small">' + stageBadge(first) + '</span><b class="small">' + n + '</b><span class="track"><i style="width:' + Math.round(n / cur.length * 100) + '%;background:' + (k === 'Cancelled' || k === 'Refunded' ? '#d9a3a3' : '#2d5a3d') + '"></i></span></a>').join('') : '<p class="muted small" style="padding:10px 0">No orders in this period.</p>') +
+      '</div></div></div></div>' +
+      '<aside><div class="card d-todo"><div class="card-h"><h2>Needs attention</h2><span class="sp"></span>' + (todo.length ? '<small>' + todo.length + '</small>' : '') + '</div>' +
+      (todo.length ? todo.map(t => '<a class="todo" href="' + t[3] + '"><i class="' + t[4] + '">' + icon(t[5]) + '</i><div><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + (t[0] !== '' ? '<em>' + t[0] + '</em>' : '') + '</a>').join('') : '<div class="empty"><b>All caught up</b>Nothing needs you right now.</div>') + '</div>' +
+      '<div class="card d-stock"><div class="card-h"><h2>Stock to watch</h2><span class="sp"></span><a class="btn xs" href="#/inventory?tab=low">Stock</a></div><div class="card-b tight">' + (watch.length ? watch.sort((a, b) => a[1].stock - b[1].stock).slice(0, 6).map(([pp, z]) => '<div class="line-item"><img class="thumb" src="' + esc(A.firstImg(pp)) + '" alt=""/><div style="flex:1;min-width:0"><a href="#/products/' + esc(pp._id) + '"><b class="small">' + esc(pp.name) + '</b></a><div class="q">' + esc(z.label) + '</div></div>' + (z.stock > 0 ? '<span class="badge b-amber">' + z.stock + ' left</span>' : '<span class="badge b-red">Sold out</span>') + '</div>').join('') : '<p class="muted small" style="padding:10px 0">Nothing is running low. Only sizes with a stock count are watched.</p>') + '</div></div>' +
+      '<div class="card d-news"><div class="card-h"><h2>News</h2><span class="sp"></span><a class="btn sm" href="#/news/new">' + icon('plus', 14) + 'Add news</a></div><div class="card-b tight">' +
+      '<b class="small">' + esc(newsSummary) + '</b>' + (ok(news) && drafts ? '<div class="muted small">' + A.plural(drafts, 'draft') + '</div>' : '') + '</div></div>' +
+      '</aside></div>';
     $('#overviewRefresh', v).onclick = () => A.refresh();
     $$('.period .seg button', v).forEach(b => { b.onclick = () => A.go('#/?p=' + b.dataset.p); });
     const metric = $('#trendMetric', v);
@@ -225,6 +233,7 @@
       const volume = metric.value === 'orders';
       const points = volume ? series.map(item => ({ ...item, value: item.orders, prev: item.previousOrders })) : series;
       const chart = $('#revChart', v);
+      if (!points.some(i => i.value || i.prev)) { chart.innerHTML = '<div class="empty"><b>No sales yet</b>Your sales appear here day by day.</div>'; return; }
       A.barChart(chart, points, volume ? n => String(n) : (n, axis) => axis ? A.rupeeShort(n) : rupee(n));
       $('svg', chart).setAttribute('aria-label', (volume ? 'Order volume' : 'Sales value') + ' compared with the previous period');
     }
@@ -254,7 +263,7 @@
     const total = res.total || ORDERS.length;
     let loadedPage = 1;
     const T = A.table({
-      el: $('#oTable'), rows: () => filterOrders(ORDERS), key: o => o._id, placeholder: 'Order number, customer, phone or city', perPage: 40, q: q.get('q') || '', tab: q.get('tab') || 'all',
+      el: $('#oTable'), cls: 'orders', rows: () => filterOrders(ORDERS), key: o => o._id, placeholder: 'Order number, customer, phone or city', q: q.get('q') || '', tab: q.get('tab') || 'all',
       tools: '<select class="sel" id="oWhen" aria-label="Order date"><option value="">Any date</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option><option value="custom">Choose dates…</option></select>' +
         '<span id="oRange" hidden><input class="in" type="date" id="oFrom" aria-label="From"/> <span class="muted small">to</span> <input class="in" type="date" id="oTo" aria-label="To"/></span>' +
         '<select class="sel" id="oPay" aria-label="Payment"><option value="">Any payment</option><option value="online">Paid</option><option value="unpaid">Payment pending</option></select><span class="small muted" id="oSum" style="margin-left:auto"></span>',
@@ -279,6 +288,7 @@
       ],
       bulk: [
         ['Book in Shiprocket', list => bulkShip(list)],
+        ['Print packing slips', list => { packingSlips(list); return false; }],
         ['Export selected', list => { exportOrders(list); return false; }],
       ],
       empty: '<div class="empty"><b>No orders yet</b>When customers order, they appear here.</div>',
@@ -331,7 +341,22 @@
   }
   function exportOrders(list) {
     A.csv('orders', ['Order', 'Date', 'Customer', 'Email', 'Phone', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Delivery', 'GST', 'Discount', 'Total', 'Payment', 'Paid', 'Status', 'Courier', 'AWB'],
-      list.map(o => { const a = o.shippingAddress || {}; return [o.orderNumber, A.dateTime(o.createdAt), custName(o), (o.user && o.user.email) || a.email || '', a.phone, a.city, a.state, a.pincode, (o.items || []).map(i => i.name + ' ' + (i.selectedQuantity || '') + ' x' + i.quantity).join('; '), o.itemsPrice, o.shippingPrice, o.taxPrice, o.discount, o.totalPrice, o.paymentMethod, o.isPaid ? 'yes' : 'no', (ST[o.orderStatus] || [o.orderStatus])[0], o.courierService, o.trackingNumber]; }));
+      list.map(o => { const a = o.shippingAddress || {}; return [o.orderNumber, A.dateTime(o.createdAt), custName(o), (o.user && o.user.email) || a.email || '', a.phone, a.city, a.state, a.pincode, (o.items || []).map(i => i.name + ' ' + (i.selectedQuantity || '') + ' x' + i.quantity).join('; '), o.itemsPrice, o.shippingPrice, o.taxPrice, o.discount, o.totalPrice, o.paymentMethod, o.isPaid ? 'yes' : 'no', stage(o)[0], o.courierService, o.trackingNumber]; }));
+  }
+
+  /** what to pick off the shelf for these orders, then one slip per parcel (no prices) */
+  function packingSlips(list) {
+    const pick = {};
+    list.forEach(o => (o.items || []).forEach(i => { const k = i.name + '|' + (i.selectedQuantity || ''); pick[k] = pick[k] || [i.name, i.selectedQuantity || '', 0]; pick[k][2] += Number(i.quantity) || 0; }));
+    const rows = l => l.map(([n, s, q]) => '<tr><td><i class="box"></i>' + esc(n) + '</td><td>' + esc(s) + '</td><td class="q">' + q + '</td></tr>').join('');
+    const table = l => '<table><thead><tr><th>Product</th><th>Size</th><th class="q">Packs</th></tr></thead><tbody>' + rows(l) + '</tbody></table>';
+    const slip = o => {
+      const a = o.shippingAddress || {};
+      return '<section class="slip"><div class="top"><div><h2>' + esc(o.orderNumber || 'Order') + '</h2><p>' + A.date(o.createdAt) + '</p></div><p>' +
+        [a.fullName, a.addressLine1, a.addressLine2, [a.city, a.state].filter(Boolean).join(', ') + ' ' + (a.pincode || ''), a.phone].filter(x => String(x || '').trim()).map(esc).join('<br>') + '</p></div>' +
+        table((o.items || []).map(i => [i.name, i.selectedQuantity || '', Number(i.quantity) || 0])) + '</section>';
+    };
+    A.print('Packing slips', (list.length > 1 ? '<section class="pick"><h1>To pack: ' + A.plural(list.length, 'order') + '</h1>' + table(Object.values(pick).sort((x, y) => x[0].localeCompare(y[0]))) + '</section>' : '') + list.map(slip).join(''));
   }
 
   async function orderPage(v, id) {
@@ -351,7 +376,7 @@
     if (n(o.discount)) rows.push(['Discount' + (o.couponCode ? ' (' + o.couponCode + ')' : ''), -n(o.discount)]);
     const events = (o.trackingEvents || []).slice().sort((x, y) => new Date(y.at) - new Date(x.at));
     const canBook = open && !booked && o.isPaid;
-    const acts = (canBook ? '<button class="btn pri" type="button" id="oSR">' + icon('ext') + 'Book in Shiprocket</button>' : '') +
+    const acts = (open && o.isPaid ? '<button class="btn" type="button" id="oSlip">' + icon('print') + 'Packing slip</button>' : '') + (canBook ? '<button class="btn pri" type="button" id="oSR">' + icon('ext') + 'Book in Shiprocket</button>' : '') +
       (booked && viaSR && !closed ? '<button class="btn" type="button" id="getLabel">' + icon('print') + 'Label</button><button class="btn" type="button" id="getInv">' + icon('dl') + 'Invoice</button>' : '') +
       (booked && /^https:\/\//.test(o.trackingUrl || '') && !closed ? '<a class="btn" href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">' + icon('ext') + 'Track</a>' : '') +
       (s === 'Shipped' && !viaSR ? '<button class="btn pri" type="button" id="oDelivered">Mark delivered</button>' : '');
@@ -422,6 +447,7 @@
       if (o.shiprocketOrderId) back();          // booked in Shiprocket before this page was opened
     }
     if ($('#oBook')) $('#oBook').onclick = e => busy(e.currentTarget, 'Booking…', async () => { const r = await A.api('POST', '/shipping/' + o._id + '/ship', null, { timeout: 45000 }); A.toast(r.message || 'Courier booked'); syncOrderBadge(); A.refresh(); });
+    if ($('#oSlip')) $('#oSlip').onclick = () => packingSlips([o]);
     if ($('#getLabel')) $('#getLabel').onclick = e => openDoc(e.currentTarget, '/label', 'label');
     if ($('#getInv')) $('#getInv').onclick = e => openDoc(e.currentTarget, '/invoice', 'invoice');
     if ($('#refreshScans')) $('#refreshScans').onclick = e => busy(e.currentTarget, 'Updating…', async () => { await A.api('POST', '/shipping/' + o._id + '/refresh', null, { timeout: 45000 }); A.toast('Tracking updated'); A.refresh(); });
@@ -454,21 +480,22 @@
 
   /* ═════════════════════ PRODUCTS ═════════════════════ */
   A.route('products', async (v, parts) => {
+    if (parts[0] === 'prices') return A.pricesPage(v);
     if (parts[0]) return productPage(v, parts[0]);
     const q = A.query();
-    v.innerHTML = A.head('Products', 'Everything on the shop. Click a product to edit its photos, sizes, prices and stock.', '<button class="btn" type="button" id="pCsv">' + icon('dl') + 'Export</button><a class="btn pri" href="#/products/new">' + icon('plus') + 'Add product</a>') + '<div id="pTable"></div>';
+    v.innerHTML = A.head('Products', 'Click a product to edit its photos, sizes, prices and stock.', '<a class="btn" href="#/products/prices">' + icon('tag') + 'Edit prices</a><button class="btn" type="button" id="pCsv">' + icon('dl') + 'Export</button><a class="btn pri" href="#/products/new">' + icon('plus') + 'Add product</a>') + '<div id="pTable"></div>';
     let PR = await A.load('products', true);
     const T = A.table({
-      el: $('#pTable'), rows: () => { const c = $('#pCat'); return c && c.value ? PR.filter(p => p.category === c.value) : PR; }, key: p => p._id, placeholder: 'Search by name or size code', q: q.get('q') || '', tab: q.get('tab') || 'all',
+      el: $('#pTable'), cls: 'products', rows: () => { const c = $('#pCat'); return c && c.value ? PR.filter(p => p.category === c.value) : PR; }, key: p => p._id, placeholder: 'Search by name or size code', q: q.get('q') || '', tab: q.get('tab') || 'all',
       tools: '<select class="sel" id="pCat" aria-label="Category"><option value="">All categories</option>' + CATS.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select>',
-      tabs: [['all', 'All'], ['live', 'On the shop', isLive], ['hidden', 'Hidden', p => !isLive(p)], ['out', 'Sold out', soldOut], ['low', 'Running low', isLow], ['featured', 'Featured', p => !!p.isFeatured], ['photos', 'Needs photos', needsPhotos, true]],
+      tabs: [['all', 'All'], ['live', 'On the shop', isLive], ['hidden', 'Hidden', p => !isLive(p)], ['out', 'Sold out', soldOut], ['low', 'Running low', isLow], ['featured', 'Featured', p => !!p.isFeatured], ['noprice', 'No price', noPrice, true], ['photos', 'Needs photos', needsPhotos, true]],
       search: (p, s) => String(p.name).toLowerCase().includes(s) || (p.sizes || []).some(z => String(z.sku || '').toLowerCase().includes(s)) || String(p.legacyId || '') === s,
       onOpen: p => A.go('#/products/' + p._id), onState: s => A.setQuery({ tab: s.tab, q: s.q }),
       cols: [
         { k: 'name', label: 'Product', sort: p => String(p.name).toLowerCase(), html: p => '<div class="cell"><img class="thumb" src="' + esc(A.firstImg(p)) + '" alt="" loading="lazy"/><div><b>' + esc(p.name) + '</b><small>' + (p.legacyId ? 'Shop no. ' + esc(p.legacyId) + ' · ' : '') + (needsPhotos(p) ? '<b style="color:#b45309;font-weight:700">Needs photos</b>' : A.plural(A.ownPhotos(p).length, 'photo')) + '</small></div></div>' },
         { k: 'st', label: 'Status', sort: p => isLive(p) ? 0 : 1, html: p => (isLive(p) ? '<span class="badge b-green">On the shop</span>' : '<span class="badge b-grey">Hidden</span>') + (p.isFeatured ? ' <span class="badge b-gold plain">Featured</span>' : '') },
         { k: 'cat', label: 'Category', cls: 'hide-sm', sort: p => catName(p.category), html: p => '<span class="small">' + esc(catName(p.category)) + '</span>' },
-        { k: 'price', label: 'Price', sort: p => p.price || 0, html: p => '<span class="small tab-nums">' + priceRange(p) + '</span><div class="muted small">' + A.plural((p.sizes || []).filter(z => z.active !== false).length, 'size') + '</div>' },
+        { k: 'price', label: 'Price', sort: p => p.price || 0, html: p => '<span class="small tab-nums">' + priceRange(p) + '</span><div class="muted small">' + (noPrice(p) ? '<a href="#/products/prices?q=' + encodeURIComponent(p.name) + '">Add a price</a>' : A.plural((p.sizes || []).filter(z => z.active !== false).length, 'size')) + '</div>' },
         { k: 'stock', label: 'Stock', num: true, sort: p => totalStock(p) == null ? 1e9 : totalStock(p), html: p => { const t = totalStock(p); return soldOut(p) ? '<span class="badge b-red">Sold out</span>' : t == null ? '<span class="muted small">Not counted</span>' : (isLow(p) ? '<span class="badge b-amber">' + t + ' left</span>' : '<b>' + t + '</b>'); } },
       ],
       bulk: [
@@ -530,11 +557,11 @@
       field('badge', 'Card label', { options: [['new', 'New'], ['sale', 'Sale (shows % off)'], ['hot', 'Popular'], ['bestseller', 'Bestseller']] }) + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Category</h2></div><div class="card-b">' + field('category', 'Category', { options: CATS }) + '</div></div>' +
       '<div class="card"><div class="card-h"><h2>Tax</h2></div><div class="card-b form">' + field('hsn', 'HSN code', { max: 8, ph: '1006' }) + field('gstRate', 'GST %', { type: 'number', min: 0, step: '0.5', ph: '5' }) + '</div></div>' +
-      '<div class="card"><div class="card-h"><h2>Stock warning and links</h2></div><div class="card-b form">' + field('lowStockAt', 'Warn at or below', { type: 'number', min: 0, hint: 'Per size' }) + field('legacyId', 'Shop number', { type: 'number', min: 1, hint: 'Keeps product.html?id=N links working' }) + '</div></div>' +
+      '<div class="card"><div class="card-h"><h2>Stock warning and links</h2></div><div class="card-b form">' + field('lowStockAt', 'Warn at or below', { type: 'number', min: 0, hint: 'Per size' }) + field('legacyId', 'Shop number', { type: 'number', min: 1, hint: isNew ? 'Used in the product link' : 'Fixed, so shared links keep working' }) + '</div></div>' +
       (isNew ? '' : '<div class="card"><div class="card-b"><button class="btn red" type="button" id="pDel" style="width:100%">' + icon('trash') + 'Delete product</button><p class="hint">Hiding keeps it for later. Deleting removes it for good; past orders keep their details.</p></div></div>') +
       '</aside></form>';
     const f = $('#pf');
-    fill(f, P); $('[data-f=isActive]').checked = P.isActive !== false; if (!P.section) $('#f-section').value = 'category'; if (!P.badge) $('#f-badge').value = 'new';
+    fill(f, P); $('[data-f=isActive]').checked = P.isActive !== false; if (!P.section) $('#f-section').value = 'category'; if (!P.badge) $('#f-badge').value = 'new'; $('#f-legacyId').readOnly = !isNew;
     // highlights rows
     const hlBody = $('#hlRows');
     const hlRow = h => '<div class="hl-row"><input class="in" data-h="title" maxlength="60" placeholder="Short title" value="' + esc((h && h.title) || '') + '" aria-label="Highlight title"/><input class="in" data-h="text" maxlength="300" placeholder="One sentence about it" value="' + esc((h && h.text) || '') + '" aria-label="Highlight text"/><button class="btn xs icon ghost" type="button" data-hd aria-label="Remove highlight">' + icon('x', 14) + '</button></div>';
@@ -545,7 +572,6 @@
     const zBody = $('#zRows');
     const zRow = z => { z = z || {}; const off = z.mrp && z.price && Number(z.mrp) > Number(z.price) ? Math.round((1 - z.price / z.mrp) * 100) + '% off' : ''; return '<tr><td><input class="in" data-z="label" placeholder="500 g" maxlength="30" value="' + esc(z.label || '') + '" aria-label="Size"/></td><td><input class="in" data-z="price" type="number" min="1" style="width:92px" value="' + esc(z.price ?? '') + '" aria-label="Price"/></td><td><input class="in" data-z="mrp" type="number" min="0" style="width:92px" value="' + esc(z.mrp ?? '') + '" aria-label="MRP"/></td><td class="off">' + off + '</td><td><input class="in" data-z="stock" type="number" min="0" style="width:86px" placeholder="—" value="' + esc(z.stock ?? '') + '" aria-label="In stock"/></td><td><input class="in" data-z="sku" placeholder="auto" maxlength="40" style="width:120px" value="' + esc(z.sku || '') + '" aria-label="Code"/></td><td><label class="switch"><input type="checkbox" data-z="active" ' + (z.active === false ? '' : 'checked') + ' aria-label="On sale"/><i></i></label></td><td style="white-space:nowrap"><button class="btn xs icon ghost" type="button" data-zm="-1" aria-label="Move up">' + icon('up', 14) + '</button><button class="btn xs icon ghost" type="button" data-zm="1" aria-label="Move down">' + icon('down', 14) + '</button><button class="btn xs icon ghost" type="button" data-zd aria-label="Remove size">' + icon('x', 14) + '</button></td></tr>'; };
     zBody.innerHTML = (P.sizes && P.sizes.length ? P.sizes : [{}]).map(zRow).join('');
-    const PRESETS = { rice: ['500 g', '1 kg', '2 kg', '5 kg'], flour: ['500 g', '1 kg', '2 kg'], flowers: ['50 g', '100 g', '250 g'], beverages: ['200 ml', '500 ml', '1 L'], kanji: ['250 g', '500 g', '1 kg'], biscuits: ['100 g', '200 g', '250 g'], other: ['100 g', '250 g', '500 g', '1 kg'] };
     const drawPresets = () => { const have = $$('[data-z=label]', zBody).map(i => i.value.trim().toLowerCase()); const list = (PRESETS[$('#f-category').value] || []).filter(l => !have.includes(l.toLowerCase())); $('#zPresets').innerHTML = list.length ? '<span class="small muted">Quick add:</span>' + list.map(l => '<button class="btn xs" type="button" data-preset="' + esc(l) + '">' + esc(l) + '</button>').join('') : ''; };
     drawPresets();
     zBody.addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const p = Number($('[data-z=price]', tr).value), m = Number($('[data-z=mrp]', tr).value); $('.off', tr).textContent = m > p && p > 0 ? Math.round((1 - p / m) * 100) + '% off' : ''; if (e.target.dataset.z === 'label') drawPresets(); });
@@ -604,7 +630,6 @@
       if (!sizes.length && !(isNew || !(P.sizes || []).length)) { A.toast('Add at least one size with a price', true); return; }
       const bad = sizes.find(z => !z.label || !(Number(z.price) >= 1)); if (bad) { A.toast((bad.label || 'A size') + ': give it a name and a price', true); return; }
       const lower = sizes.find(z => z.mrp && Number(z.mrp) < Number(z.price)); if (lower) { A.toast(lower.label + ': the MRP cannot be lower than the price', true); return; }
-      const unitOf = l => /ml|\bl\b|litre/i.test(l) ? 'ml' : /pc|piece/i.test(l) ? 'piece' : 'g';
       const body = {
         name: x.name, tagline: x.tagline, description: x.description, category: x.category, badge: x.badge, section: x.section,
         images: IM.filter(i => i.url).map(i => ({ url: i.url, alt: i.alt || '' })),
@@ -704,7 +729,7 @@
         $('#stockTotals',v).innerHTML = [['Packs ready to sell',packs],['Pack sizes running low',live.filter(r => state(r) === 'low').length],['Pack sizes sold out',live.filter(r => state(r) === 'out').length]]
           .map(([label,value]) => '<div class="card card-b"><span class="muted">' + label + '</span><h2>' + value.toLocaleString('en-IN') + '</h2></div>').join('');
       },
-      el: $('#iTable'), rows: () => R, key: r => r.k, placeholder: 'Search product or size code', perPage: 60, tab: q.get('tab') || 'all',
+      el: $('#iTable'), cls: 'stock', rows: () => R, key: r => r.k, placeholder: 'Search product or size code', tab: q.get('tab') || 'all',
       tabs: [['all', 'All sizes'], ['low', 'Running low', r => state(r) === 'low'], ['out', 'Sold out', r => state(r) === 'out'], ['none', 'Not counted', r => state(r) === 'none'], ['hidden', 'Hidden products', r => !isLive(r.p)]],
       search: (r, s) => String(r.p.name).toLowerCase().includes(s) || String(r.z.sku || '').toLowerCase().includes(s) || String(r.z.label).toLowerCase().includes(s),
       onState: s => A.setQuery({ tab: s.tab }),
@@ -813,11 +838,11 @@
   /* ═════════════════════ CUSTOMERS ═════════════════════ */
   A.route('customers', async (v, parts) => {
     if (parts[0]) return customerPage(v, parts[0]);
-    v.innerHTML = A.head('Customers', 'Everyone with an account. Spend counts all their orders.', '<button class="btn" type="button" id="cCsv">' + icon('dl') + 'Export</button>') + '<div id="cTable"></div>';
+    v.innerHTML = A.head('Customers', 'Everyone with an account. Spent leaves out cancelled orders.', '<button class="btn" type="button" id="cCsv">' + icon('dl') + 'Export</button>') + '<div id="cTable"></div>';
     const C = await A.load('customers', true);
     const nm = c => c.name || ((c.firstName || '') + ' ' + (c.lastName || '')).trim() || c.email;
     const T = A.table({
-      el: $('#cTable'), rows: () => C, key: c => c._id, placeholder: 'Name, email or phone',
+      el: $('#cTable'), cls: 'customers', rows: () => C, key: c => c._id, placeholder: 'Name, email or phone',
       tabs: [['all', 'All'], ['buyers', 'Have ordered', c => (c.orderCount || 0) > 0], ['repeat', 'Ordered twice or more', c => (c.orderCount || 0) > 1], ['none', 'No orders yet', c => !(c.orderCount > 0)]],
       search: (c, s) => [nm(c), c.email, c.phone].some(x => String(x || '').toLowerCase().includes(s)),
       onOpen: c => A.go('#/customers/' + c._id),
@@ -826,7 +851,7 @@
         { k: 'n', label: 'Customer', sort: c => nm(c).toLowerCase(), html: c => '<div class="cell"><span class="av">' + esc(nm(c).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()) + '</span><div><b>' + esc(nm(c)) + (c.role === 'admin' ? ' <span class="badge b-forest plain">Admin</span>' : '') + '</b><small>' + esc(c.email) + '</small></div></div>' },
         { k: 'ph', label: 'Phone', cls: 'hide-sm', html: c => '<span class="small">' + esc(c.phone || '—') + '</span>' },
         { k: 'joined', label: 'Joined', sort: c => +new Date(c.createdAt), html: c => '<span class="small">' + A.date(c.createdAt) + '</span>' },
-        { k: 'o', label: 'Orders', num: true, sort: c => c.orderCount || 0, html: c => String(c.orderCount || 0) },
+        { k: 'o', label: 'Orders', num: true, sort: c => c.orderCount || 0, html: c => String(c.orderCount || 0) + '<span class="show-sm"> ' + (c.orderCount === 1 ? 'order' : 'orders') + '</span>' },
         { k: 's', label: 'Spent', num: true, sort: c => c.totalSpent || 0, html: c => '<b>' + rupee(c.totalSpent) + '</b>' },
       ],
       empty: '<div class="empty"><b>No customers yet</b>People who create an account appear here.</div>',
@@ -837,20 +862,23 @@
   async function customerPage(v, id) {
     v.classList.add('narrow');
     const [C, O] = await Promise.all([A.load('customers'), A.api('GET', '/orders?limit=500').then(r => r.data || [])]);
-    const c = C.find(x => x._id === id); if (!c) throw new Error('Customer not found');
+    // the customer list leaves admins out; an order placed by an admin still links here
+    const c = C.find(x => x._id === id) || (await A.api('GET', '/users/admins')).data.find(x => x._id === id); if (!c) throw new Error('This account was not found. It may have been deleted.');
     const nm = c.name || ((c.firstName || '') + ' ' + (c.lastName || '')).trim() || c.email;
     const mine = O.filter(o => o.user && String(o.user._id || o.user) === String(id));
-    const live = mine.filter(o => !['Cancelled', 'Refunded'].includes(o.orderStatus));
+    const live = mine.filter(o => !['Cancelled', 'Refunded'].includes(o.orderStatus) && (o.isPaid || o.paymentMethod === 'COD'));
+    const dropped = mine.filter(o => ['Cancelled', 'Refunded'].includes(o.orderStatus)).length;
     const spent = live.reduce((n, o) => n + (o.totalPrice || 0), 0);
     const phone = String(c.phone || '').replace(/\D/g, '');
     const last = mine[0] && mine[0].shippingAddress;
     v.innerHTML = A.head(esc(nm) + (c.role === 'admin' ? ' <span class="badge b-forest plain">Admin</span>' : ''), 'Customer since ' + A.date(c.createdAt), (phone ? '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + (phone.length === 10 ? '91' + phone : phone) + '">' + icon('msg') + 'WhatsApp</a>' : '') + '<a class="btn" href="mailto:' + esc(c.email) + '">Email</a>', ['#/customers', 'Customers']) +
-      '<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><small>Orders</small><b>' + mine.length + '</b><span>' + (mine.length - live.length) + ' cancelled</span></div><div class="card kpi"><small>Spent</small><b>' + rupee(spent) + '</b><span>Orders not cancelled</span></div><div class="card kpi"><small>Average order</small><b>' + rupee(live.length ? Math.round(spent / live.length) : 0) + '</b><span>' + (mine[0] ? 'Last order ' + A.ago(mine[0].createdAt) : 'No orders yet') + '</span></div></div>' +
-      '<div class="split"><div class="card"><div class="card-h"><h2>Orders</h2></div><div class="tbl"><table><tbody>' + (mine.map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><b>' + esc(o.orderNumber) + '</b><div class="muted small">' + A.dateTime(o.createdAt) + '</div></td><td class="small hide-sm">' + A.plural(itemCount(o), 'item') + '</td><td>' + statusBadge(o.orderStatus) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty">No orders in the latest 500.</div></td></tr>') + '</tbody></table></div></div>' +
+      '<div class="grid g3 trio" style="margin-bottom:16px"><div class="card kpi"><small>Orders</small><b>' + mine.length + '</b><span>' + (dropped ? dropped + ' cancelled' : 'None cancelled') + '</span></div><div class="card kpi"><small>Spent</small><b>' + rupee(spent) + '</b><span>Cancelled orders left out</span></div><div class="card kpi"><small>Average order</small><b>' + rupee(live.length ? Math.round(spent / live.length) : 0) + '</b><span>' + (mine[0] ? 'Last order ' + A.ago(mine[0].createdAt) : 'No orders yet') + '</span></div></div>' +
+      '<div class="split"><div class="card"><div class="card-h"><h2>Orders</h2></div><div class="tbl"><table><tbody>' + (mine.map(o => '<tr class="rowlink" onclick="A.go(\'#/orders/' + esc(o._id) + '\')"><td><b>' + esc(o.orderNumber) + '</b><div class="muted small">' + A.dateTime(o.createdAt) + '</div></td><td class="small hide-sm">' + A.plural(itemCount(o), 'item') + '</td><td>' + stageBadge(o) + '</td><td class="num"><b>' + rupee(o.totalPrice) + '</b></td></tr>').join('') || '<tr><td><div class="empty">No orders in the latest 500.</div></td></tr>') + '</tbody></table></div></div>' +
       '<aside><div class="card"><div class="card-h"><h2>Contact</h2></div><div class="card-b"><dl class="kv"><dt>Email</dt><dd>' + esc(c.email) + '</dd><dt>Phone</dt><dd>' + esc(c.phone || '—') + '</dd></dl>' + (last ? '<p class="lbl" style="margin-top:14px">Last delivery address</p><div class="addr small">' + [last.addressLine1, last.addressLine2, [last.city, last.state].filter(Boolean).join(', ') + ' ' + (last.pincode || '')].filter(Boolean).map(esc).join('<br>') + '</div>' : '') + '</div></div>' +
-      '<div class="card"><div class="card-b" style="display:flex;flex-direction:column;gap:8px">' + (c.role !== 'admin' ? '<button class="btn" type="button" id="cAdmin">Give admin access</button>' : '') + '<button class="btn red" type="button" id="cDel">Delete account</button><p class="hint">Deleting removes their login. Their orders stay on record.</p></div></div></aside></div>';
+      '<div class="card"><div class="card-b" style="display:flex;flex-direction:column;gap:8px">' + (c.role === 'admin' ? '<a class="btn" href="#/settings?s=access">Manage admin access</a>' :
+        '<button class="btn" type="button" id="cAdmin">Give admin access</button><button class="btn red" type="button" id="cDel">Delete account</button><p class="hint">Deleting removes their login. Their orders stay on record.</p>') + '</div></div></aside></div>';
     if ($('#cAdmin')) $('#cAdmin').onclick = async () => { if (!await A.confirm('Give ' + esc(nm) + ' admin access?', 'They will see every order and customer and can change the whole shop. Only do this for people who run the store with you.', 'Give admin access', true)) return; try { await A.api('PUT', '/users/' + id + '/role', { role: 'admin' }); A.forget('customers'); A.toast('Admin access given'); A.refresh(); } catch (er) { A.toast(er.message, true); } };
-    $('#cDel').onclick = async () => { if (!await A.confirm('Delete ' + esc(nm) + '’s account?', 'This cannot be undone. Their orders stay on record.', 'Delete account', true)) return; try { await A.api('DELETE', '/users/' + id); A.forget('customers'); A.toast('Account deleted'); A.go('#/customers'); } catch (er) { A.toast(er.message, true); } };
+    if ($('#cDel')) $('#cDel').onclick = async () => { if (!await A.confirm('Delete ' + esc(nm) + '’s account?', 'This cannot be undone. Their orders stay on record.', 'Delete account', true)) return; try { await A.api('DELETE', '/users/' + id); A.forget('customers'); A.toast('Account deleted'); A.go('#/customers'); } catch (er) { A.toast(er.message, true); } };
   }
 
   /* ═════════════════════ COUPONS ═════════════════════ */
@@ -878,7 +906,7 @@
         ['Turn off', async list => { await A.each(list, c => A.api('PUT', '/coupons/' + c._id, { isActive: false }).then(() => { c.isActive = false; }), 'Turned off'); }],
         ['Delete coupons', async list => { if (!await A.confirm('Delete ' + A.plural(list.length, 'coupon') + '?', 'Customers will no longer be able to use these codes.', 'Delete', true)) return false; await A.each(list, c => A.api('DELETE', '/coupons/' + c._id), 'Deleted'); K = await A.load('coupons', true); }, true],
       ],
-      empty: '<div class="empty"><b>No coupons yet</b>Codes shown in the offer bar only work once you create them here.</div>',
+      empty: '<div class="empty"><b>No promo codes yet</b>Codes shown in the offer bar only work once you create them here.</div>',
     });
     $('#kNew').onclick = () => editCoupon(null);
     if (A.query().get('new')) { A.setQuery({ new: null }); editCoupon(null); }
@@ -1087,17 +1115,20 @@
       sw('homepage.showReels', 'Farm reels that slide in') +
       field('homepage.featuredVideo', 'Featured video on Home and News', { options: [['', 'First video in the list'], ...NanseiVideos.fromSettings(e).map(x => [x.id, x.title || 'Farm clip'])] }) + '<p class="hint">Edit the videos under Website › Videos.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Promoted product rows</h2><span class="sp"></span><a href="#/products">Manage products</a></div><div class="card-b"><div id="collectionRows"></div></div></div>' +
-      '<div class="card"><div class="card-h"><h2>Announcement bar</h2><span class="sp"></span>' + sw('announcement.enabled', 'Show') + '</div><div class="card-b"><div id="annRows"></div><button class="btn sm" type="button" id="annAdd">' + icon('plus') + 'Add a line</button><p class="hint">Lines rotate every few seconds. While empty, the bar shows your free-delivery amount. Codes only work once you create them under Coupons.</p></div></div>' +
+      '<div class="card"><div class="card-h"><h2>Announcement bar</h2><span class="sp"></span>' + sw('announcement.enabled', 'Show') + '</div><div class="card-b"><div id="annRows"></div><button class="btn sm" type="button" id="annAdd">' + icon('plus') + 'Add a line</button><p class="hint">Lines rotate every few seconds. While empty, the bar shows your free-delivery amount. Codes only work once you create them under Promo codes.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Moments from our farm</h2><span class="sp"></span><button class="btn sm" type="button" id="galLib">' + icon('image') + 'Add photos</button></div><div class="card-b"><div id="galRows"></div><p class="hint">Shown in this order. While the list is empty the home page keeps its built-in farm photos.</p></div></div>' +
       '<div class="card"><div class="card-h"><h2>Farm reels</h2><span class="sp"></span><button class="btn sm" type="button" id="reelAdd">' + icon('plus') + 'Add a reel</button></div><div class="card-b"><div id="reelRows"></div><p class="hint">Short upright videos. Paste a direct https:// link to an .mp4 file; under 15 MB plays smoothly on phones. While empty, the built-in reels are shown.</p></div></div>' +
       '</div>';
     const root = $('#hf');
     $$('.card', root).forEach(card => {
       const h = $('h2', card), details = document.createElement('details'), summary = document.createElement('summary');
-      summary.textContent=h.textContent; h.remove(); details.className='site-editor'; card.before(details); details.append(summary,card);
+      summary.innerHTML = '<span>' + esc(h.textContent) + '</span><em class="badge b-grey plain" hidden>Hidden</em>' + icon('right', 16); h.remove(); details.className='site-editor'; card.before(details); details.append(summary,card);
     });
     root.insertAdjacentHTML('afterend','<div class="card-f"><button id="siteDiscard" class="btn">Discard edits</button><button id="sitePublish" class="btn pri">Save &amp; publish</button></div>');
     fill(root, e);
+    // a closed section says so when its own Show switch is off
+    const marks = () => $$('.site-editor', root).forEach(d => { const c = $('.card-h .switch input', d); $('summary em', d).hidden = !c || c.checked; });
+    marks(); root.addEventListener('change', marks);
     const acts = '<div class="hacts"><button class="btn xs icon ghost" type="button" data-mv="-1" aria-label="Move up">' + icon('up', 14) + '</button><button class="btn xs icon ghost" type="button" data-mv="1" aria-label="Move down">' + icon('down', 14) + '</button><button class="btn xs icon ghost" type="button" data-rm aria-label="Remove">' + icon('x', 14) + '</button></div>';
     const annRow = i => { i = i || {}; return '<div class="hrow" style="grid-template-columns:minmax(0,1fr) auto"><div class="hf"><input class="in" data-k="text" maxlength="140" placeholder="Free delivery on orders above ₹999" value="' + esc(i.text || '') + '" aria-label="Text"/><input class="in" data-k="code" maxlength="30" placeholder="Code (optional)" value="' + esc(i.code || '') + '" aria-label="Code"/><input class="in" data-k="link" maxlength="300" placeholder="Link (optional)" value="' + esc(i.link || '') + '" aria-label="Link"/></div>' + acts + '</div>'; };
     const galRow = g => { g = g || {}; return '<div class="hrow"><img class="hthumb" src="' + esc(A.media(g.image) || A.NOIMG) + '" alt=""/><div class="hf"><div style="display:flex;gap:6px"><input class="in" data-k="image" maxlength="600" placeholder="Photo link" value="' + esc(g.image || '') + '" aria-label="Photo"/><button class="btn sm" type="button" data-pick>Choose</button></div><input class="in" data-k="caption" maxlength="120" placeholder="Caption, e.g. Paddy nursery beds" value="' + esc(g.caption || '') + '" aria-label="Caption"/><input class="in" data-k="tag" maxlength="40" placeholder="Label, e.g. Nursery" value="' + esc(g.tag || '') + '" aria-label="Label"/></div>' + acts + '</div>'; };
@@ -1399,8 +1430,9 @@
     const S = await loadSettings(true);
     const sec = A.query().get('s') || 'store';
     v.classList.add('narrow');
-    const SECS = [['store', 'Store and contact'], ['delivery', 'Delivery and payment'], ['legal', 'Legal details'], ['social', 'Social and footer'], ['emails', 'Emails'], ['connections', 'Connections']];
-    v.innerHTML = A.head('Settings', S.saved && S.saved.updatedAt ? 'Last saved ' + A.dateTime(S.saved.updatedAt) : 'Not saved yet: the shop uses the values shown.', '<div class="seg">' + SECS.map(([k, l]) => '<button type="button" data-s="' + k + '" class="' + (k === sec ? 'on' : '') + '">' + l + '</button>').join('') + '</div>') +
+    const SECS = [['store', 'Store and contact'], ['delivery', 'Delivery and payment'], ['legal', 'Legal details'], ['social', 'Social and footer'], ['emails', 'Emails'], ['connections', 'Connections'], ['access', 'Admin access']];
+    v.innerHTML = A.head('Settings', S.saved && S.saved.updatedAt ? 'Last saved ' + A.dateTime(S.saved.updatedAt) : 'Not saved yet: the shop uses the values shown.') +
+      '<nav class="website-tabs" id="setTabs" aria-label="Settings">' + SECS.map(([k, l]) => '<a href="#/settings' + (k === 'store' ? '' : '?s=' + k) + '" data-s="' + k + '">' + l + '</a>').join('') + '</nav>' +
       '<div id="sf">' +
       '<div class="card" data-sec="store"><div class="card-h"><h2>Store and contact</h2></div><div class="card-b form">' + field('storeName', 'Store name', { max: 80 }) + field('contact.email', 'Email', { type: 'email', max: 120 }) + field('contact.phone', 'Phone', { max: 20 }) + field('contact.whatsapp', 'WhatsApp number', { max: 20, ph: '91XXXXXXXXXX', hint: 'With the country code, digits only.' }) + field('contact.address', 'Address', { full: true, max: 300, hint: 'Shown in the footer and on invoices; the footer map uses it too.' }) + '</div></div>' +
       '<div class="card" data-sec="delivery"><div class="card-h"><h2>Delivery and payment</h2></div><div class="card-b form">' + field('shipping.freeShippingAbove', 'Free delivery above', { type: 'number', min: 0, prefix: '₹' }) + field('shipping.shippingFee', 'Delivery fee below that', { type: 'number', min: 0, prefix: '₹', hint: '0 means delivery is always free.' }) + '<div class="field full"><p class="hint" style="margin:0">Payments are online only, through Razorpay. Cash on delivery is switched off.</p></div>' + '<label class="field">Courier booking<select class="sel" data-f="shipping.bookingMode"><option value="manual">I book the courier for each order</option><option value="automatic">Book the courier automatically</option></select><span class="hint">Either way, paid orders are sent to Shiprocket on their own, and tracking, delivery and customer emails update by themselves.</span></label>' + field('shipping.pickupLocation','Shiprocket pickup location',{max:80,ph:'Use server pickup location',hint:'Use the pickup nickname registered in Shiprocket.'}) + field('shipping.dispatchNote', 'Dispatch note', { max: 160, ph: 'Packed and dispatched within 2 working days', hint: 'Shown on product pages.' }) + '</div></div>' +
@@ -1413,12 +1445,20 @@
         '<div class="mail-meta"></div><div class="mail-frame"><iframe title="Email preview" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin" style="width:600px;height:600px"></iframe><pre hidden></pre></div>' +
         '<p class="hint">Filled in with a sample order and your own store details.</p></div></div></div></div>' +
       '<div class="card" data-sec="connections"><div class="card-h"><h2>Connections</h2><span class="sp"></span><small>Read from the server</small></div><div class="card-b" id="connBody"><p class="muted">Checking…</p></div><div class="card-f"><span class="hint" style="margin:0">Keys are added as GitHub secrets and written to the server on each deploy. They are never typed into this panel.</span></div></div>' +
-      '</div>';
+      '</div><div data-sec="access" id="accessBox"></div>';
     const root = $('#sf');
     A.api('GET', '/settings/status').then(r => drawConnections(r.data || {}), er => { $('#connBody').innerHTML = '<p class="muted">' + esc(er.message) + '</p>'; });
     fill(root, S.effective);
-    const show = k => { $$('[data-sec]', root).forEach(c => { c.hidden = c.dataset.sec !== k; }); $$('.seg button', v).forEach(b => b.classList.toggle('on', b.dataset.s === k)); A.setQuery({ s: k === 'store' ? null : k }); };
-    $('.seg', v).onclick = e => { const b = e.target.closest('[data-s]'); if (b) show(b.dataset.s); };
+    let accessDrawn = false;
+    const show = k => {
+      if (!SECS.some(x => x[0] === k)) k = 'store';
+      $$('[data-sec]', v).forEach(c => { c.hidden = c.dataset.sec !== k; });
+      $$('#setTabs a', v).forEach(b => { const on = b.dataset.s === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+      A.showTab($('#setTabs', v));
+      if (k === 'access' && !accessDrawn) { accessDrawn = true; A.accessCard($('#accessBox', v)); }
+    };
+    // stay on this page, so unsaved changes in one section survive a look at another
+    $('#setTabs', v).onclick = e => { const b = e.target.closest('[data-s]'); if (!b || e.ctrlKey || e.metaKey) return; e.preventDefault(); show(b.dataset.s); A.setQuery({ s: b.dataset.s === 'store' ? null : b.dataset.s }); };
     show(sec);
     const H = { save, discard: () => { A.setDirty(null); A.refresh(); } };
     watch(root, H);

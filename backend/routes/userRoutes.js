@@ -44,10 +44,14 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
     const users = await User.find({ role: { $in: ['customer', 'user'] } }).select('-password').sort('-createdAt');
     const Order = require('../models/Order');
     const orderStats = await Order.aggregate([
-      { $group: { _id: '$user', orderCount: { $sum: 1 }, totalSpent: { $sum: '$totalPrice' } } }
+      // "spent" is money kept: paid (or cash) orders that were not cancelled or refunded
+      { $group: { _id: '$user', orderCount: { $sum: 1 }, totalSpent: { $sum: { $cond: [{ $and: [
+        { $not: [{ $in: ['$orderStatus', ['Cancelled', 'Refunded']] }] },
+        { $or: [{ $eq: ['$isPaid', true] }, { $eq: ['$paymentMethod', 'COD'] }] }
+      ] }, '$totalPrice', 0] } } } }
     ]);
     const statsMap = {};
-    orderStats.forEach(s => { statsMap[s._id.toString()] = s; });
+    orderStats.forEach(s => { if (s._id) statsMap[s._id.toString()] = s; });
     const usersWithStats = users.map(u => ({
       ...u.toObject(),
       orderCount: statsMap[u._id.toString()]?.orderCount || 0,
@@ -56,6 +60,19 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
     res.json({ success: true, data: usersWithStats, total: users.length });
   } catch (error) {
     console.error('[Users] GET / error:', error.message);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// GET /api/users/admins — everyone who can open the admin panel
+router.get('/admins', protect, authorize('admin'), async (req, res) => {
+  try {
+    const admins = await User.find({ role: 'admin' }).select('name firstName lastName email phone role createdAt').sort('createdAt').lean();
+    const owner = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    // the account named in ADMIN_EMAIL gets its admin access back on every deploy (seeders/ensure-admin.js)
+    res.json({ success: true, data: admins.map(a => ({ ...a, setOnServer: !!owner && a.email === owner })) });
+  } catch (error) {
+    console.error('[Users] GET /admins error:', error.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
